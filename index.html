@@ -612,6 +612,13 @@ html.wide2 #gc-vsplit::after{content:'';position:absolute;left:4px;top:50%;width
 html.wide2 #gc-vsplit:hover::before,html.wide2 #gc-vsplit.gc-drag::before,html.wide2 #gc-vsplit:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2 #gc-vsplit:hover::after,html.wide2 #gc-vsplit.gc-drag::after,html.wide2 #gc-vsplit:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2 #gc-root{grid-column:3;grid-row:1 / span 7;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
+/* the left column scrolls inside itself (#gc-left, gathered by the layout script), so its scrollbar sits by the column divider;
+   the page itself does not scroll in 2 columns. all three columns share one height */
+html.wide2,html.wide2 body{overflow:hidden}
+html.wide2 #gc-left{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;padding-left:6px;min-width:0;direction:rtl}   /* rtl puts the scrollbar on the far left (user) */
+html.wide2 #gc-left>*{direction:ltr}   /* the content itself reads left to right as usual */
+html.wide2 #gc-root,html.wide2 #gc-vsplit{height:calc(100vh - 24px)}
+html.wide2 #gc-left>*{max-width:100%}
 /* left column, top down: header line (row 1), dice bar (row 2), voidship status, chronicle, fate, log out, warp button */
 html.wide2 .wrap>#dkLine{grid-column:1;grid-row:2}
 html.wide2 .wrap>section.group:nth-of-type(2){grid-column:1;grid-row:3}
@@ -620,13 +627,13 @@ html.wide2 .wrap>section.group:nth-of-type(4){grid-column:1;grid-row:5}
 html.wide2 .wrap>#logoutBtn{grid-column:1;grid-row:6}
 html.wide2 .wrap>#warpTestBtn{grid-column:1;grid-row:7;position:static;justify-self:start;margin-top:6px;padding:.15rem .5rem;font-size:var(--fs-s)}
 /* left column: tighter headings */
-html.wide2 .wrap>section.group:not(#gc-root){margin-bottom:8px}
+html.wide2 #gc-left>section.group{margin-bottom:8px}
 /* navigation: its title sits in the gap above the map (not foldable here); no "> starmap" title; the chart fills the map panel and
    the control rows float over its top-left corner (#gc-float, moved in by the layout script, same look as the full-page map view) */
 html.wide2 #gc-root>.group-title{flex:none;pointer-events:none}
 /* every column title in 2 columns has the same box (height, line height, gap under it), so "[ - voidship status ]" and
    "[ - navigation ]" line up exactly, rules and the panels under them included */
-html.wide2 .wrap>section.group>.group-title{height:30px;line-height:30px;margin:0 0 8px;padding:0;box-sizing:border-box}
+html.wide2 .wrap>section.group>.group-title,html.wide2 #gc-left>section.group>.group-title{height:30px;line-height:30px;margin:0 0 8px;padding:0;box-sizing:border-box}
 /* dice bar: one narrow line under the augur report header in the left column, in place of the floating dock (2 columns only).
    the dock script builds it inside #gc-root; the layout script moves it into .wrap */
 #dkLine{display:none}
@@ -5998,6 +6005,21 @@ el.appendChild(d);
   function placeWarp() { var w = document.getElementById('warpTestBtn'), lo = document.getElementById('logoutBtn'); if (w && lo) lo.parentNode.insertBefore(w, lo.nextSibling); }
   // the dice bar is only shown in 2 columns, where it sits under the header line in the left column: it lives in .wrap for good
   (function () { var dl = document.getElementById('dkLine'); if (dl && wrap) wrap.appendChild(dl); })();
+  // 2 columns: the left column is its own scroll area (#gc-left), so its scrollbar sits on the left, by the column divider, and the
+  // page itself does not scroll. its pieces are gathered in order, and handed back to .wrap when leaving
+  var leftCol = null;
+  function leftIds() { var s = Array.prototype.slice.call(wrap.querySelectorAll(':scope > section.group:not(#gc-root), #gc-left > section.group')); return [document.getElementById('layoutBar'), document.getElementById('dkLine')].concat(s, [document.getElementById('logoutBtn'), document.getElementById('warpTestBtn')]); }
+  function leftOn() {
+    if (!wrap) return;
+    if (!leftCol) { leftCol = document.createElement('div'); leftCol.id = 'gc-left'; }
+    if (leftCol.parentNode !== wrap) wrap.insertBefore(leftCol, document.getElementById('gc-root'));
+    leftIds().forEach(function (el) { if (el) leftCol.appendChild(el); });
+  }
+  function leftOff() {
+    if (!leftCol || !leftCol.parentNode) return;
+    while (leftCol.firstChild) wrap.appendChild(leftCol.firstChild);   // same order as before: sections, log out (bar and warp button are homed after)
+    leftCol.parentNode.removeChild(leftCol);
+  }
   // column divider (2 columns): drag to resize the columns. the left column's share of the page width is stored (vt_cols, 0..1) and
   // re-applied on resize; the left column keeps at least 420px and the map column at least 500px. none stored = 40 / 60
   var vsplit = null, LEFT_MIN = 420, RIGHT_MIN = 500;
@@ -6023,7 +6045,7 @@ el.appendChild(d);
     vsplit.addEventListener('pointerup', endCols); vsplit.addEventListener('pointercancel', endCols);
     vsplit.addEventListener('dblclick', function () { setCols(0, true); });
     vsplit.addEventListener('keydown', function (ev) {
-      var step = ev.shiftKey ? 80 : 20, cur = document.querySelector('.wrap>section.group:nth-of-type(2)').getBoundingClientRect().width;
+      var step = ev.shiftKey ? 80 : 20, cur = (document.getElementById('gc-left') || wrap).getBoundingClientRect().width;
       if (ev.key === 'ArrowLeft') { ev.preventDefault(); setCols(cur - step, true); }
       else if (ev.key === 'ArrowRight') { ev.preventDefault(); setCols(cur + step, true); }
       else if (ev.key === 'Home' || ev.key === 'Enter') { ev.preventDefault(); setCols(0, true); }
@@ -6079,9 +6101,10 @@ el.appendChild(d);
     html.classList.toggle('wide2', wide && p === '2');
     if (wide && p === '2') floatOn(); else floatOff();
     // strip contents: 1 column on desktop = warp button (pinned strip, as before); 2 columns = title and connection line (header line)
+    if (!(wide && p === '2')) leftOff();   // hand the left column's pieces back first, so everything below finds its home
     setLead(!wide ? [] : (p === '2' ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
     placeBar(wide && p === '2');
-    if (wide && p === '2') placeWarp();
+    if (wide && p === '2') { placeWarp(); leftOn(); }
     syncHead(); applyCols();
     applySplit();
     Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lay') === p ? 'true' : 'false'); });
