@@ -613,6 +613,18 @@ html.wide2 #gc-float{position:absolute;top:24px;left:6px;max-width:calc(100% - 4
 html.wide2 #gc-float>*{pointer-events:auto;margin:0;padding:0;background:none;border:0;max-width:100%}
 html.wide2 #gc-float>.gc-stub:not(.gc-open),html.wide2 #gc-float>#gc-index:not([open]){margin:0}   /* stubs: no single-column spacing in the plate */
 html.wide2 #gc-float .gc-stubh,html.wide2 #gc-float #gc-index>summary{gap:.25rem;padding:0 .2rem}
+/* one line, always, while every stub is closed: no wrapping; "[ + ]" becomes "+"; if still short, the selected system's name
+   is cut with an ellipsis first (it gives way 4 times faster than the others). opening a stub, a status message or the legend lets it wrap */
+html.wide2 #gc-float{flex-wrap:nowrap;max-width:calc(100% - 16px)}   /* the top right is free (zoom buttons sit bottom right) */
+@media (max-width:1399px){ html.wide2 #gc-float .gc-stub:not(.gc-open) .gc-stubh>.gc-dim{display:none} }   /* narrower desktops: "galaxy +" alone; the values speak for themselves */
+html.wide2 #gc-float:has(.gc-stub.gc-open,#gc-index[open],#gc-status:not(:empty),#gc-key:not([hidden]),#gc-push:not([hidden])){flex-wrap:wrap}
+html.wide2 #gc-float>.gc-stub:not(.gc-open),html.wide2 #gc-float>#gc-index:not([open]){flex:0 1 auto;min-width:0}
+html.wide2 #gc-float>#gc-index:not([open]){flex-shrink:4}
+html.wide2 #gc-float .gc-stubh,html.wide2 #gc-float #gc-index>summary{display:flex;white-space:nowrap;max-width:100%;min-width:0;overflow:hidden}
+html.wide2 #gc-float .gc-stubh>.gc-dim,html.wide2 #gc-float #gc-index>summary>.gc-dim{flex:none}
+html.wide2 #gc-float .gc-stubv,html.wide2 #gc-float #gc-idxv{flex:0 1 auto;min-width:2ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.wide2 #gc-float .gc-stubh::after,html.wide2 #gc-float #gc-index>summary::after{content:'+';flex:none}
+html.wide2 #gc-float .gc-stubh[aria-expanded="true"]::after,html.wide2 #gc-float #gc-index[open]>summary::after{content:'-'}
 html.wide2 #gc-float .gc-ctl{gap:2px;align-items:center;flex-wrap:nowrap}
 html.wide2 #gc-float .gc-ctl>.gc-dim{margin-right:2px}
 html.wide2 #gc-float .gc-btn{padding:0 .3rem;min-height:1.3rem;line-height:1.2}
