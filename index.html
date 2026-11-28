@@ -769,6 +769,37 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
   .map-mode #gc-index{width:auto;max-height:45vh}
 }
 
+/* ===== type standard (user, 2026-11-28: one system, on the small side). last in the sheet so it wins over the rules above =====
+   headings, uppercase: section "[ fate ]" 1.4rem .2em // panel "> crew" and starmap group "[ campaign ]" 1rem .1em //
+   sub-divider "[ notes ]" .75rem .12em // page title 1.6rem .2em.
+   everything else: .75rem, lowercase, no letter-spacing; field labels read "fuel //". big readout numbers 2rem.
+   kept apart on purpose: diagram labels (11 / 14px, uppercase .06em, per the style brief), the entry screen (25px = one screen
+   pixel per font pixel), warp effects, and fate's main result (number + verdict read as one readout).
+   text boxes are .75rem on desktop but 1rem on touch screens: ios safari zooms the page into any box under 16px */
+body,#gc-root{font-size:var(--fs-s)}
+h1,html.wide2 #layoutBar h1{font-size:1.6rem;letter-spacing:.2em}
+.group-title{letter-spacing:.2em}
+.panel h2,.gc-ptitle,.gc-gtitle,.gc-gtitle span{letter-spacing:.1em}
+.dos-gt,.comp-sec{letter-spacing:.12em}
+/* body size */
+input,textarea,select,.die-select,.seg-select,.comp-n,.die-btn,.roll-history,.roll-hist-num,.log-entry,
+.logout-inline,.warp-test-btn{font-size:var(--fs-s)}
+input,textarea{color:var(--text);text-transform:lowercase}   /* shown lowercase like the starmap's boxes; stored as typed */
+#gc-root input,#gc-root textarea{color:var(--text)}
+/* lowercase, no letter-spacing */
+label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict,html.wide2 #dkLine .verdict,
+.logout-inline,.warp-test-btn,.dos-who{text-transform:lowercase;letter-spacing:0}
+.sub,#hullMsg,.d100-row,.gc-btn,.add,.die-roll,.die-btn,#dock,.roll-die,.dice-result .roll-die,html.wide2 #dkLine .dkl-lab,
+#gc-index>summary,html.wide2 #gc-float #gc-index>summary,.gc-stubh,#gc-root .gc-btn{letter-spacing:0}
+.panel label:not(.gc-fld)::after{content:' //'}
+.panel label{white-space:nowrap}
+/* big readouts */
+.dice-result .roll-num,#dock .dk-num{font-size:2rem}
+/* touch screens: text boxes at 1rem so ios doesn't zoom */
+@media (pointer:coarse){
+  input,textarea,select,#gc-root input,#gc-root textarea,#gc-root select,.die-select,.seg-select{font-size:var(--fs-m)}
+}
+
 </style>
 </head>
 <body>
