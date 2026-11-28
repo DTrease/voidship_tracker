@@ -601,8 +601,17 @@ html.wide2 #layoutBar [data-lay]{order:3}
 html.wide2 #layoutBar #connLine{order:4;flex-basis:100%;margin:0;text-align:left}
 html.wide2 #layoutBar #connLine:not(.offline){display:none}   /* only flagged when the connection is lost */
 html.wide2{--lbh:8px}
-html.wide2 .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(420px,2fr) minmax(0,3fr);column-gap:14px;align-items:start}
-html.wide2 #gc-root{grid-column:2;grid-row:1 / span 6;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
+html.wide2 .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(420px,var(--lw,2fr)) 18px minmax(0,3fr);column-gap:0;align-items:start}   /* --lw: set by dragging the column divider */
+/* the column divider (#gc-vsplit, made by the layout script): a pinned 18px strip between the columns, hairline with a grip; drag to
+   resize the columns, double-click resets to 40 / 60, arrows nudge. docs/mockups/column-dividers.html option 4 */
+#gc-vsplit{display:none}
+html.wide2 #gc-vsplit{display:block;grid-column:2;grid-row:1 / span 6;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;cursor:col-resize;touch-action:none;outline:none}
+html.wide2 #gc-vsplit::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:1px;background:var(--border)}
+html.wide2 #gc-vsplit::after{content:'';position:absolute;left:4px;top:50%;width:9px;height:46px;margin-top:-23px;border:1px solid var(--green-dim);background-color:var(--bg);
+  background-image:repeating-linear-gradient(180deg,var(--green-dim) 0 1px,transparent 1px 5px);background-size:5px 21px;background-position:1px 12px;background-repeat:no-repeat}
+html.wide2 #gc-vsplit:hover::before,html.wide2 #gc-vsplit.gc-drag::before,html.wide2 #gc-vsplit:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
+html.wide2 #gc-vsplit:hover::after,html.wide2 #gc-vsplit.gc-drag::after,html.wide2 #gc-vsplit:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
+html.wide2 #gc-root{grid-column:3;grid-row:1 / span 6;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
 html.wide2 .wrap>section.group:nth-of-type(2){grid-column:1;grid-row:2}
 html.wide2 .wrap>section.group:nth-of-type(3){grid-column:1;grid-row:3}
 html.wide2 .wrap>section.group:nth-of-type(4){grid-column:1;grid-row:4}
@@ -614,6 +623,17 @@ html.wide2 .wrap>section.group:not(#gc-root)>.group-title{margin-bottom:6px}
 /* navigation: its title sits in the gap above the map (not foldable here); no "> starmap" title; the chart fills the map panel and
    the control rows float over its top-left corner (#gc-float, moved in by the layout script, same look as the full-page map view) */
 html.wide2 #gc-root>.group-title{flex:none;margin:0 0 8px;pointer-events:none}
+/* dice bar: one narrow line above the navigation title, in place of the floating dock (2 columns only) */
+#dkLine{display:none}
+html.wide2 #dkLine{display:flex;flex:none;align-items:center;gap:3px;margin:0 0 8px;padding:2px 4px;box-sizing:border-box;height:var(--hdrH,auto);border:1px solid var(--border);background:var(--panel);
+  font-family:var(--term);font-size:.75rem;white-space:nowrap;overflow:hidden}
+html.wide2 #dkLine .dkl-lab{color:var(--dim);margin-right:4px;letter-spacing:.06em}
+html.wide2 #dkLine .dkl-b{padding:0 .4rem;min-height:1.4rem;line-height:1.2}
+html.wide2 #dkLine .dkl-out{margin-left:auto;display:flex;align-items:baseline;gap:.4rem;padding-left:8px;min-width:0;overflow:hidden}
+html.wide2 #dkLine .dkl-die{color:var(--dim)}
+html.wide2 #dkLine .dkl-num{color:var(--hi);font-size:1rem;text-shadow:0 0 8px var(--green)}
+html.wide2 #dkLine .verdict{text-transform:uppercase;letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis}
+html.wide2 #dock{display:none!important}
 html.wide2 #gc-mappanel>.gc-ptitle{display:none}
 html.wide2 #gc-root #gc-mappanel{flex:1 1 auto;min-height:300px;margin:0 0 6px;padding:0;position:relative;overflow:hidden;display:block}
 html.wide2 #gc-root #gc-chart{position:absolute;inset:0;aspect-ratio:auto;max-height:none;border:0}
@@ -654,10 +674,12 @@ html.wide2 #gc-root.collapsed #gc-mappanel{display:block}
 /* draggable divider between the map and navigation data (2 columns only). double-click resets; arrows nudge */
 #gc-split{display:none}
 html.wide2 #gc-root #gc-mappanel{margin-bottom:0}
-html.wide2 #gc-split{display:block;flex:none;height:10px;cursor:row-resize;position:relative;touch-action:none;outline:none}
+html.wide2 #gc-split{display:block;flex:none;height:9px;margin:1px 0;cursor:row-resize;position:relative;touch-action:none;outline:none}
+/* same look as the column divider, turned on its side: hairline, and a 46 x 9 grip with ridges */
 html.wide2 #gc-split::before{content:'';position:absolute;left:0;right:0;top:4px;height:1px;background:var(--border)}
-html.wide2 #gc-split::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:5px;margin-left:-22px;border-top:1px solid var(--green-dim);border-bottom:1px solid var(--green-dim);background:var(--bg)}
-html.wide2 #gc-split:hover::before,html.wide2 #gc-split.gc-drag::before,html.wide2 #gc-split:focus-visible::before{background:var(--green-dim)}
+html.wide2 #gc-split::after{content:'';position:absolute;left:50%;top:0;width:46px;height:9px;margin-left:-23px;border:1px solid var(--green-dim);background-color:var(--bg);
+  background-image:repeating-linear-gradient(90deg,var(--green-dim) 0 1px,transparent 1px 5px);background-size:21px 5px;background-position:12px 1px;background-repeat:no-repeat}
+html.wide2 #gc-split:hover::before,html.wide2 #gc-split.gc-drag::before,html.wide2 #gc-split:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2 #gc-split:hover::after,html.wide2 #gc-split.gc-drag::after,html.wide2 #gc-split:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2.gc-sized #gc-root #gc-navdata{max-height:none}
 .map-mode .wrap{max-width:none}
@@ -2010,11 +2032,26 @@ const app0 = document.getElementById('app');
 function showDock(){ dock.hidden = !app0 || getComputedStyle(app0).display === 'none'; }   // hidden while the gate is up
 showDock(); if(window.MutationObserver && app0) new MutationObserver(showDock).observe(app0, { attributes: true, attributeFilter: ['style'] });
 safeStorageRemove('vt_dock'); safeStorageRemove('vt_dock2fold');   // left over from the three trial versions
+// 2 columns: the dock gives way to a one-line dice bar at the top of the navigation column (#dkLine): a button per die, then the
+// last roll. same rollDie() and the same result as the dock (dockShow fills both)
+const DK_DICE = [4, 6, 8, 10, 12, 20, 100], nav0 = document.getElementById('gc-root');
+if(nav0){
+  const line = document.createElement('div'); line.id = 'dkLine'; line.setAttribute('aria-label', 'dice');
+  const lab = document.createElement('span'); lab.className = 'dkl-lab'; lab.textContent = 'fate //'; line.appendChild(lab);
+  DK_DICE.forEach(n=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'gc-btn dkl-b'; b.textContent = 'd' + n; b.title = 'roll d' + n; b.addEventListener('click', ()=>rollDie(n)); line.appendChild(b); });
+  const out = document.createElement('span'); out.className = 'dkl-out'; out.id = 'dkl-out';
+  out.innerHTML = '<span class="dkl-die"></span><span class="dkl-num"></span><span class="verdict dkl-ver"></span>';
+  line.appendChild(out);
+  nav0.insertBefore(line, nav0.firstChild);
+}
 window.dockShow = function(e){
+  const short = e.verdictText.replace(/ \/\/ VS \d+$/, '').replace(/^\/\/ no target$/, '');   // short: no target talk in the dock
   document.getElementById('dk-die').textContent = 'd'+e.sides+' roll';
   document.getElementById('dk-num').textContent = e.roll;
-  const v = document.getElementById('dk-ver'); v.className = 'verdict '+e.verdict;
-  v.textContent = e.verdictText.replace(/ \/\/ VS \d+$/, '').replace(/^\/\/ no target$/, '');   // short: no target talk in the dock
+  const v = document.getElementById('dk-ver'); v.className = 'verdict '+e.verdict; v.textContent = short;
+  const o = document.getElementById('dkl-out');
+  if(o){ o.querySelector('.dkl-die').textContent = 'd' + e.sides + ' //'; o.querySelector('.dkl-num').textContent = e.roll;
+    const lv = o.querySelector('.dkl-ver'); lv.className = 'verdict dkl-ver ' + e.verdict; lv.textContent = short; }
 };
 const sel = document.getElementById('dk-sel');
 document.getElementById('dk-roll').addEventListener('click', ()=>rollDie(parseInt(sel.value, 10)));
@@ -5954,6 +5991,42 @@ el.appendChild(d);
     else if (bar.parentNode !== barHome.parent) barHome.parent.insertBefore(bar, barHome.next);
   }
   function placeWarp() { var w = document.getElementById('warpTestBtn'), lo = document.getElementById('logoutBtn'); if (w && lo) lo.parentNode.insertBefore(w, lo.nextSibling); }
+  // column divider (2 columns): drag to resize the columns. the left column's share of the page width is stored (vt_cols, 0..1) and
+  // re-applied on resize; the left column keeps at least 420px and the map column at least 500px. none stored = 40 / 60
+  var vsplit = null, LEFT_MIN = 420, RIGHT_MIN = 500;
+  if (wrap) {
+    vsplit = document.createElement('div'); vsplit.id = 'gc-vsplit'; vsplit.tabIndex = 0;
+    vsplit.setAttribute('role', 'separator'); vsplit.setAttribute('aria-orientation', 'vertical'); vsplit.setAttribute('aria-label', 'resize the columns');
+    vsplit.title = 'drag to resize // double-click: reset';
+    wrap.appendChild(vsplit);
+  }
+  function colShare() { var v = parseFloat(safeStorageGet('vt_cols')); return v > 0 && v < 1 ? v : 0; }
+  function setCols(px, keep) {   // px: left column width, or 0 = back to 40 / 60
+    if (!px) { html.style.removeProperty('--lw'); if (keep) safeStorageRemove('vt_cols'); return; }
+    var total = wrap.clientWidth, w = Math.max(LEFT_MIN, Math.min(total - 18 - RIGHT_MIN, px));
+    html.style.setProperty('--lw', Math.round(w) + 'px');
+    if (keep) safeStorageSet('vt_cols', (w / total).toFixed(4));
+  }
+  function applyCols() { if (!html.classList.contains('wide2')) { setCols(0); return; } var s = colShare(); if (s) setCols(s * wrap.clientWidth); else setCols(0); }
+  if (vsplit) {
+    var dragX = null;
+    vsplit.addEventListener('pointerdown', function (ev) { ev.preventDefault(); dragX = ev.clientX; vsplit.classList.add('gc-drag'); try { vsplit.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } });
+    vsplit.addEventListener('pointermove', function (ev) { if (dragX === null) return; setCols(ev.clientX - wrap.getBoundingClientRect().left - 9, true); });
+    function endCols() { dragX = null; vsplit.classList.remove('gc-drag'); }
+    vsplit.addEventListener('pointerup', endCols); vsplit.addEventListener('pointercancel', endCols);
+    vsplit.addEventListener('dblclick', function () { setCols(0, true); });
+    vsplit.addEventListener('keydown', function (ev) {
+      var step = ev.shiftKey ? 80 : 20, cur = document.querySelector('.wrap>section.group:nth-of-type(2)').getBoundingClientRect().width;
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); setCols(cur - step, true); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); setCols(cur + step, true); }
+      else if (ev.key === 'Home' || ev.key === 'Enter') { ev.preventDefault(); setCols(0, true); }
+    });
+    window.addEventListener('resize', applyCols);
+  }
+  // the dice bar is exactly as tall as the left column's header line (both have an 8 px gap under them), so "[ - voidship status ]"
+  // and "[ - navigation ]" sit level; it follows the header when it grows (the connection-lost line)
+  function syncHead() { if (bar) html.style.setProperty('--hdrH', html.classList.contains('wide2') ? bar.offsetHeight + 'px' : 'auto'); }
+  if (bar && window.ResizeObserver) new ResizeObserver(syncHead).observe(bar);
   // draggable divider between the map and navigation data (2 columns). the split is stored as navigation data's share of the column
   // (vt_split, 0..1), so it holds across window sizes. none stored: navigation data sizes to its content (max 32vh)
   var root = document.getElementById('gc-root'), nav = document.getElementById('gc-navdata'), split = null, MAP_MIN = 240, NAV_MIN = 70;
@@ -6002,6 +6075,7 @@ el.appendChild(d);
     setLead(!wide ? [] : (p === '2' ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
     placeBar(wide && p === '2');
     if (wide && p === '2') placeWarp();
+    syncHead(); applyCols();
     applySplit();
     Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lay') === p ? 'true' : 'false'); });
   }
