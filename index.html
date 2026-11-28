@@ -541,13 +541,16 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 #gc-index{margin-top:.6rem;padding-top:.5rem;border-top:1px dashed var(--border)}   /* the imperial date keeps its capital M */
 .gc-keybox{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;margin-top:.5rem}
 .gc-keybox .gc-key{gap:.3rem 1rem}
-#gc-index>summary{cursor:pointer;list-style:none;user-select:none;-webkit-user-select:none}
+/* "selected system // calth [ + ]": the index, as a stub like scale // (same look as .gc-stubh); open, it lists every system */
+#gc-index>summary{cursor:pointer;list-style:none;user-select:none;-webkit-user-select:none;display:inline-flex;align-items:center;gap:.35rem;
+  font-size:.75rem;letter-spacing:.04em;padding:0 .35rem;min-height:1.65rem;border:1px dashed transparent;color:var(--text)}
 #gc-index>summary::-webkit-details-marker{display:none}
-#gc-index>summary::after{content:' [ + ]';color:var(--dim)}
-#gc-index[open]>summary::after{content:' [ - ]'}
+#gc-index>summary::after{content:'[ + ]';color:var(--dim)}
+#gc-index[open]>summary::after{content:'[ - ]'}
+#gc-index[open] #gc-idxv{display:none}
 #gc-index:not([open])>summary{margin-bottom:0}
-#gc-index>summary:hover{text-shadow:0 0 8px rgba(57,255,107,.9)}
-#gc-index>summary:focus-visible{outline:1px solid var(--green);outline-offset:2px}
+#gc-index>summary:hover,#gc-index>summary:focus-visible{border-color:var(--green-dim);outline:none}
+#gc-index:not([open]){display:inline-block;vertical-align:middle;border-top:0;padding-top:0;margin:.3rem .5rem 0 0}   /* closed: on the stubs' line */
 
 /* in-map travel controls */
 #gc-nav{position:absolute;inset:0;pointer-events:none;z-index:5}
@@ -605,9 +608,11 @@ html.wide2 #gc-root>.group-title,html.wide2 #gc-mappanel>.gc-ptitle{display:none
 html.wide2 #gc-root #gc-mappanel{flex:1 1 auto;min-height:300px;margin:0 0 6px;padding:0;position:relative;overflow:hidden;display:block}
 html.wide2 #gc-root #gc-chart{position:absolute;inset:0;aspect-ratio:auto;max-height:none;border:0}
 /* compact controls: scale, overlays and systems share one plate, side by side, wrapping only when they must */
-html.wide2 #gc-float{position:absolute;top:24px;left:6px;max-width:calc(100% - 60px);z-index:6;pointer-events:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;
-  gap:2px 10px;padding:2px 5px;background:rgba(2,10,4,.8);border:1px solid var(--border)}
+html.wide2 #gc-float{position:absolute;top:24px;left:6px;max-width:calc(100% - 48px);z-index:6;pointer-events:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;
+  gap:2px 6px;padding:2px 5px;background:rgba(2,10,4,.8);border:1px solid var(--border)}
 html.wide2 #gc-float>*{pointer-events:auto;margin:0;padding:0;background:none;border:0;max-width:100%}
+html.wide2 #gc-float>.gc-stub:not(.gc-open),html.wide2 #gc-float>#gc-index:not([open]){margin:0}   /* stubs: no single-column spacing in the plate */
+html.wide2 #gc-float .gc-stubh,html.wide2 #gc-float #gc-index>summary{gap:.25rem;padding:0 .2rem}
 html.wide2 #gc-float .gc-ctl{gap:2px;align-items:center;flex-wrap:nowrap}
 html.wide2 #gc-float .gc-ctl>.gc-dim{margin-right:2px}
 html.wide2 #gc-float .gc-btn{padding:0 .3rem;min-height:1.3rem;line-height:1.2}
@@ -802,7 +807,8 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
     <p id="gc-status"></p>
 
     <details id="gc-index">
-    <summary class="gc-ptitle">&gt; index</summary>
+    <summary><span class="gc-dim">selected system //</span><span class="gc-stubv" id="gc-idxv">none</span></summary>   <!-- a stub like scale //: opens the index of systems -->
+
     <h3 class="gc-gtitle">[ campaign ]</h3>
     <ul class="gc-list" id="gc-listA"></ul>
     <h3 class="gc-gtitle">[ other locations ]</h3>
@@ -1002,9 +1008,6 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
 <select id="compNewAt" class="die-select" aria-label="new component location" hidden></select>
 <button class="add" type="button" id="compAddBtn" onclick="addComponent()">+ add component</button>
 </div>
-<div class="comp-sec">[ supplemental features ]</div>
-<div id="upgradesList"></div>
-<button class="add" onclick="addItem('upgrades',{text:''})">+ add feature</button>
 </div>
 
 <div class="panel"><h2>Crew</h2><div id="crewList"></div>
@@ -1285,7 +1288,7 @@ db.ref('crew').on('value', s=>renderList('crew','crewList',s.val(),[
   {key:'quality',type:'select',width:'62px'},
   {key:'qty',type:'number',placeholder:'qty',width:'55px'}
 ]));
-db.ref('upgrades').on('value', s=>renderList('upgrades','upgradesList',s.val(),[{key:'text',placeholder:'text'}]));
+db.ref('upgrades').on('value', s=>renderUpgData(s.val()));   // old supplemental features: shown and moved as no-location components
 db.ref('defense').on('value', s=>renderDefenseData(s.val()));        // old defense list: only feeds the laser and shield dice now
 db.ref('components').on('value', s=>renderCompData(s.val()));
 db.ref('cargo').on('value', s=>renderCargo(s.val()||DEFAULTS.cargo));
@@ -1479,11 +1482,32 @@ const COMPONENTS = [
 // stored at /components/{id}: for a built-in row only {quality}; a component added on the page is {type, at, t} (and maybe quality).
 // the old /defense list is no longer shown; its laser and void shield entries only supply the dice until one is set here
 let compData = {}, defenseData = {};
-const COMP_AT = ['plasma','engines','bridge','crew','defense','broadside','prow','cargo','wings','hangar'];   // locations a component can be added to: the wireframe's sections
+const COMP_AT = ['plasma','engines','bridge','crew','defense','broadside','prow','cargo','wings','hangar','none'];   // locations a component can be added to: the wireframe's sections, or none
+const NO_LOC = 'none';   // a component on no part of the ship (e.g. chameleon paintwork): no damage lands on it, no section to light
+function compLoc(at){ return at === NO_LOC ? 'no location' : DMG_SECTIONS[at]; }
+// the old "supplemental features" (/upgrades) are components now. each one shows here at once as a no-location component, and is
+// moved to /components/u_<id> (and its /upgrades entry dropped) in one write. the fixed key makes the move safe to repeat on every device
+let upgData = {}, compLoaded = false, upgLoaded = false, upgMoveFailed = false;
 function addedComponents(){
-return Object.keys(compData).filter(id=> !COMPONENTS.some(c=>c.id === id) && compData[id] && compData[id].type && DMG_SECTIONS[compData[id].at])
-  .map(id=>({id:id, type:String(compData[id].type), at:compData[id].at, added:1, t:Number(compData[id].t) || 0})).sort((a,b)=> a.t - b.t);
+const real = Object.keys(compData).filter(id=> !COMPONENTS.some(c=>c.id === id) && compData[id] && compData[id].type && (DMG_SECTIONS[compData[id].at] || compData[id].at === NO_LOC))
+  .map(id=>({id:id, type:String(compData[id].type), at:compData[id].at, added:1, t:Number(compData[id].t) || 0}));
+const pending = Object.keys(upgData || {}).filter(id=> upgData[id] && String(upgData[id].text || '').trim() && !(compData['u_' + id] && compData['u_' + id].type))
+  .map(id=>({id:'u_' + id, type:String(upgData[id].text).trim().toLowerCase().slice(0, 100), at:NO_LOC, added:1, upg:id, t:0}));
+return real.concat(pending).sort((a,b)=> a.t - b.t);
 }
+function moveUpgrades(){
+if(!compLoaded || !upgLoaded || upgMoveFailed) return;
+const up = {};
+Object.keys(upgData || {}).forEach(id=>{
+  const u = upgData[id], text = u ? String(u.text || '').trim() : '';
+  if(!text){ return; }   // an empty "+ add feature" row: left as it is
+  const k = 'u_' + id;
+  if(!(compData[k] && compData[k].type)){ up['components/' + k + '/type'] = text.toLowerCase().slice(0, 100); up['components/' + k + '/at'] = NO_LOC; up['components/' + k + '/t'] = 1; }
+  up['upgrades/' + id] = null;
+});
+if(Object.keys(up).length) Promise.resolve(db.ref().update(up)).catch(()=>{ upgMoveFailed = true; });   // refused until the components rule allows "none"
+}
+function renderUpgData(v){ upgData = v || {}; upgLoaded = true; moveUpgrades(); renderComponents(); }
 function allComponents(){ return COMPONENTS.concat(addedComponents()); }
 function compQuality(c){
 const s = compData[c.id];
@@ -1491,7 +1515,7 @@ if(s && s.quality) return s.quality;
 if(c.die){ const d = Object.values(defenseData || {}).find(x=> x && c.die.test(x.desc || '')); if(d && d.quality) return d.quality; }
 return 'd6';   // every component has a die; d6 until one is set
 }
-function renderCompData(v){ compData = v || {}; renderComponents(); }
+function renderCompData(v){ compData = v || {}; compLoaded = true; moveUpgrades(); renderComponents(); }
 function renderDefenseData(v){ defenseData = v || {}; renderComponents(); }
 // "+ add component": the first tap shows the name and location fields, the next one adds (an empty name just closes them again)
 function closeAddComponent(){
@@ -1507,11 +1531,11 @@ if(ti.hidden){
   ti.focus(); return;
 }
 if(!type){ closeAddComponent(); return; }
-if(!DMG_SECTIONS[at]) return;
+if(!DMG_SECTIONS[at] && at !== NO_LOC) return;
 db.ref('components').push({type:type.slice(0, 100), at:at, t:Date.now()});
 closeAddComponent();
 }
-(function(){ const s = document.getElementById('compNewAt'); if(!s) return; COMP_AT.forEach(id=>{ const o = document.createElement('option'); o.value = id; o.textContent = DMG_SECTIONS[id]; s.appendChild(o); }); })();
+(function(){ const s = document.getElementById('compNewAt'); if(!s) return; COMP_AT.forEach(id=>{ const o = document.createElement('option'); o.value = id; o.textContent = compLoc(id); s.appendChild(o); }); })();
 
 // which cargo bay (0..3, a..d) a damage in the cargo section is in: from its id, so every device and the wireframe agree
 function dmgBay(id){ let h = 2166136261; for(let i=0;i<id.length;i++){ h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 4; }
@@ -1695,7 +1719,7 @@ if(compMenu === c.id){
   if(d){
     m.appendChild(btn(d.cost > 0 ? 'repair +' + num(d.cost) : 'repair', 'ask', ()=>repairDamage(d.id)));
     if(d.sev < 3) m.appendChild(btn('worsen' + cost, 'ask', ()=>compWorsen(d), k + ' hull'));
-  } else {
+  } else if(c.at !== NO_LOC){   // no location: nothing to set on fire, only active / inactive
     m.appendChild(btn('fire' + cost, 'ask', ()=>compDamage(c, 'fire'), k + ' hull'));
     m.appendChild(btn('breach' + cost, 'ask', ()=>compDamage(c, 'breach'), k + ' hull'));
   }
@@ -1719,8 +1743,8 @@ row.textContent = '';
 row.classList.toggle('comp-off', compInactive(c));
 const name = document.createElement('button'), loc = document.createElement('small');
 name.type = 'button'; name.className = 'comp-n'; name.textContent = c.type;
-loc.textContent = c.loc || DMG_SECTIONS[c.at]; name.appendChild(loc);
-name.addEventListener('click', ()=>{ if(window.ShipView && ShipView.pick) ShipView.pick(c.at); });
+loc.textContent = c.loc || compLoc(c.at); name.appendChild(loc);
+name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); });
 row.appendChild(name);
 {   // every component has a quality die (tap the die to roll it, the arrow to change it)
   const sel = document.createElement('select'); sel.className = 'die-select'; sel.setAttribute('aria-label', c.type + ' quality');
@@ -1731,7 +1755,7 @@ row.appendChild(name);
 row.appendChild(compTag(c));
 if(c.added){
   const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'remove ' + c.type);
-  del.onclick = ()=> dbRemove('components/' + c.id);
+  del.onclick = ()=> c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id);   // a feature not yet moved lives in /upgrades
   row.appendChild(del);
 }
 }
@@ -3845,6 +3869,7 @@ el.appendChild(d);
   // every overlay starts off but the segmentums, so the imperial chart shows from the start
   guides.visible = false; domMesh.visible = false; eyeZone.visible = false; setGroup('fw', false); setDim();
   setGroup('guides', false); setGroup('dom', false); setGroup('hw', false); setGroup('a', false); setGroup('o', false);
+  setPlaceGroup('a', true);   // systems: campaign is on by default (user)
   $('gc-bReset').addEventListener('click', resetView);
 
   // ---------------- overlay: ruler, leaders, marks ----------------
@@ -5965,7 +5990,7 @@ el.appendChild(d);
     function sum() {
       var on = Array.prototype.filter.call(row.querySelectorAll('.gc-btn[aria-pressed]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; })
         .map(function (b) { return b.textContent.trim(); });
-      val.textContent = on.length ? on.join(', ') : 'off';
+      val.textContent = !on.length ? 'off' : on[0] + (on.length > 1 ? ' +' + (on.length - 1) : '');   // short: "campaign +1"
     }
     head.addEventListener('click', function () {
       var open = !row.classList.contains('gc-open');
@@ -5974,6 +5999,10 @@ el.appendChild(d);
     if (window.MutationObserver) new MutationObserver(sum).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
     sum();
   });
+  // "selected system //": the index stub shows what navigation data has selected (its title reads "selected system: calth")
+  var title = document.getElementById('gc-dtitle'), iv = document.getElementById('gc-idxv');
+  function sel() { var t = title.textContent, i = t.indexOf(': '); iv.textContent = i >= 0 ? t.slice(i + 2) : 'none'; }
+  if (title && iv) { if (window.MutationObserver) new MutationObserver(sel).observe(title, { childList: true, characterData: true, subtree: true }); sel(); }
 })();
 </script>
 </body>
