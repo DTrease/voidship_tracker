@@ -176,7 +176,7 @@ padding:7px 10px;font-family:inherit;font-size:var(--fs-s);width:100%;margin-top
 font-family:var(--term);font-size:var(--fs-m);padding:6px 20px 6px 6px;width:auto;max-width:72px;caret-color:var(--green)}
 .die-select:focus{outline:none;border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
 /* a die that rolls: "d6" button (taps roll it in Fate) joined to a narrow arrow-only select (changes the die) */
-.die-roll{flex:none;background:var(--panel2);border:1px solid var(--border);border-right:0;color:var(--green);font-family:var(--term);font-size:var(--fs-s);
+.die-roll{flex:none;background:var(--panel2);border:1px solid var(--border);color:var(--green);font-family:var(--term);font-size:var(--fs-s);
   letter-spacing:.04em;padding:1px 5px;min-width:2.2em;cursor:pointer;text-shadow:inherit;align-self:stretch}   /* stretch: same height as its arrow */
 .die-roll:hover{border-color:var(--green-dim);background:rgba(57,255,107,.08)}
 .die-roll:active{border-color:var(--green);background:rgba(57,255,107,.2);color:var(--hi)}
@@ -615,7 +615,7 @@ html.wide2 #gc-root{grid-column:3;grid-row:1 / span 7;position:sticky;top:var(--
 /* the left column scrolls inside itself (#gc-left, gathered by the layout script), so its scrollbar sits by the column divider;
    the page itself does not scroll in 2 columns. all three columns share one height */
 html.wide2,html.wide2 body{overflow:hidden}
-html.wide2 #gc-left{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;padding-left:6px;min-width:0;direction:rtl}   /* rtl puts the scrollbar on the far left (user) */
+html.wide2 #gc-left{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;padding:0 2px 0 6px;min-width:0;direction:rtl}   /* 2px on the right: panel borders never clipped at the edge */   /* rtl puts the scrollbar on the far left (user) */
 html.wide2 #gc-left>*{direction:ltr}   /* the content itself reads left to right as usual */
 html.wide2 #gc-root,html.wide2 #gc-vsplit{height:calc(100vh - 24px)}
 html.wide2 #gc-left>*{max-width:100%}
