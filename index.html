@@ -194,6 +194,30 @@ select.die-select.die-pick option{color:var(--green)}
 .cargo-bay .bay-row input[type=number]{max-width:70px}
 .log-entry{border-bottom:1px solid var(--border);padding:6px 0;font-size:var(--fs-m)}
 .log-entry .t{color:var(--dim);font-size:var(--fs-s)}
+/* crew dossier: + on a crew row opens that member's character log, notes and inventory in the panel below */
+.dos-open{flex:none;background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--term);font-size:var(--fs-s);
+  padding:6px 9px;cursor:pointer;text-shadow:inherit}
+.dos-open:hover{border-color:var(--green-dim);color:var(--green)}
+.dos-open[aria-expanded=true]{border-color:var(--green);color:var(--green);background:rgba(57,255,107,.08)}
+.list-item.dos-sel>input{border-color:var(--green-dim)}
+.dos-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dos-who{color:#c2ffd1;text-transform:uppercase;letter-spacing:.06em}
+.dos-gt{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-size:var(--fs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+.dos-gt::before,.dos-gt::after{content:'';flex:1;height:1px;background:var(--green-dim)}
+.dos-note{display:grid;grid-template-columns:6.2rem 1fr auto auto;gap:10px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--border)}
+.dos-note:first-child{background:rgba(57,255,107,.05)}
+.dos-note .dt,.dos-note .by{color:var(--dim);font-size:var(--fs-s)}
+.dos-note .del{padding:1px 7px;align-self:center}
+@media (max-width:600px){   /* phone: date and author on a line above the note */
+  .dos-note{grid-template-columns:auto 1fr auto;grid-template-areas:"dt by x" "tx tx x";gap:0 8px;padding:4px 0}
+  .dos-note .dt{grid-area:dt}.dos-note .by{grid-area:by}.dos-note .tx{grid-area:tx}.dos-note .del{grid-area:x}
+}
+.dos-none{color:var(--dim);font-size:var(--fs-s)}
+.dos-add{display:flex;gap:6px;margin-top:6px}
+.dos-add input{min-width:0}
+.dos-add input.dos-date{flex:none;width:6.2rem;font-size:var(--fs-s)}
+.dos-add button{flex:none;width:auto;margin:0}
+#dossierBody .die-roll:empty{display:none}   /* a note with no die: just the arrow to pick one */
 
 .clock-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
 .clock-item:last-child{border-bottom:none}
@@ -1075,6 +1099,7 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
 
 <div class="panel"><h2>Crew</h2><div id="crewList"></div>
 <button class="add" onclick="addItem('crew',{desc:'New crew',quality:'d10',qty:1})">+ add crew</button></div>
+<div class="panel" id="dossierPanel" hidden><h2>Dossier</h2><div id="dossierBody"></div></div>
 </section>
 
 <section class="group">
@@ -1346,11 +1371,11 @@ if(Object.keys(seed).length) db.ref('/').update(seed);
 db.ref('status').on('value', s=>renderStatus(s.val()||DEFAULTS.status));
 db.ref('damage').on('value', s=>renderDamage(s.val()));
 db.ref('location').on('value', s=>renderLocation(s.val()||DEFAULTS.location));
-db.ref('crew').on('value', s=>renderList('crew','crewList',s.val(),[
-  {key:'desc',placeholder:'description'},
-  {key:'quality',type:'select',width:'62px'},
-  {key:'qty',type:'number',placeholder:'qty',width:'55px'}
-]));
+db.ref('crew').on('value', s=>{
+  crewData = s.val() || {};
+  renderList('crew','crewList',crewData,CREW_FIELDS,crewRowDossier);
+  syncDossier();
+});
 db.ref('upgrades').on('value', s=>renderUpgData(s.val()));   // old supplemental features: shown and moved as no-location components
 db.ref('defense').on('value', s=>renderDefenseData(s.val()));        // old defense list: only feeds the laser and shield dice now
 db.ref('components').on('value', s=>renderCompData(s.val()));
@@ -1910,9 +1935,9 @@ return Promise.resolve(db.ref(path).remove()).catch(err=>{
 });
 }
 
-function renderList(path, elId, data, fields){
+function renderList(path, elId, data, fields, onRow){
 const el = document.getElementById(elId);
-if(holdRender(elId, el, ()=>renderList(path, elId, data, fields))) return;
+if(holdRender(elId, el, ()=>renderList(path, elId, data, fields, onRow))) return;
 el.innerHTML='';
 Object.entries(data||{}).forEach(([id,item])=>{
 const row = document.createElement('div'); row.className='list-item';
@@ -1934,6 +1959,7 @@ row.appendChild(inp);
 const del = document.createElement('button'); del.className='del'; del.textContent='×';
 del.onclick = ()=> dbRemove(`${path}/${id}`);
 row.appendChild(del);
+if(onRow) onRow(row, id, item, del);
 el.appendChild(row);
 });
 }
@@ -2443,6 +2469,144 @@ db.ref('log').push(entry);
 inp.value='';
 dateInp.value='';
 }
+// ---- crew dossier: character log (dated entries), notes (optional die) and inventory (each item has a die), per crew member ----
+// stored at dossier/<crew id>/{log, notes, inv}. which member is open is per device (vt_dossier).
+const CREW_FIELDS = [
+  {key:'desc',placeholder:'description'},
+  {key:'quality',type:'select',width:'62px'},
+  {key:'qty',type:'number',placeholder:'qty',width:'55px'}
+];
+let crewData = {}, dosId = safeStorageGet('vt_dossier') || null, dosRef = null, dosData = {};
+function dosEl(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function dosAuthor(){
+  if(!currentUser || currentUser.type === 'player') return 'party';
+  if(currentUser.type === 'gm') return 'gm';
+  const p = String(currentUser.name || '').trim().split(/\s+/); return (p[p.length-1] || 'crew').toLowerCase();
+}
+function crewRowDossier(row, id, item, del){
+  if(id === dosId) row.classList.add('dos-sel');
+  const b = dosEl('button', 'dos-open', id === dosId ? '-' : '+');
+  b.type = 'button'; b.title = 'dossier'; b.setAttribute('aria-expanded', id === dosId ? 'true' : 'false');
+  b.setAttribute('aria-controls', 'dossierPanel');
+  b.onclick = ()=> openDossier(dosId === id ? null : id);
+  row.insertBefore(b, del);
+  // deleting the crew member deletes their dossier too
+  del.addEventListener('click', ()=> dbRemove('dossier/' + id));
+}
+function openDossier(id){
+  dosId = id;
+  if(id) safeStorageSet('vt_dossier', id); else safeStorageRemove('vt_dossier');
+  renderList('crew','crewList',crewData,CREW_FIELDS,crewRowDossier);   // redraw so the open marker moves
+  syncDossier();
+  if(id){ const p = document.getElementById('dossierPanel'); if(p && p.scrollIntoView) p.scrollIntoView({block:'nearest'}); }
+}
+// follow the open member's dossier in the database; close it if that member is gone
+function syncDossier(){
+  if(dosId && !crewData[dosId]){ dosId = null; safeStorageRemove('vt_dossier'); }
+  const want = dosId ? 'dossier/' + dosId : null;
+  if(dosRef && dosRef._path !== want){ dosRef.off(); dosRef = null; dosData = {}; }
+  if(want && !dosRef){ dosRef = db.ref(want); dosRef._path = want; dosRef.on('value', s=>{ dosData = s.val() || {}; renderDossier(); }); }
+  renderDossier();
+}
+function renderDossier(){
+  const panel = document.getElementById('dossierPanel'), el = document.getElementById('dossierBody');
+  if(!dosId || !crewData[dosId]){ panel.hidden = true; el.innerHTML = ''; return; }
+  panel.hidden = false;
+  if(holdRender('dossier', el, renderDossier)) return;
+  const c = crewData[dosId];
+  el.innerHTML = '';
+  // header: name, // crew (or n aboard), the member's die
+  const top = dosEl('div', 'dos-top');
+  top.appendChild(dosEl('span', 'dos-who', c.desc || 'unnamed'));
+  top.appendChild(dosEl('span', 'dos-none', '// ' + ((+c.qty || 1) > 1 ? (+c.qty) + ' aboard' : 'crew')));
+  const die = dosEl('button', 'die-roll', DIE_OPTIONS.includes(c.quality) ? c.quality : 'd10');
+  die.type = 'button'; die.title = 'roll';
+  die.onclick = ()=> rollDie(parseInt(die.textContent.slice(1), 10));
+  top.appendChild(die);
+  el.appendChild(top);
+  // character log, newest first; the date is optional
+  el.appendChild(dosEl('div', 'dos-gt', '[ character log ]'));
+  const notes = Object.entries(dosData.log || {}).sort((a, b)=> (b[1].t || 0) - (a[1].t || 0));
+  if(!notes.length) el.appendChild(dosEl('div', 'dos-none', '// no entries'));
+  const list = dosEl('div');
+  notes.forEach(([nid, n])=>{
+    const r = dosEl('div', 'dos-note');
+    r.appendChild(dosEl('span', 'dt', n.date || ''));
+    r.appendChild(dosEl('span', 'tx', n.text || ''));
+    r.appendChild(dosEl('span', 'by', n.by ? '// ' + n.by : ''));
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'delete entry';
+    x.onclick = ()=> dbRemove('dossier/' + dosId + '/log/' + nid);
+    r.appendChild(x);
+    list.appendChild(r);
+  });
+  el.appendChild(list);
+  const add = dosEl('div', 'dos-add');
+  const date = dosEl('input', 'dos-date'); date.placeholder = 'date (opt)'; date.maxLength = 40; date.setAttribute('aria-label', 'note date, optional');
+  const text = dosEl('input'); text.placeholder = 'add a log entry'; text.maxLength = 2000; text.setAttribute('aria-label', 'log entry');
+  const log = dosEl('button', 'add', 'log'); log.type = 'button';
+  const submit = ()=>{
+    const v = text.value.trim(); if(!v) { text.focus(); return; }
+    const rec = { text: v, by: dosAuthor(), t: Date.now() };
+    if(date.value.trim()) rec.date = date.value.trim();
+    text.value = ''; date.value = '';
+    db.ref('dossier/' + dosId + '/log').push(rec);
+    dropFocus();
+  };
+  log.onclick = submit;
+  text.onkeydown = date.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); submit(); } };
+  add.appendChild(date); add.appendChild(text); add.appendChild(log);
+  el.appendChild(add);
+  // notes: free text, each with an optional die ("-" = none)
+  el.appendChild(dosEl('div', 'dos-gt', '[ notes ]'));
+  const nl = dosEl('div');
+  const nts = Object.entries(dosData.notes || {}).sort((a, b)=> (a[1].t || 0) - (b[1].t || 0));
+  if(!nts.length) nl.appendChild(dosEl('div', 'dos-none', '// no notes'));
+  nts.forEach(([nid, n])=>{
+    const base = 'dossier/' + dosId + '/notes/' + nid;
+    const row = dosEl('div', 'list-item');
+    const tx = dosEl('input'); tx.value = n.text || ''; tx.placeholder = 'note'; tx.maxLength = 2000;
+    tx.onchange = ()=> db.ref(base).update({ text: tx.value });
+    row.appendChild(tx);
+    const sel = dosEl('select', 'die-select'); sel.setAttribute('aria-label', 'note die, optional');
+    row.appendChild(sel); fillDieSelect(sel, n.quality);
+    const none = dosEl('option', '', '-'); none.value = ''; sel.insertBefore(none, sel.firstChild);
+    sel.value = DIE_OPTIONS.includes(n.quality) ? n.quality : '';
+    sel.onchange = ()=> db.ref(base).update({ quality: sel.value || null });
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    row.appendChild(x);
+    nl.appendChild(row);
+  });
+  el.appendChild(nl);
+  const addNote = dosEl('button', 'add', '+ add note'); addNote.type = 'button';
+  addNote.onclick = ()=> db.ref('dossier/' + dosId + '/notes').push({ text: '', t: Date.now() });
+  el.appendChild(addNote);
+  // inventory: item, die, qty
+  el.appendChild(dosEl('div', 'dos-gt', '[ inventory ]'));
+  const inv = dosEl('div');
+  const items = Object.entries(dosData.inv || {});
+  if(!items.length) inv.appendChild(dosEl('div', 'dos-none', '// nothing carried'));
+  items.forEach(([iid, it])=>{
+    const base = 'dossier/' + dosId + '/inv/' + iid;
+    const row = dosEl('div', 'list-item');
+    const nm = dosEl('input'); nm.value = it.name || ''; nm.placeholder = 'item'; nm.maxLength = 200;
+    nm.onchange = ()=> db.ref(base).update({ name: nm.value });
+    row.appendChild(nm);
+    const sel = dosEl('select', 'die-select'); sel.setAttribute('aria-label', 'item die');
+    row.appendChild(sel); fillDieSelect(sel, it.quality || 'd6');
+    sel.onchange = ()=> db.ref(base).update({ quality: sel.value });
+    const q = dosEl('input'); q.type = 'number'; q.value = it.qty != null ? it.qty : 1; q.placeholder = 'qty'; q.style.maxWidth = '55px';
+    q.onchange = ()=> db.ref(base).update({ qty: +q.value });
+    row.appendChild(q);
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    row.appendChild(x);
+    inv.appendChild(row);
+  });
+  el.appendChild(inv);
+  const addItemBtn = dosEl('button', 'add', '+ add item'); addItemBtn.type = 'button';
+  addItemBtn.onclick = ()=> db.ref('dossier/' + dosId + '/inv').push({ name: '', quality: 'd6', qty: 1 });
+  el.appendChild(addItemBtn);
+}
+
 function renderLog(data){
 const el = document.getElementById('logList');
 el.innerHTML='';
