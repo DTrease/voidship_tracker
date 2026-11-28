@@ -588,23 +588,33 @@ html.wide #layoutBar .gc-btn{font-family:var(--term);text-shadow:inherit;font-si
 #lbLead{display:flex;align-items:center;gap:.8rem;min-width:0}
 html.wide #layoutBar .lb-lay{margin-left:auto}
 html.wide #layoutBar .warp-test-btn{position:static;padding:.15rem .5rem;font-size:var(--fs-s)}   /* gm's warp button: top left, in the strip */
-html.wide2 #layoutBar h1{font-size:1.15rem;letter-spacing:.2em;text-align:left;white-space:nowrap}
+/* 2 columns (docs/mockups/wide-layout-2.html): left 40% = header line, voidship status, chronicle, fate, log out, gm's warp button
+   (scrolls with the page); right 60% = navigation, pinned, its "[ - navigation ]" title level with the header.
+   the layout script moves the strip (#layoutBar) into .wrap as the left column's header line, and the warp button under log out */
+html.wide2 #layoutBar{position:static;grid-column:1;grid-row:1;margin:0 0 8px;padding:2px 0 6px;background:none;box-shadow:none;z-index:auto;
+  border-bottom:1px solid var(--border);flex-wrap:wrap;gap:.35rem .5rem}
+html.wide2 #lbLead{display:contents}   /* title, layout switch, then (when lost) the connection line on its own line */
+html.wide2 #layoutBar h1{order:1;font-size:1.6rem;letter-spacing:.2em;text-align:left;white-space:nowrap;margin-right:.5rem}
 html.wide2 #layoutBar h1::before,html.wide2 #layoutBar h1::after{content:none}
-html.wide2 #layoutBar #connLine{margin:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.wide2{--lbh:42px}
-html.wide2 .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(0,3fr) minmax(420px,2fr);column-gap:14px;align-items:start}
-/* the map column starts right under the strip: title and connection line sit at the top of the right column */
-html.wide2 #gc-root{grid-column:1;grid-row:1 / span 6;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
-html.wide2 .wrap>section.group:nth-of-type(2){grid-column:2;grid-row:3}
-html.wide2 .wrap>section.group:nth-of-type(3){grid-column:2;grid-row:4}
-html.wide2 .wrap>section.group:nth-of-type(4){grid-column:2;grid-row:5}
-html.wide2 .wrap>#logoutBtn{grid-column:2;grid-row:6}
-/* right column: tighter headings */
+html.wide2 #layoutBar .lb-lay{order:2;margin-left:0}
+html.wide2 #layoutBar [data-lay]{order:3}
+html.wide2 #layoutBar #connLine{order:4;flex-basis:100%;margin:0;text-align:left}
+html.wide2 #layoutBar #connLine:not(.offline){display:none}   /* only flagged when the connection is lost */
+html.wide2{--lbh:8px}
+html.wide2 .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(420px,2fr) minmax(0,3fr);column-gap:14px;align-items:start}
+html.wide2 #gc-root{grid-column:2;grid-row:1 / span 6;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
+html.wide2 .wrap>section.group:nth-of-type(2){grid-column:1;grid-row:2}
+html.wide2 .wrap>section.group:nth-of-type(3){grid-column:1;grid-row:3}
+html.wide2 .wrap>section.group:nth-of-type(4){grid-column:1;grid-row:4}
+html.wide2 .wrap>#logoutBtn{grid-column:1;grid-row:5}
+html.wide2 .wrap>#warpTestBtn{grid-column:1;grid-row:6;position:static;justify-self:start;margin-top:6px;padding:.15rem .5rem;font-size:var(--fs-s)}
+/* left column: tighter headings */
 html.wide2 .wrap>section.group:not(#gc-root){margin-bottom:8px}
 html.wide2 .wrap>section.group:not(#gc-root)>.group-title{margin-bottom:6px}
-/* map column: no "[ navigation ]" heading or "> starmap" title; the chart fills the map panel and the control rows float over its
-   top-left corner (#gc-float, moved in by the layout script, same look as the full-page map view) */
-html.wide2 #gc-root>.group-title,html.wide2 #gc-mappanel>.gc-ptitle{display:none}
+/* navigation: its title sits in the gap above the map (not foldable here); no "> starmap" title; the chart fills the map panel and
+   the control rows float over its top-left corner (#gc-float, moved in by the layout script, same look as the full-page map view) */
+html.wide2 #gc-root>.group-title{flex:none;margin:0 0 8px;pointer-events:none}
+html.wide2 #gc-mappanel>.gc-ptitle{display:none}
 html.wide2 #gc-root #gc-mappanel{flex:1 1 auto;min-height:300px;margin:0 0 6px;padding:0;position:relative;overflow:hidden;display:block}
 html.wide2 #gc-root #gc-chart{position:absolute;inset:0;aspect-ratio:auto;max-height:none;border:0}
 /* compact controls: scale, overlays and systems share one plate, side by side, wrapping only when they must */
@@ -5931,11 +5941,19 @@ el.appendChild(d);
   if (t1 && !t1.id) t1.id = 'pageTitle';
   var LEAD = ['warpTestBtn', 'pageTitle', 'connLine'], homes = {};
   LEAD.forEach(function (id) { var el = document.getElementById(id); if (el) homes[id] = { parent: el.parentNode, next: el.nextSibling }; });
-  function home(id) { var el = document.getElementById(id), h = homes[id]; if (el && h && el.parentNode === lead) h.parent.insertBefore(el, h.next); }
+  function home(id) { var el = document.getElementById(id), h = homes[id]; if (el && h && (el.parentNode !== h.parent || el.nextSibling !== h.next)) h.parent.insertBefore(el, h.next); }
   function setLead(ids) {   // ids that belong in the strip, in strip order
     LEAD.slice().reverse().forEach(function (id) { if (ids.indexOf(id) < 0) home(id); });   // back home: last first, so each "next" is in place
     ids.forEach(function (id) { var el = document.getElementById(id); if (el && lead) lead.appendChild(el); });
   }
+  // 2 columns: the strip itself becomes the left column's header line (first in .wrap); the warp button goes under log out
+  var bar = document.getElementById('layoutBar'), barHome = bar ? { parent: bar.parentNode, next: bar.nextSibling } : null, wrap = document.querySelector('.wrap');
+  function placeBar(inWrap) {
+    if (!bar || !wrap) return;
+    if (inWrap) { if (bar.parentNode !== wrap) wrap.insertBefore(bar, wrap.firstChild); }
+    else if (bar.parentNode !== barHome.parent) barHome.parent.insertBefore(bar, barHome.next);
+  }
+  function placeWarp() { var w = document.getElementById('warpTestBtn'), lo = document.getElementById('logoutBtn'); if (w && lo) lo.parentNode.insertBefore(w, lo.nextSibling); }
   // draggable divider between the map and navigation data (2 columns). the split is stored as navigation data's share of the column
   // (vt_split, 0..1), so it holds across window sizes. none stored: navigation data sizes to its content (max 32vh)
   var root = document.getElementById('gc-root'), nav = document.getElementById('gc-navdata'), split = null, MAP_MIN = 240, NAV_MIN = 70;
@@ -5980,7 +5998,10 @@ el.appendChild(d);
     html.classList.toggle('wide', wide);
     html.classList.toggle('wide2', wide && p === '2');
     if (wide && p === '2') floatOn(); else floatOff();
-    setLead(!wide ? [] : (p === '2' ? LEAD : ['warpTestBtn']));
+    // strip contents: 1 column on desktop = warp button (pinned strip, as before); 2 columns = title and connection line (header line)
+    setLead(!wide ? [] : (p === '2' ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
+    placeBar(wide && p === '2');
+    if (wide && p === '2') placeWarp();
     applySplit();
     Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lay') === p ? 'true' : 'false'); });
   }
