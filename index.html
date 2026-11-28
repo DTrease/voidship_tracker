@@ -441,6 +441,11 @@ body.shake{animation:flicker 11s infinite, shipShake .55s cubic-bezier(.36,.07,.
 a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 .gc-tab{margin-left:auto}
 #gc-bBack{display:none}
+/* drag mode button: orbit arrow = drag turns the view; four-way arrows = drag pans it (pressed) */
+#gc-bDrag .gc-ico-pan,#gc-bDrag[aria-pressed="true"] .gc-ico-turn{display:none}
+#gc-bDrag[aria-pressed="true"] .gc-ico-pan{display:inline}
+#gc-chart.gc-panmode canvas{cursor:grab}
+#gc-chart.gc-grabbing canvas{cursor:grabbing}
 /* map control stubs: "scale // galaxy [ + ]" until clicked, then the row's buttons */
 .gc-stubh{background:none;border:1px dashed transparent;color:var(--text);font-family:var(--term);font-size:.75rem;padding:0 .35rem;min-height:1.65rem;cursor:pointer;
   display:inline-flex;align-items:center;gap:.35rem;letter-spacing:.04em;text-shadow:inherit}
@@ -806,6 +811,7 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
         <div class="gc-view">
           <button class="gc-ib" id="gc-bTop" type="button" aria-pressed="false" title="top-down view" aria-label="top-down view"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="11.5" rx="6" ry="2.5"/><path d="M8 2v6M5.5 5.5L8 8l2.5-2.5"/></svg></button>
           <button class="gc-ib" id="gc-bReset" type="button" title="reset view" aria-label="reset view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3.2h-3.2"/></svg></button>
+          <button class="gc-ib" id="gc-bDrag" type="button" aria-pressed="false" title="drag: turn // tap for pan" aria-label="drag: turn // tap for pan"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gc-ico-turn" d="M3.5 9.5a5 3 0 1 0 2-5.2M5.5 2.3v2.2H3.3"/><path class="gc-ico-pan" d="M8 1.5v13M1.5 8h13M8 1.5l-2 2M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button>
           <button class="gc-ib" id="gc-bPush" type="button" title="push view to all" aria-label="push view to all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.4 7.4h1.2v1.2H7.4zM5.4 5.2a4 4 0 0 0 0 5.6M10.6 5.2a4 4 0 0 1 0 5.6M3.2 3a7 7 0 0 0 0 10M12.8 3a7 7 0 0 1 0 10"/></svg></button>
         </div>
         <div class="gc-pad">
@@ -3606,10 +3612,22 @@ el.appendChild(d);
     camRight.setFromMatrixColumn(camera.matrixWorld, 0); camUp.setFromMatrixColumn(camera.matrixWorld, 1);
     goal.target.addScaledVector(camRight, -dx * s).addScaledVector(camUp, dy * s);
   }
+  // drag mode (the hand / orbit button by reset): "turn" (default) rotates the view on a plain drag; "pan" slides it under the pointer
+  // like grabbing the chart. right, middle or shift drag always does the other one. remembered per device
+  var dragPan = false;
+  try { dragPan = window.localStorage.getItem('vt_dragpan') === '1'; } catch (e) { /* storage unavailable */ }
+  function setDragPan(on, keep) {
+    dragPan = !!on; var b = $('gc-bDrag');
+    if (b) { b.setAttribute('aria-pressed', dragPan ? 'true' : 'false'); b.title = b.ariaLabel = dragPan ? 'drag: pan // tap for turn' : 'drag: turn // tap for pan'; b.setAttribute('aria-label', b.title); }
+    chart.classList.toggle('gc-panmode', dragPan);
+    if (keep) { try { window.localStorage.setItem('vt_dragpan', dragPan ? '1' : '0'); } catch (e) { /* ignore */ } }
+  }
+  if ($('gc-bDrag')) $('gc-bDrag').addEventListener('click', function () { setDragPan(!dragPan, true); status(dragPan ? '// drag: pan' : '// drag: turn'); });
+  setDragPan(dragPan, false);
   canvas.addEventListener('pointerdown', function (ev) {
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (pointers.size === 1) { moved = 0; downAt = performance.now(); panning = ev.button === 2 || ev.button === 1 || ev.shiftKey; }
+    if (pointers.size === 1) { moved = 0; downAt = performance.now(); var alt = ev.button === 2 || ev.button === 1 || ev.shiftKey; panning = dragPan ? !alt : alt; if (panning) chart.classList.add('gc-grabbing'); }
     if (pointers.size === 2) { var a = Array.from(pointers.values()); pinchD = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); mid.x = (a[0].x + a[1].x) / 2; mid.y = (a[0].y + a[1].y) / 2; moved = 99; }
   });
   canvas.addEventListener('pointermove', function (ev) {
@@ -3627,6 +3645,7 @@ el.appendChild(d);
   });
   function pointerEnd(ev) {
     var had = pointers.has(ev.pointerId); pointers.delete(ev.pointerId);
+    if (!pointers.size) chart.classList.remove('gc-grabbing');
     if (pointers.size === 1) moved = 99;
     if (had && pointers.size === 0 && ev.type === 'pointerup' && moved < 8 && performance.now() - downAt < 500) {
       var r = canvas.getBoundingClientRect(), lx = ev.clientX - r.left, ty = ev.clientY - r.top, now = performance.now();
