@@ -4826,7 +4826,8 @@ el.appendChild(d);
   }
   var bodyTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
-    g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,1)'; g.stroke();
+    // opaque disc (user: planets looked see-through): a solid dark green fill hides the orbit line and stars behind it
+    g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fillStyle = '#0a2e13'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#39ff6b'; g.stroke();
     return new THREE.CanvasTexture(c);
   })();
   var orbitMat = new THREE.LineDashedMaterial({ color: 0x1e8f3a, dashSize: 1.0, gapSize: 0.8, depthTest: false, transparent: true });
@@ -4996,7 +4997,8 @@ el.appendChild(d);
       if (kind === 'b') {
         for (j = 0; j < 420; j++) { var aa = rnd() * 6.2832, rr = R + gauss() * 0.5; c.add(rr * Math.cos(aa), gauss() * 0.12, rr * Math.sin(aa), 0.2, 0.3 + rnd() * 0.4, 0.22); }
       } else {
-        var sc = kind === 'g' ? 2.6 : (small ? 0.8 : 1.4), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bodyTex, color: 0x39ff6b, depthWrite: false, depthTest: false, transparent: true }));
+        var sc = kind === 'g' ? 2.6 : (small ? 0.8 : 1.4), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bodyTex, depthWrite: false, depthTest: false, transparent: true }));
+        sp.renderOrder = 2;   // drawn over the orbit lines and the star cloud
         sp.scale.set(sc, sc, 1); sp.position.copy(p); sceneS.add(sp);
         (b.moons || []).forEach(function (m, k) { var ma = rnd() * 6.2832, mr = sc * 0.5 + 0.7 + k * 0.55; c.add(p.x + mr * Math.cos(ma), 0, p.z + mr * Math.sin(ma), 0.8, 0.9, 0.5); });
       }
