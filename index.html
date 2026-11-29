@@ -194,14 +194,7 @@ select.die-select.die-pick option{color:var(--green)}
 .cargo-bay .bay-row input[type=number]{max-width:70px}
 .log-entry{border-bottom:1px solid var(--border);padding:6px 0;font-size:var(--fs-m)}
 .log-entry .t{color:var(--dim);font-size:var(--fs-s)}
-/* crew dossier: + on a crew row opens that member's character log, notes and inventory in the panel below */
-.dos-open{flex:none;background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--term);font-size:var(--fs-s);
-  padding:6px 9px;cursor:pointer;text-shadow:inherit}
-.dos-open:hover{border-color:var(--green-dim);color:var(--green)}
-.dos-open[aria-expanded=true]{border-color:var(--green);color:var(--green);background:rgba(57,255,107,.08)}
-.list-item.dos-sel>input{border-color:var(--green-dim)}
-.dos-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.dos-who{color:#c2ffd1;text-transform:uppercase;letter-spacing:.06em}
+/* crew dossier: opens in the crew row's drawer (character log, notes, inventory) */
 .dos-gt{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-size:var(--fs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
 .dos-gt::before,.dos-gt::after{content:'';flex:1;height:1px;background:var(--green-dim)}
 .dos-note{display:grid;grid-template-columns:6.2rem 1fr auto auto;gap:10px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--border)}
@@ -769,6 +762,46 @@ html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75
   .map-mode #gc-index{width:auto;max-height:45vh}
 }
 
+/* ===== readout rows + drawers (docs/mockups/unified-lists.html option C, user's pick): hull & systems, components & manifest
+   and crew share one pattern. a row reads name // where, value, state, die; tapping it opens its drawer (the edit line) beneath it.
+   a row with nothing to edit has a spacer where the caret goes, so the columns still line up. damaged rows light their left edge ===== */
+.ro{display:flex;align-items:center;gap:8px;padding:2px 6px;margin:0 0 3px;border:1px solid transparent;border-left:2px solid var(--border);
+  background:rgba(57,255,107,.02);min-height:1.6rem;text-transform:lowercase}   /* typed names read lowercase, like the boxes */
+.ro[data-ro],.ro.crew-ro{cursor:pointer}
+.ro[data-ro]:hover,.ro.crew-ro:hover{border-color:var(--border);border-left-color:var(--green-dim)}
+.ro.open{border-color:var(--green-dim);border-left-color:var(--green);background:rgba(57,255,107,.07)}
+.ro.alert{border-left-color:var(--green)}
+.ro-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.ro-v{flex:none;color:#c2ffd1;white-space:nowrap;max-width:8rem;overflow:hidden;text-overflow:ellipsis}
+.ro-v .ro-d{color:var(--dim)}
+.ro .bar.ro-bar{flex:1 1 7rem;max-width:9rem;min-width:2.5rem;margin:0}
+.ro .pip{margin:0;flex:none;width:2.5rem}
+.ro-car{flex:none;width:1.2rem;background:none;border:0;color:var(--dim);font-family:var(--term);font-size:var(--fs-s);cursor:pointer;padding:0;text-shadow:inherit}
+.ro.open .ro-car{color:var(--green)}
+.ro-sp{flex:none;width:1.2rem}
+.ro .comp-n{flex:1;text-transform:lowercase}
+.ro-n.ro-k{flex:none}   /* hull & systems: the name stays whole; the bar (or the buttons) after it gives way instead */
+.ro-k+*{margin-left:auto}
+.ro-k+.bar.ro-bar{flex:1 1 0}
+.ro.hull-hit{flex-wrap:wrap;row-gap:3px}
+.ro .die-select{flex:none;padding:1px 15px 1px 5px;background-position:right 4px center}
+.ro .die-roll,.ro select.die-select.die-pick{align-self:center;height:1.25rem;padding-top:0;padding-bottom:0}
+.ro input{padding:2px 6px}
+.ro .gc-btn{min-height:1.4rem;padding:0 .45rem}
+.ro.hull-hit{cursor:default}
+.ro.hull-hit .hit-btns{margin-left:auto}
+.drw{margin:-3px 0 6px;padding:6px 8px;border:1px solid var(--green-dim);border-top:0;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.drw[hidden]{display:none}
+.drw input,.drw textarea{background:var(--bg)}
+.drw>#hangarList,.drw>.add,.drw>.dos-body{flex:1 1 100%}
+.drw .add{margin-top:0}
+.drw.cargo-bay .bay-row{flex:1 1 100%}
+.drw .list-item{margin-bottom:4px}
+.crew-drw{display:block}
+.crew-drw .crew-edit{display:flex;gap:6px;align-items:center}
+.crew-drw .crew-edit input[type=text]{flex:1;min-width:0}
+.crew-drw .dos-gt:first-of-type{margin-top:10px}
+
 /* ===== type standard (user, 2026-11-28: one system, on the small side). last in the sheet so it wins over the rules above =====
    headings, uppercase: section "[ fate ]" 1.4rem .2em // panel "> crew" and starmap group "[ campaign ]" 1rem .1em //
    sub-divider "[ notes ]" .75rem .12em // page title 1.6rem .2em.
@@ -788,7 +821,7 @@ input,textarea{color:var(--text);text-transform:lowercase}   /* shown lowercase 
 #gc-root input,#gc-root textarea{color:var(--text)}
 /* lowercase, no letter-spacing */
 label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict,html.wide2 #dkLine .verdict,
-.logout-inline,.warp-test-btn,.dos-who{text-transform:lowercase;letter-spacing:0}
+.logout-inline,.warp-test-btn{text-transform:lowercase;letter-spacing:0}
 .sub,#hullMsg,.d100-row,.gc-btn,.add,.die-roll,.die-btn,#dock,.roll-die,.dice-result .roll-die,html.wide2 #dkLine .dkl-lab,
 #gc-index>summary,html.wide2 #gc-float #gc-index>summary,.gc-stubh,#gc-root .gc-btn{letter-spacing:0}
 .panel label:not(.gc-fld)::after{content:' //'}
@@ -1079,25 +1112,27 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 
 <div class="panel">
 <h2>Hull &amp; Systems</h2>
-<div class="row"><div class="stat"><label>Hull Integrity</label>
-<div class="bar hull"><div id="hullBar" style="width:0%"></div></div></div>
-<input id="hull" type="number" onchange="hullEdit(this)"> / <input id="hullMax" type="number" onchange="hullMaxEdit(this)">
-<select id="hullQuality" class="die-select" onchange="saveStatus(this)"></select></div>
-<div class="row hull-hit"><label for="hullHit">Incoming Damage</label>
+<!-- readout rows (tap one to open its edit drawer beneath); see the "readout rows + drawers" styles -->
+<div class="ro" data-ro="hull" data-drw="hullDrw"><span class="ro-n ro-k">hull integrity</span>
+<div class="bar hull ro-bar"><div id="hullBar" style="width:0%"></div></div><span class="ro-v" id="hullV"></span>
+<select id="hullQuality" class="die-select" aria-label="hull" onchange="saveStatus(this)"></select><button type="button" class="ro-car" aria-label="edit hull">+</button></div>
+<div class="drw" id="hullDrw" hidden><label for="hull">hull</label>
+<input id="hull" type="number" onchange="hullEdit(this)"> / <input id="hullMax" type="number" aria-label="hull max" onchange="hullMaxEdit(this)"></div>
+<div class="ro hull-hit"><span class="ro-n ro-k">incoming damage</span>
 <span class="hit-btns">
 <button class="gc-btn gc-add" type="button" id="hitMajor" onclick="hullHit(hitSize(HIT_MAJOR))">major</button>
 <button class="gc-btn gc-add" type="button" id="hitMinor" onclick="hullHit(hitSize(HIT_MINOR))">minor</button>
 <input id="hullHit" type="number" min="0" inputmode="numeric" placeholder="n" aria-label="custom damage points" onkeydown="if(event.key==='Enter'){event.preventDefault();hullHit();}">
-<button class="gc-btn gc-add" type="button" title="n hull, from the field" onclick="hullHit()">custom</button></span></div>
+<button class="gc-btn gc-add" type="button" title="n hull, from the field" onclick="hullHit()">custom</button></span><span class="ro-sp"></span></div>
 <div id="hullMsg" aria-live="polite"></div>
-<div class="row"><div class="stat"><label>Void Shield</label>
-<span class="pip" id="shieldsPip"></span></div>
+<div class="ro"><span class="ro-n ro-k">void shield</span><span class="pip" id="shieldsPip"></span>
 <button class="gc-btn" type="button" id="shieldsTog" aria-pressed="false" onclick="toggleShield()">down</button>
-<select id="shieldsQuality" class="die-select" onchange="saveStatus(this)"></select></div>
-<div class="row"><div class="stat"><label>Fuel</label>
-<div class="bar fuel"><div id="fuelBar" style="width:0%"></div></div></div>
-<input id="fuel" type="number" onchange="saveStatus(this)"> / <input id="fuelMax" type="number" onchange="saveStatus(this)">
-<select id="fuelQuality" class="die-select" onchange="saveStatus(this)"></select></div>
+<select id="shieldsQuality" class="die-select" aria-label="void shield" onchange="saveStatus(this)"></select><span class="ro-sp"></span></div>
+<div class="ro" data-ro="fuel" data-drw="fuelDrw"><span class="ro-n ro-k">fuel</span>
+<div class="bar fuel ro-bar"><div id="fuelBar" style="width:0%"></div></div><span class="ro-v" id="fuelV"></span>
+<select id="fuelQuality" class="die-select" aria-label="fuel" onchange="saveStatus(this)"></select><button type="button" class="ro-car" aria-label="edit fuel">+</button></div>
+<div class="drw" id="fuelDrw" hidden><label for="fuel">fuel</label>
+<input id="fuel" type="number" onchange="saveStatus(this)"> / <input id="fuelMax" type="number" aria-label="fuel max" onchange="saveStatus(this)"></div>
 </div>
 
 <!-- components & manifest: each component's status comes from the stored damage (renderComponents fills the [data-st] slots);
@@ -1113,13 +1148,13 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 <div class="comp-row" data-st="quarters"></div>
 <div class="comp-row" data-st="auger"></div>
 <div class="comp-row" data-st="laser"></div>
-<div class="comp-row" data-st="bayA"></div><div class="comp-sub cargo-bay" id="cargoA"></div>
-<div class="comp-row" data-st="bayB"></div><div class="comp-sub cargo-bay" id="cargoB"></div>
-<div class="comp-row" data-st="bayC"></div><div class="comp-sub cargo-bay" id="cargoC"></div>
-<div class="comp-row" data-st="bayD"></div><div class="comp-sub cargo-bay" id="cargoD"></div>
+<div class="comp-row" data-st="bayA"></div><div class="drw cargo-bay" id="cargoA" hidden></div>
+<div class="comp-row" data-st="bayB"></div><div class="drw cargo-bay" id="cargoB" hidden></div>
+<div class="comp-row" data-st="bayC"></div><div class="drw cargo-bay" id="cargoC" hidden></div>
+<div class="comp-row" data-st="bayD"></div><div class="drw cargo-bay" id="cargoD" hidden></div>
 <div class="comp-row" data-st="launch"></div>
-<div class="comp-sub"><div id="hangarList"></div>
-<button class="add" onclick="addItem('hangar',{name:'',qty:1})">+ add craft to launch bay</button></div>
+<div class="drw" id="launchDrw" hidden><div id="hangarList"></div>
+<button class="add" onclick="addItem('hangar',{name:'',qty:1})">+ add craft</button></div>
 <div id="compAdded"></div>
 <div class="comp-add" id="compAdd">
 <input type="text" id="compNewType" maxlength="100" placeholder="component" aria-label="new component name" hidden onkeydown="if(event.key==='Enter'){event.preventDefault();addComponent();}else if(event.key==='Escape'){closeAddComponent();}">
@@ -1129,8 +1164,8 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 </div>
 
 <div class="panel"><h2>Crew</h2><div id="crewList"></div>
-<button class="add" onclick="addItem('crew',{desc:'New crew',quality:'d10',qty:1})">+ add crew</button></div>
-<div class="panel" id="dossierPanel" hidden><h2>Dossier</h2><div id="dossierBody"></div></div>
+<button class="add" onclick="addItem('crew',{desc:'New crew',quality:'d10',qty:1})">+ add crew</button>
+<div id="dossierPark" hidden><div id="dossierBody" class="dos-body"></div></div></div>
 </section>
 
 <section class="group">
@@ -1404,7 +1439,7 @@ db.ref('damage').on('value', s=>renderDamage(s.val()));
 db.ref('location').on('value', s=>renderLocation(s.val()||DEFAULTS.location));
 db.ref('crew').on('value', s=>{
   crewData = s.val() || {};
-  renderList('crew','crewList',crewData,CREW_FIELDS,crewRowDossier);
+  renderCrew();
   syncDossier();
 });
 db.ref('upgrades').on('value', s=>renderUpgData(s.val()));   // old supplemental features: shown and moved as no-location components
@@ -1413,10 +1448,13 @@ db.ref('components').on('value', s=>renderCompData(s.val()));
 db.ref('cargo').on('value', s=>renderCargo(s.val()||DEFAULTS.cargo));
 db.ref('rolls').on('value', s=>renderRollHistory(s.val()));
 db.ref('clocks').on('value', s=>renderClocks(s.val()));
-db.ref('hangar').on('value', s=>renderList('hangar','hangarList',s.val(),[
-  {key:'name',placeholder:'craft'},
-  {key:'qty',type:'number',placeholder:'qty',width:'55px'}
-]));
+db.ref('hangar').on('value', s=>{
+  lastHangar = s.val() || {}; renderComponents();   // the launch bay's readout shows its craft
+  renderList('hangar','hangarList',lastHangar,[
+    {key:'name',placeholder:'craft'},
+    {key:'qty',type:'number',placeholder:'qty',width:'55px'}
+  ]);
+});
 db.ref('log').on('value', s=>renderLog(s.val()));
 window.__astroReady = true; if(typeof startChartSync === 'function') startChartSync();   // navigation: ship + surveyed systems
 }
@@ -1538,11 +1576,35 @@ const up = Number(v.shields) > 0, tog = document.getElementById('shieldsTog');  
 document.getElementById('shieldsPip').classList.toggle('on', up);
 tog.textContent = up ? 'raised' : 'down'; tog.setAttribute('aria-pressed', up ? 'true' : 'false');
 document.getElementById('fuelBar').style.width = Math.min(100,(v.fuel/v.fuelMax)*100)+'%';
+roVal('hullV', v.hull, v.hullMax); roVal('fuelV', v.fuel, v.fuelMax);
 const mj = document.getElementById('hitMajor'), mn = document.getElementById('hitMinor');
 mj.title = hitSize(HIT_MAJOR) + ' hull'; mn.title = hitSize(HIT_MINOR) + ' hull';
 applyHullDamage(v.hull, v.hullMax);
 renderComponents();
 }
+// ---- readout rows: tapping a row with a drawer (data-ro = its key, data-drw = the drawer's id) opens or closes the drawer beneath it.
+// which drawers are open is kept per device for this page view only. crew rows open the dossier instead (see renderCrew)
+const roOpen = new Set();
+function roVal(id, a, b){
+const el = document.getElementById(id); if(!el) return;
+el.textContent = a === undefined || a === null ? '' : String(a);
+if(b !== undefined && b !== null){ const d = document.createElement('span'); d.className = 'ro-d'; d.textContent = ' / ' + b; el.appendChild(d); }
+}
+function roSync(){
+document.querySelectorAll('.ro[data-ro]').forEach(r=>{
+  const on = roOpen.has(r.dataset.ro), d = document.getElementById(r.dataset.drw), car = r.querySelector('.ro-car');
+  r.classList.toggle('open', on);
+  if(car){ car.textContent = on ? '-' : '+'; car.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  if(d) d.hidden = !on;
+});
+}
+document.addEventListener('click', e=>{
+const r = e.target.closest && e.target.closest('.ro[data-ro]');
+if(!r) return;
+if(e.target.closest('select,input,textarea,.die-roll,.comp-t,.comp-menu,.del,.gc-btn')) return;   // the row's own controls do their own thing
+if(roOpen.has(r.dataset.ro)) roOpen.delete(r.dataset.ro); else roOpen.add(r.dataset.ro);
+roSync();
+});
 function toggleShield(){
 const up = curStatus && Number(curStatus.shields) > 0;
 dmgWrite({'status/shields': up ? 0 : 1, 'status/shieldsMax': 1});
@@ -1857,26 +1919,46 @@ t.textContent = (ina ? 'inactive // ' : '') + d.type + (off ? ' // off' : '') + 
 t.title = DMG_TYPES[d.type] + ' (' + DMG_SEV[d.sev] + ') -' + num(d.cost) + ' hull';
 return t;
 }
+// what a component holds, for its readout: a cargo bay shows its cargo (in place of the location) and amount; the launch bay its craft
+let lastCargo = {}, lastHangar = {};
+function compHold(c){
+if(c.bay !== undefined){
+  const b = (lastCargo || {})['ABCD'[c.bay]] || {}, d = String(b.desc || '').trim(), q = Number(b.qty) || 0;
+  return {sub: d || null, val: q ? q + (b.unit ? ' ' + b.unit : '') : ''};
+}
+if(c.id === 'launch'){
+  const items = Object.values(lastHangar || {}).filter(x=> x && String(x.name || '').trim());
+  if(!items.length) return null;
+  return {sub: items.map(x=> String(x.name).trim()).join(', '), val: 'x' + items.reduce((s, x)=> s + (Number(x.qty) || 0), 0)};
+}
+return null;
+}
+// the drawer under a component: cargo fields under a bay, craft under the launch bay, remove under a component added on the page
+function compDrawerId(c){ return c.bay !== undefined ? 'cargo' + 'ABCD'[c.bay] : c.id === 'launch' ? 'launchDrw' : c.added ? 'cdrw-' + c.id : null; }
 function fillCompRow(row, c){
 row.textContent = '';
+row.classList.add('ro');
 row.classList.toggle('comp-off', compInactive(c));
-const name = document.createElement('button'), loc = document.createElement('small');
+row.classList.toggle('alert', dmgState.list.some(d=> d.section === c.at && (c.bay === undefined || dmgBay(d.id) === c.bay)));
+const name = document.createElement('button'), loc = document.createElement('small'), hold = compHold(c);
 name.type = 'button'; name.className = 'comp-n'; name.textContent = c.type;
-loc.textContent = c.loc || compLoc(c.at); name.appendChild(loc);
+loc.textContent = (hold && hold.sub) || c.loc || compLoc(c.at); name.appendChild(loc);
 name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); });
 row.appendChild(name);
+if(hold && hold.val){ const v = document.createElement('span'); v.className = 'ro-v'; v.textContent = hold.val; row.appendChild(v); }
+row.appendChild(compTag(c));
 {   // every component has a quality die (tap the die to roll it, the arrow to change it)
   const sel = document.createElement('select'); sel.className = 'die-select'; sel.setAttribute('aria-label', c.type + ' quality');
   fillDieSelect(sel, compQuality(c));
   sel.onchange = ()=> db.ref('components/' + c.id).update({quality: sel.value});
   row.appendChild(sel);
 }
-row.appendChild(compTag(c));
-if(c.added){
-  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'remove ' + c.type);
-  del.onclick = ()=> c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id);   // a feature not yet moved lives in /upgrades
-  row.appendChild(del);
-}
+const drw = compDrawerId(c);
+if(drw){
+  row.dataset.ro = 'c:' + c.id; row.dataset.drw = drw;
+  const car = document.createElement('button'); car.type = 'button'; car.className = 'ro-car'; car.textContent = '+'; car.setAttribute('aria-label', 'open ' + c.type);
+  row.appendChild(car);
+} else { delete row.dataset.ro; delete row.dataset.drw; const sp = document.createElement('span'); sp.className = 'ro-sp'; row.appendChild(sp); }
 }
 function renderComponents(){
 const panel = document.getElementById('compPanel');
@@ -1888,7 +1970,15 @@ document.documentElement.classList.toggle('ship-lost', known && hull <= 0);
 COMPONENTS.forEach(c=>{ const row = panel.querySelector('[data-st="' + c.id + '"]'); if(row) fillCompRow(row, c); });
 const box = document.getElementById('compAdded');
 box.textContent = '';
-addedComponents().forEach(c=>{ const row = document.createElement('div'); row.className = 'comp-row'; fillCompRow(row, c); box.appendChild(row); });
+addedComponents().forEach(c=>{
+  const row = document.createElement('div'); row.className = 'comp-row'; fillCompRow(row, c); box.appendChild(row);
+  const d = document.createElement('div'); d.className = 'drw'; d.id = 'cdrw-' + c.id; d.hidden = true;
+  const where = document.createElement('span'); where.className = 'ro-n dim'; where.textContent = '// ' + compLoc(c.at);
+  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'remove ' + c.type);
+  del.onclick = ()=>{ roOpen.delete('c:' + c.id); c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id); };   // a feature not yet moved lives in /upgrades
+  d.appendChild(where); d.appendChild(del); box.appendChild(d);
+});
+roSync();
 }
 
 // test hooks. detach(): from then on nothing is written to or read from the shared database (reload to reattach).
@@ -1998,6 +2088,7 @@ function addItem(path, obj){ db.ref(path).push(obj); }
 
 // each bay's fields sit under its row in the components & manifest panel (#cargoA..D); the row above names the bay
 function renderCargo(v){
+lastCargo = v || {}; renderComponents();   // the bays' readouts show their cargo
 const el = document.getElementById('compPanel');
 if(holdRender('cargoGrid', el, ()=>renderCargo(v))) return;
 ['A','B','C','D'].forEach(h=>{
@@ -2502,11 +2593,6 @@ dateInp.value='';
 }
 // ---- crew dossier: character log (dated entries), notes (optional die) and inventory (each item has a die), per crew member ----
 // stored at dossier/<crew id>/{log, notes, inv}. which member is open is per device (vt_dossier).
-const CREW_FIELDS = [
-  {key:'desc',placeholder:'description'},
-  {key:'quality',type:'select',width:'62px'},
-  {key:'qty',type:'number',placeholder:'qty',width:'55px'}
-];
 let crewData = {}, dosId = safeStorageGet('vt_dossier') || null, dosRef = null, dosData = {};
 function dosEl(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 function dosAuthor(){
@@ -2514,22 +2600,44 @@ function dosAuthor(){
   if(currentUser.type === 'gm') return 'gm';
   const p = String(currentUser.name || '').trim().split(/\s+/); return (p[p.length-1] || 'crew').toLowerCase();
 }
-function crewRowDossier(row, id, item, del){
-  if(id === dosId) row.classList.add('dos-sel');
-  const b = dosEl('button', 'dos-open', id === dosId ? '-' : '+');
-  b.type = 'button'; b.title = 'dossier'; b.setAttribute('aria-expanded', id === dosId ? 'true' : 'false');
-  b.setAttribute('aria-controls', 'dossierPanel');
-  b.onclick = ()=> openDossier(dosId === id ? null : id);
-  row.insertBefore(b, del);
-  // deleting the crew member deletes their dossier too
-  del.addEventListener('click', ()=> dbRemove('dossier/' + id));
+// the crew list: readout rows (name, aboard, die). tapping a row opens its drawer right beneath it: the edit line (name, number
+// aboard, x) and that member's dossier. one open at a time
+function renderCrew(){
+  const el = document.getElementById('crewList'), body = document.getElementById('dossierBody');
+  if(holdRender('crewList', el, renderCrew)) return;
+  document.getElementById('dossierPark').appendChild(body);   // park the dossier before the rows are rebuilt
+  el.innerHTML = '';
+  Object.entries(crewData || {}).forEach(([id, c])=>{
+    const open = id === dosId;
+    const row = dosEl('div', 'ro crew-ro' + (open ? ' open' : ''));
+    row.appendChild(dosEl('span', 'ro-n', c.desc || 'unnamed'));
+    row.appendChild(dosEl('span', 'ro-v', 'x' + (c.qty != null ? c.qty : 1)));
+    const sel = dosEl('select', 'die-select'); sel.setAttribute('aria-label', (c.desc || 'crew') + ' die');
+    row.appendChild(sel); fillDieSelect(sel, c.quality);
+    sel.onchange = ()=> db.ref('crew/' + id).update({ quality: sel.value });
+    const car = dosEl('button', 'ro-car', open ? '-' : '+'); car.type = 'button';
+    car.setAttribute('aria-label', 'dossier // ' + (c.desc || 'crew')); car.setAttribute('aria-expanded', open ? 'true' : 'false');
+    row.appendChild(car);
+    row.addEventListener('click', e=>{ if(e.target.closest('select,.die-roll')) return; openDossier(open ? null : id); });
+    el.appendChild(row);
+    if(!open) return;
+    const d = dosEl('div', 'drw crew-drw'), ed = dosEl('div', 'crew-edit');
+    const nm = dosEl('input'); nm.type = 'text'; nm.value = c.desc || ''; nm.placeholder = 'name'; nm.maxLength = 500; nm.setAttribute('aria-label', 'crew name');
+    nm.onchange = ()=> db.ref('crew/' + id).update({ desc: nm.value });
+    const q = dosEl('input'); q.type = 'number'; q.value = c.qty != null ? c.qty : 1; q.style.maxWidth = '55px'; q.setAttribute('aria-label', 'number aboard');
+    q.onchange = ()=> db.ref('crew/' + id).update({ qty: +q.value });
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
+    x.onclick = ()=>{ dbRemove('crew/' + id); dbRemove('dossier/' + id); };   // the dossier goes with its crew member
+    ed.appendChild(nm); ed.appendChild(q); ed.appendChild(x);
+    d.appendChild(ed); d.appendChild(body);
+    el.appendChild(d);
+  });
 }
 function openDossier(id){
   dosId = id;
   if(id) safeStorageSet('vt_dossier', id); else safeStorageRemove('vt_dossier');
-  renderList('crew','crewList',crewData,CREW_FIELDS,crewRowDossier);   // redraw so the open marker moves
+  renderCrew();
   syncDossier();
-  if(id){ const p = document.getElementById('dossierPanel'); if(p && p.scrollIntoView) p.scrollIntoView({block:'nearest'}); }
 }
 // follow the open member's dossier in the database; close it if that member is gone
 function syncDossier(){
@@ -2540,21 +2648,11 @@ function syncDossier(){
   renderDossier();
 }
 function renderDossier(){
-  const panel = document.getElementById('dossierPanel'), el = document.getElementById('dossierBody');
-  if(!dosId || !crewData[dosId]){ panel.hidden = true; el.innerHTML = ''; return; }
-  panel.hidden = false;
+  const el = document.getElementById('dossierBody');
+  if(!dosId || !crewData[dosId]){ el.innerHTML = ''; return; }
   if(holdRender('dossier', el, renderDossier)) return;
-  const c = crewData[dosId];
   el.innerHTML = '';
-  // header: name, // crew (or n aboard), the member's die
-  const top = dosEl('div', 'dos-top');
-  top.appendChild(dosEl('span', 'dos-who', c.desc || 'unnamed'));
-  top.appendChild(dosEl('span', 'dos-none', '// ' + ((+c.qty || 1) > 1 ? (+c.qty) + ' aboard' : 'crew')));
-  const die = dosEl('button', 'die-roll', DIE_OPTIONS.includes(c.quality) ? c.quality : 'd10');
-  die.type = 'button'; die.title = 'roll';
-  die.onclick = ()=> rollDie(parseInt(die.textContent.slice(1), 10));
-  top.appendChild(die);
-  el.appendChild(top);
+  // (name, number aboard and die are on the crew row just above)
   // character log, newest first; the date is optional
   el.appendChild(dosEl('div', 'dos-gt', '[ character log ]'));
   const notes = Object.entries(dosData.log || {}).sort((a, b)=> (b[1].t || 0) - (a[1].t || 0));
