@@ -4064,7 +4064,7 @@ el.appendChild(d);
     var pl = byId[id]; if (!pl) return;
     if (!placeOn(pl)) setPlaceGroup(pl.group, true);
     selBody = null; setSelStar(null); select(id); refreshTarget();
-    if (fly) { flyPlace(pl); if (chart.scrollIntoView) chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
+    if (fly) { flyPlace(pl); toChart(); }
   }
   // "add to overlay": opens a dropdown of the systems overlays. one already added reads "remove: ...". a lore place's own overlay is fixed and not offered.
   var PIN_NAME = { a: 'campaign', o: 'other locations', hw: 'astartes homeworlds', fw: 'forge worlds' }, pinTarget = null;
@@ -4119,13 +4119,19 @@ el.appendChild(d);
     saveShip(silent); refreshTierShip(); refreshShip(); jtReplan();   // jump planner follows the ship (any device's move)
   }
   $('gc-sname').addEventListener('input', function () { ship.name = this.value.trim().slice(0, 40) || SHIP_NAME; saveShip(); refreshShip(); });
-  $('gc-bShipFly').addEventListener('click', function () { flyShip(); if (chart.scrollIntoView) chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
+  $('gc-bShipFly').addEventListener('click', function () { flyShip(); toChart(); });
   var bPlace = $('gc-bPlace');
   function setPlacing(on) {
     if (on && tier !== 0) goGalaxy();
     placing = on; bPlace.setAttribute('aria-pressed', on ? 'true' : 'false'); bPlace.textContent = on ? 'cancel' : 'set position on chart';
     status(on ? '// tap chart to set position' : '');
-    if (on && chart.scrollIntoView) chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    if (on) toChart();
+  }
+  // bring the chart into view (one column). in 2 columns the map is always on screen and the page must not scroll (it has no
+  // scrollbar to scroll back with), so do nothing
+  function toChart() {
+    if (document.documentElement.classList.contains('wide2') || !chart.scrollIntoView) return;
+    chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
   bPlace.addEventListener('click', function () { setPlacing(!placing); });
 
@@ -5612,7 +5618,7 @@ el.appendChild(d);
     var f = focusFromKey(key.slice(0, 2) === 'n:' ? 'sol' : key.split('#')[0]); if (!f) return;
     goLocal(f, 120); var s = starByKey(key); if (!s) return;
     selectStar(s); goal.target.copy(s.p); cur.target.copy(s.p);
-    if (chart.scrollIntoView) chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    toChart();
   }
   function refreshSavedList() {
     var ul = $('gc-listC'), keys = Object.keys(saved).filter(function (k) { return k.slice(0, 2) !== 'p:'; });
@@ -6128,7 +6134,7 @@ el.appendChild(d);
     var TAU = Math.PI * 2;   // camera last; turn the short way round
     goal.theta = v.th + Math.round((cur.theta - v.th) / TAU) * TAU; goal.phi = v.ph; goal.radius = v.r; goal.target.set(v.x, v.y, v.z);
     setTop(!!v.top); clampGoal();
-    if (chart.scrollIntoView) chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    toChart();
     return true;
   };
   // the sync script sets onPushView (send) and calls offerView (receive)
@@ -6468,6 +6474,16 @@ el.appendChild(d);
     });
     window.addEventListener('resize', applySplit);
   }
+  // 2 columns: the page has no scrollbar, but focus and scrollIntoView can still scroll it, pushing the header line and the
+  // navigation title off the top with no way back. undo any such scroll at once
+  function pinTop(e) {
+    if (!html.classList.contains('wide2')) return;
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    var t = e && e.target;   // the body and the right column clip their overflow too, so they can be scrolled the same way
+    if (t && (t === document.body || t.id === 'gc-root' || t.id === 'gc-mappanel') && (t.scrollTop || t.scrollLeft)) { t.scrollTop = 0; t.scrollLeft = 0; }
+  }
+  document.addEventListener('scroll', pinTop, { capture: true, passive: true });
+  window.addEventListener('load', function () { pinTop(); setTimeout(pinTop, 300); });   // a reload restores the old scroll position
   function apply() {
     var wide = !!(mq && mq.matches) && !html.classList.contains('map-mode'), p = pref();
     html.classList.toggle('wide', wide);
