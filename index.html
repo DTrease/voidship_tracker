@@ -3939,7 +3939,7 @@ el.appendChild(d);
     chart.classList.toggle('gc-panmode', dragPan);
     if (keep) { try { window.localStorage.setItem('vt_dragpan', dragPan ? '1' : '0'); } catch (e) { /* ignore */ } }
   }
-  if ($('gc-bDrag')) $('gc-bDrag').addEventListener('click', function () { setDragPan(!dragPan, true); status(dragPan ? '// drag: pan' : '// drag: turn'); });
+  if ($('gc-bDrag')) $('gc-bDrag').addEventListener('click', function () { setDragPan(!dragPan, true); });   // no status line: the icon shows the mode, and a message would wrap the 2-column control plate
   setDragPan(dragPan, false);
   canvas.addEventListener('pointerdown', function (ev) {
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
