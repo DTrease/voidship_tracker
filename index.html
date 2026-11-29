@@ -5127,6 +5127,16 @@ el.appendChild(d);
     flyTo(pl.p, 20);
   }
   function flyShip() {
+    var ss = shipSystem();   // ship in a charted system: straight into its system view, centred on the ship
+    if (ss) {
+      var inSys = tier === 2 && sysCtx && sysCtx.key === ss.key;
+      if (!inSys) {
+        if (!focus || focus.key !== ss.f.key || tier !== 1) goLocal(ss.f, 300);
+        var st = ss.key.slice(0, 2) === 'p:' ? LSmap[ss.key] : starByKey(ss.key);
+        inSys = !!st && goSystem(st);
+      }
+      if (inSys) { refreshTierShip(); if (shipItemS.on) goal.target.copy(shipItemS.p); return; }
+    }
     if (tier === 1 && shipItemL.on) { goal.target.copy(shipItemL.p); goal.radius = Math.min(goal.radius, 80); return; }
     if (tier === 2 && shipItemS.on) { goal.target.copy(shipItemS.p); return; }
     if (tier !== 0) { goGalaxy(); cur.radius = goal.radius = 20; }
