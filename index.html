@@ -491,6 +491,10 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 .gc-kv dt{color:var(--dim)}
 .gc-kv dd{margin:0}
 #gc-dtext,#gc-otext{margin:.3rem 0 0}
+#gc-dtext:empty{display:none}
+.gc-bods{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:.35rem 0 0}
+.gc-bods .gc-btn small{color:var(--dim);font-size:inherit}
+.gc-bods .gc-btn small::before{content:' // '}
 .gc-fld{display:block;margin:.45rem 0 .2rem;color:var(--dim);font-size:.75rem;letter-spacing:.08em}
 #gc-root input[type=text]{width:100%;max-width:22rem;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:.4rem .5rem;caret-color:var(--green)}
 #gc-root input[type=text]::placeholder{color:var(--dim)}
@@ -1011,6 +1015,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
     <div id="gc-dbody" hidden>
       <div class="gc-dim" id="gc-dsub"></div>
       <p id="gc-dtext"></p>
+      <div class="gc-bods" id="gc-dbods" hidden></div>   <!-- the system's bodies: tap one to view it in system view -->
       <dl class="gc-kv">
         <dt>region</dt><dd id="gc-dreg"></dd>
         <dt class="gc-al">allegiance</dt><dd class="gc-al" id="gc-dall"></dd>
@@ -4020,6 +4025,7 @@ el.appendChild(d);
     if (!pl) return;
     $('gc-dsub').textContent = '// ' + pl.sub;
     $('gc-dtext').textContent = pl.text + (SYS[pl.id] ? ' star: ' + placeStar(pl.id) + '.' : '');
+    if (SYS[pl.id]) fillBodies(LSmap['p:' + pl.id] || { key: 'p:' + pl.id, place: pl.id, p: new THREE.Vector3() }, sysDef('p:' + pl.id)); else fillBodies(null, null);
     $('gc-dreg').textContent = pl.region;
     showAlleg('gc-dall', sysAlleg('p:' + pl.id));
     $('gc-dship').textContent = ship.at === pl.id ? 'ship on station' : ly(pl.p.distanceTo(shipP));
@@ -4608,7 +4614,7 @@ el.appendChild(d);
     'cemetery world': LST("a war's dead, all of them|mausoleum continents"), 'pleasure world': LST('governor in exile here|vice tithe paid in full'), 'shattered world': LST('broken in the age of strife|core exposed'),
     'lava world': LST('forge-shrines on the dark side|crust remelts each century'), 'ocean world': LST('hive-rafts|something large in the deeps|no land at all'), 'dead world': LST('old night ruins|killed by its own people|exterminatus, old|cities intact, no bodies'),
     'ice world': LST('cities under the glaciers|thaw every 900 years'), 'jungle world': LST('canopy three miles deep|spore season lethal'), 'desert world': LST('glassed in the age of strife|water tithe'), 'fortress world': LST('void shields continent-wide|garrison outnumbers the people') };
-  var SYSNOTE = LST('warp storm season|mandeville point mined|stable warp route|no astropath in range|navigator beacon lit|ion storms|system defence monitors active|jump point contested|crusade fleet staging ground|empty since old night|charted once, never revisited|ruinstorm shadow|pharos echo detected|comet swarm inbound|traffic: none logged');
+  var SYSNOTE = LST('warp storm season|mandeville point mined|stable warp route|no astropath in range|ion storms|system defence monitors active|jump point contested|crusade fleet staging ground|empty since old night|charted once, never revisited|ruinstorm shadow|pharos echo detected|comet swarm inbound|traffic: none logged');
   function word(R) { return pick(R, PRE) + (R() < 0.55 ? pick(R, MID) : '') + pick(R, END); }
   function genStarName(h) {
     var R = mkRnd(h), r = R();
@@ -5452,10 +5458,30 @@ el.appendChild(d);
   function showAlleg(id, a) { var dd = $(id); dd.textContent = a || ''; dd.hidden = !a; dd.previousElementSibling.hidden = !a; }
   function regionOf() { return focus && focus.place ? REG[focus.place.id] || focus.place.region : 'uncharted'; }
   var REG = {};
+  // the selected system's bodies as a row of buttons; tapping one opens system view (if not there already) and selects that body
+  function fillBodies(s, def) {
+    var box = $('gc-dbods'); box.textContent = '';
+    var list = def && def.bodies ? def.bodies : [];
+    box.hidden = !list.length; if (!list.length) return;
+    var lab = document.createElement('span'); lab.className = 'gc-dim'; lab.textContent = 'bodies //'; box.appendChild(lab);
+    var inSys = tier === 2 && sysCtx && sysCtx.key === s.key;
+    list.forEach(function (b) {
+      var btn = document.createElement('button'), t = document.createElement('small');
+      btn.type = 'button'; btn.className = 'gc-btn'; btn.textContent = b.name;
+      if (b.type) { t.textContent = b.type; btn.appendChild(t); }
+      btn.setAttribute('aria-pressed', inSys && selBody === b.name ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        if (!(tier === 2 && sysCtx && sysCtx.key === s.key) && !goSystem(s)) return;
+        selectBody(b.name); viewObject();
+      });
+      box.appendChild(btn);
+    });
+  }
   function starTarget(s) {
     var def = sysDef(s.key), w = worldOf(s), on = ship.star === s.key;
+    fillBodies(s, def);
     fillTarget(starName(s), def ? (saved[s.key] ? 'surveyed // ' : 'auspex return // ') + def.cls : 'uncharted star // ' + genClass(hashStr(s.key)),
-      def ? (def.bodies.length + (def.bodies.length === 1 ? ' body' : ' bodies') + ' on record' + (def.note ? ' // ' + def.note : '')) : 'no survey on record.',
+      def ? (def.note || '') : 'no survey on record.',
       'local group: ' + focus.name, on ? (ship.body ? 'ship in system' : 'ship on station') : ly(w.distanceTo(shipP)), on && !ship.body, def && tier === 1 ? 'view system' : 'view');
     showAlleg('gc-dall', def ? sysAlleg(s.key) : null);   // an uncharted star shows none until surveyed
     sysControls(s.key);
