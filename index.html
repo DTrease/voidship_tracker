@@ -591,6 +591,9 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 .gc-col .gc-gap{margin-top:8px}
 #gc-chart{-webkit-user-select:none;user-select:none}
 .gc-view{position:absolute;left:108px;bottom:6px;display:flex;flex-direction:row;gap:3px}
+.gc-ib svg .gc-ico-fill{fill:currentColor;stroke:none}
+.gc-ib svg .gc-ico-thin{stroke-width:1.1}
+.gc-ib:disabled{color:var(--border);border-color:var(--border);background:rgba(2,10,4,.72);cursor:default}
 .gc-ib[aria-pressed="true"]{border-color:var(--green);background:rgba(57,255,107,.18)}
 .gc-ctl.gc-lab{align-items:center}
 
@@ -926,7 +929,8 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div id="gc-nav">
         <div class="gc-view">
           <button class="gc-ib" id="gc-bTop" type="button" aria-pressed="false" title="top-down view" aria-label="top-down view"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="11.5" rx="6" ry="2.5"/><path d="M8 2v6M5.5 5.5L8 8l2.5-2.5"/></svg></button>
-          <button class="gc-ib" id="gc-bReset" type="button" title="reset view" aria-label="reset view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3.2h-3.2"/></svg></button>
+          <button class="gc-ib" id="gc-bReset" type="button" title="galaxy view" aria-label="galaxy view"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gc-ico-thin" d="M9.6 8A2.2 2.2 0 0 1 8 10.8A3.4 3.4 0 0 1 4 8A4.6 4.6 0 0 1 8 2.8A5.6 5.6 0 0 1 13.2 5M6.4 8A2.2 2.2 0 0 1 8 5.2A3.4 3.4 0 0 1 12 8A4.6 4.6 0 0 1 8 13.2A5.6 5.6 0 0 1 2.8 11"/><circle class="gc-ico-fill" cx="8" cy="8" r="1.5"/></svg></button>
+          <button class="gc-ib" id="gc-bSys" type="button" title="ship's system" aria-label="ship's system" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="gc-ico-thin" cx="8" cy="8" r="3.6"/><circle class="gc-ico-thin" cx="8" cy="8" r="6.4"/><circle class="gc-ico-fill" cx="8" cy="8" r="1.6"/><circle class="gc-ico-fill" cx="10.55" cy="5.45" r="1.2"/><circle class="gc-ico-fill" cx="3.5" cy="12.5" r="1.3"/></svg></button>
           <button class="gc-ib" id="gc-bDrag" type="button" aria-pressed="false" title="drag: turn // tap for pan" aria-label="drag: turn // tap for pan"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gc-ico-turn" d="M3.5 9.5a5 3 0 1 0 2-5.2M5.5 2.3v2.2H3.3"/><path class="gc-ico-pan" d="M8 1.5v13M1.5 8h13M8 1.5l-2 2M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button>
           <button class="gc-ib" id="gc-bPush" type="button" title="push view to all" aria-label="push view to all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.4 7.4h1.2v1.2H7.4zM5.4 5.2a4 4 0 0 0 0 5.6M10.6 5.2a4 4 0 0 1 0 5.6M3.2 3a7 7 0 0 0 0 10M12.8 3a7 7 0 0 1 0 10"/></svg></button>
         </div>
@@ -4015,6 +4019,7 @@ el.appendChild(d);
     return selected && byId[selected] ? byId[selected] : null;
   }
   function refreshTarget() {
+    $('gc-bSys').disabled = !shipSystem();   // ship's system button: only while the ship is in a charted system
     sysControls(null);
     refreshObject();
     var s = sysPanelStar(), pl = s ? null : sysPanelPlace();
@@ -4291,6 +4296,7 @@ el.appendChild(d);
   setGroup('guides', false); setGroup('dom', false); setGroup('hw', false); setGroup('a', false); setGroup('o', false);
   setPlaceGroup('a', true);   // systems: campaign is on by default (user)
   $('gc-bReset').addEventListener('click', resetView);
+  $('gc-bSys').addEventListener('click', function () { if (shipSystem()) flyShip(); });
 
   // ---------------- overlay: ruler, leaders, marks ----------------
   var v3 = new THREE.Vector3(), placed = [], CARD = { 0: 'NORTH', 90: 'EAST', 180: 'SOUTH', 270: 'WEST' };
