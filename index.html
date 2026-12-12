@@ -3674,18 +3674,24 @@ el.appendChild(d);
 </script>
 <script>
 /* CREW WIREFRAME: each crew member as a turning wireframe figure in their dossier, injuries marked on the body like ship damage.
-   the stand-in figure is built in code. a member's own model replaces it when CREW_MODELS lists them: bake the STL with
-   tools/bake_stl.py (same 'VS60' format as ship60.bin; export in metres, z up, facing -y), e.g.
-     python tools/bake_stl.py figure.stl models/crew/sparrow.bin 30 4000 30 0.002
-   and add  sparrow: 'models/crew/sparrow.bin'  below (key = a word of the crew member's name, lower case).
-   zones (CREW_ZONES, main script) on a baked model come from its shape: head above HEAD_AT of its height, legs below LEGS_AT,
-   arms further than ARM_X from the centre line, torso the rest. one renderer, made while the dossier is on screen, disposed when not.
+   drawn from the figure's surface (not its edges): phosphor shading, outline, scan lines. the stand-in is built in code; a member's
+   own model replaces it when CREW_MODELS lists them: bake the STL (any units, z up, facing -y; scaled to FIG_H tall) with
+     python tools/bake_mesh.py figure.stl models/crew/sparrow.mesh.bin 24000
+   and add  sparrow: { url: 'models/crew/sparrow.mesh.bin' }  below
+   (key = a word of the crew member's name, lower case). zones (CREW_ZONES, main script): give boxes in the STL's own x / z, as for
+   hammerstorm; without them, head above HEAD_AT of the height, legs below LEGS_AT, arms beyond ARM_X of centre, torso the rest.
+   one renderer, made while the dossier is on screen, disposed when not.
    window.CrewView: mount(el), show(id, name, injuries), pick(zone), onPick, state() */
 (function () {
   'use strict';
   if (!window.THREE || typeof CREW_ZONES === 'undefined') return;
   var CREW_MODELS = {
-    // sparrow: 'models/crew/sparrow.bin',
+    // ren hammerstorm, space dwarf ranger: 28 mm mini (mm, z up, facing -y), baked with  tools/bake_mesh.py <stl> models/crew/hammerstorm.mesh.bin 24000
+    // zones: [zone, x0, x1, z0, z1] in the STL's mm, first match wins, the rest torso. at: label points [x, z].
+    // right arm (viewer's left) raised with a pistol; left hand (viewer's right) holds a blade low
+    hammerstorm: { url: 'models/crew/hammerstorm.mesh.bin',
+      zones: [['rarm', -14, -4.2, 10.5, 30], ['larm', 6.2, 14, 3.5, 13], ['larm', 4, 14, 8, 16], ['head', -5, 3.8, 19.3, 30], ['rleg', -14, 0, -1, 8], ['lleg', 0, 6.2, -1, 8]],
+      at: { head: [-0.5, 22.5], torso: [-1, 13], rarm: [-9.5, 16], larm: [6.5, 11], rleg: [-6, 4], lleg: [3.5, 4] } },
   };
   var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
   var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
@@ -3697,85 +3703,98 @@ el.appendChild(d);
   box.innerHTML = '<div id="cw-over"><svg aria-hidden="true"></svg></div><div id="cw-foot">schem ref cw-1 // generic // not to scale</div>';
   var over = box.querySelector('#cw-over'), svg = over.querySelector('svg'), foot = box.querySelector('#cw-foot'), NS = 'http://www.w3.org/2000/svg';
   var rdr = null, cv = null, sc, cam, turn, fig, res = [], zl = {}, anchors = {}, marks = [], labels = [], raf = 0, lastT = 0, seen = true;
-  var who = null, nameKey = null, inj = [], picked = null, yaw = 0.35, drag = null, idle = 0, model = null, modelFor = null, W = 0, H = 0;
+  var zpts = null, who = null, nameKey = null, inj = [], picked = null, yaw = 0.35, drag = null, idle = 0, model = null, modelFor = null, W = 0, H = 0;
 
-  // ---------------- stand-in figure: horizontal ring lofts (ellipse sections), lines + a slightly smaller occluder ----------------
-  function Kit() { this.e = {}; this.f = []; CREW_ZONES.forEach(function (z) { this.e[z[0]] = []; }, this); }
-  Kit.prototype.seg = function (z, a, b) { this.e[z].push(a[0], a[1], a[2], b[0], b[1], b[2]); };
-  Kit.prototype.loft = function (z, secs, n, every) {   // secs: [[x, y, z, rx, rz], ...] bottom to top
-    n = n || 10; every = every || 1;
+  // ---------------- the figure as a surface: triangles with a zone index per vertex, smooth normals ----------------
+  var ZI = {}; CREW_ZONES.forEach(function (z, i) { ZI[z[0]] = i; });
+  // stand-in: horizontal ring lofts (ellipse sections), wound outward so the outline pass can use back faces
+  function Kit() { this.p = []; this.z = []; }
+  Kit.prototype.tri = function (z, a, b, c) { this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.z.push(ZI[z], ZI[z], ZI[z]); };
+  Kit.prototype.loft = function (z, secs, n) {   // secs: [[x, y, z, rx, rz], ...] bottom to top
+    n = n || 16;
     var rings = secs.map(function (s) { var r = [], i, a; for (i = 0; i < n; i++) { a = i / n * Math.PI * 2; r.push([s[0] + Math.cos(a) * s[3], s[1], s[2] + Math.sin(a) * s[4]]); } return r; }), self = this;
     rings.forEach(function (r, k) {
-      var i, sk = secs[k];
-      for (i = 0; i < n; i++) {
-        if (sk[3] > 0.004) self.seg(z, r[i], r[(i + 1) % n]);
-        if (k && i % every === 0) self.seg(z, rings[k - 1][i], r[i]);
-      }
-      if (k) for (i = 0; i < n; i++) {   // occluder: same surface pulled 4% inward
-        var p = function (rr, j, s) { var q = rr[j]; return [s[0] + (q[0] - s[0]) * 0.96, q[1], s[2] + (q[2] - s[2]) * 0.96]; };
-        var a0 = p(rings[k - 1], i, secs[k - 1]), a1 = p(rings[k - 1], (i + 1) % n, secs[k - 1]), b0 = p(r, i, sk), b1 = p(r, (i + 1) % n, sk);
-        self.f.push(a0, a1, b1, a0, b1, b0);
+      if (!k) return;
+      for (var i = 0; i < n; i++) {
+        var a0 = rings[k - 1][i], a1 = rings[k - 1][(i + 1) % n], b0 = r[i], b1 = r[(i + 1) % n];
+        self.tri(z, a0, b0, a1); self.tri(z, a1, b0, b1);
       }
     });
   };
-  Kit.prototype.box = function (z, x0, x1, y0, y1, z0, z1) {
-    var c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], s = this;
-    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) { s.seg(z, c[e[0]], c[e[1]]); });
-    [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]].forEach(function (q) { s.f.push(c[q[0]], c[q[1]], c[q[2]], c[q[0]], c[q[2]], c[q[3]]); });
-  };
+  function weld(p, zs) {   // non-indexed triangles to an indexed mesh, so normals come out smooth (within a zone)
+    var map = {}, pos = [], zone = [], idx = [], i, k, n;
+    for (i = 0; i < zs.length; i++) {
+      k = Math.round(p[i * 3] * 1e4) + ',' + Math.round(p[i * 3 + 1] * 1e4) + ',' + Math.round(p[i * 3 + 2] * 1e4) + ',' + zs[i];
+      n = map[k];
+      if (n === undefined) { n = map[k] = zone.length; pos.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); zone.push(zs[i]); }
+      idx.push(n);
+    }
+    return { pos: new Float32Array(pos), zone: new Float32Array(zone), idx: idx };
+  }
   function standIn() {   // a plain human figure, about 1.8 m, arms slightly out; +x is the figure's left (it faces the viewer, +z)
-    var k = new Kit(), N = 12, V = 3, head = [], i, t;
-    for (i = 0; i <= 8; i++) { t = Math.PI * (1 - i / 8); head.push([0, 1.675 + Math.cos(t) * 0.115, 0.01, Math.sin(t) * 0.082, Math.sin(t) * 0.1]); }   // an egg: narrower than deep
-    k.loft('head', head, N, V);
-    k.loft('head', [[0, 1.47, 0, 0.055, 0.05], [0, 1.53, 0, 0.05, 0.048], [0, 1.58, 0.005, 0.048, 0.05]], N, V);   // neck
-    k.loft('torso', [[0, 0.86, 0, 0.12, 0.09], [0, 0.92, 0, 0.165, 0.105], [0, 1.0, 0, 0.16, 0.1], [0, 1.08, 0, 0.135, 0.095], [0, 1.18, 0, 0.145, 0.1],
-      [0, 1.28, 0.005, 0.165, 0.11], [0, 1.37, 0, 0.18, 0.105], [0, 1.43, 0, 0.19, 0.09], [0, 1.47, 0, 0.11, 0.065]], N, V);
+    var k = new Kit(), head = [], i, t;
+    for (i = 0; i <= 10; i++) { t = Math.PI * (1 - i / 10); head.push([0, 1.675 + Math.cos(t) * 0.115, 0.01, Math.sin(t) * 0.082, Math.sin(t) * 0.1]); }   // an egg: narrower than deep
+    k.loft('head', head);
+    k.loft('head', [[0, 1.47, 0, 0.055, 0.05], [0, 1.53, 0, 0.05, 0.048], [0, 1.58, 0.005, 0.048, 0.05]]);   // neck
+    k.loft('torso', [[0, 0.84, 0, 0.02, 0.02], [0, 0.86, 0, 0.12, 0.09], [0, 0.92, 0, 0.165, 0.105], [0, 1.0, 0, 0.16, 0.1], [0, 1.08, 0, 0.135, 0.095], [0, 1.18, 0, 0.145, 0.1],
+      [0, 1.28, 0.005, 0.165, 0.11], [0, 1.37, 0, 0.18, 0.105], [0, 1.43, 0, 0.19, 0.09], [0, 1.47, 0, 0.11, 0.065]]);
     [-1, 1].forEach(function (sd) {
       var arm = sd < 0 ? 'rarm' : 'larm', leg = sd < 0 ? 'rleg' : 'lleg';
       k.loft(arm, [[sd * 0.265, 0.7, 0.01, 0.008, 0.006], [sd * 0.262, 0.76, 0.01, 0.034, 0.016], [sd * 0.258, 0.84, 0.005, 0.03, 0.016],   // hand
         [sd * 0.252, 0.88, 0, 0.026, 0.024], [sd * 0.242, 1.0, 0, 0.037, 0.036], [sd * 0.235, 1.1, 0, 0.034, 0.034],   // forearm, elbow
-        [sd * 0.228, 1.22, 0, 0.042, 0.042], [sd * 0.222, 1.34, 0, 0.048, 0.047], [sd * 0.212, 1.42, 0, 0.044, 0.045], [sd * 0.2, 1.455, 0, 0.02, 0.025]], N, V);   // upper arm, shoulder
+        [sd * 0.228, 1.22, 0, 0.042, 0.042], [sd * 0.222, 1.34, 0, 0.048, 0.047], [sd * 0.212, 1.42, 0, 0.044, 0.045], [sd * 0.2, 1.455, 0, 0.02, 0.025], [sd * 0.19, 1.465, 0, 0.002, 0.002]]);   // upper arm, shoulder
       k.loft(leg, [[sd * 0.095, 0.08, 0, 0.034, 0.036], [sd * 0.095, 0.2, 0, 0.043, 0.045], [sd * 0.093, 0.34, 0, 0.055, 0.058], [sd * 0.09, 0.48, 0.005, 0.047, 0.05],   // ankle, calf, knee
-        [sd * 0.088, 0.6, 0, 0.06, 0.062], [sd * 0.086, 0.76, 0, 0.073, 0.075], [sd * 0.085, 0.9, 0, 0.088, 0.09]], N, V);   // thigh
-      k.loft(leg, [[sd * 0.097, 0.003, 0.045, 0.042, 0.115], [sd * 0.097, 0.045, 0.035, 0.04, 0.095], [sd * 0.095, 0.085, 0.005, 0.034, 0.04]], N, V);   // foot
+        [sd * 0.088, 0.6, 0, 0.06, 0.062], [sd * 0.086, 0.76, 0, 0.073, 0.075], [sd * 0.085, 0.9, 0, 0.088, 0.09], [sd * 0.08, 0.95, 0, 0.03, 0.03]]);   // thigh
+      k.loft(leg, [[sd * 0.097, 0.0, 0.045, 0.001, 0.001], [sd * 0.097, 0.003, 0.045, 0.042, 0.115], [sd * 0.097, 0.045, 0.035, 0.04, 0.095], [sd * 0.095, 0.085, 0.005, 0.034, 0.04]]);   // foot
     });
-    return { e: k.e, f: k.f, a: { head: [0, 1.68, 0.1], torso: [0, 1.24, 0.11], rarm: [-0.24, 1.05, 0.035], larm: [0.24, 1.05, 0.035], rleg: [-0.09, 0.56, 0.055], lleg: [0.09, 0.56, 0.055] } };
+    var m = weld(k.p, k.z);
+    m.a = { head: [0, 1.68, 0.1], torso: [0, 1.24, 0.11], rarm: [-0.24, 1.05, 0.035], larm: [0.24, 1.05, 0.035], rleg: [-0.09, 0.56, 0.055], lleg: [0.09, 0.56, 0.055] };
+    return m;
   }
-  // ---------------- a baked model (VS60, as ship60.bin): scaled to FIG_H tall, feet at 0; STL x right, y depth (front -y), z up ----------------
-  function parse(buf) {
-    var dv = new DataView(buf), o = 44, i, lo = [], hi = [];
-    if (buf.byteLength < 44 || dv.getUint32(0, true) !== 0x30365356) return null;
-    var nv = dv.getUint32(4, true), ns = dv.getUint32(8, true), no = dv.getUint32(12, true), nt = dv.getUint32(16, true);
-    for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(20 + i * 4, true); hi[i] = dv.getFloat32(32 + i * 4, true); }
-    if (o + (nv * 3 + ns * 2 + no * 3 + nt * 3) * 2 > buf.byteLength) return null;
+  // a baked model ('VM01', tools/bake_mesh.py): scaled to FIG_H tall, feet at 0; STL x right, y depth (front -y), z up
+  function parse(buf, cfg) {   // cfg: the CREW_MODELS entry (zones, at: in the STL's own units, x and z)
+    var dv = new DataView(buf), i, lo = [], hi = [];
+    if (buf.byteLength < 36 || dv.getUint32(0, true) !== 0x31304D56) return null;   // 'VM01'
+    var nv = dv.getUint32(4, true), nt = dv.getUint32(8, true);
+    for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(12 + i * 4, true); hi[i] = dv.getFloat32(24 + i * 4, true); }
+    if (36 + (nv * 3 + nt * 3) * 2 > buf.byteLength) return null;
     var s = FIG_H / Math.max(1e-6, hi[2] - lo[2]), cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2;
-    function pos(n) {
-      var q = new Uint16Array(buf, o, n * 3), a = [], j, X, Y, Z;
-      for (j = 0; j < n; j++) {
-        X = lo[0] + q[j * 3] / 65535 * (hi[0] - lo[0]); Y = lo[1] + q[j * 3 + 1] / 65535 * (hi[1] - lo[1]); Z = lo[2] + q[j * 3 + 2] / 65535 * (hi[2] - lo[2]);
-        a.push([(X - cx) * s, (Z - lo[2]) * s, -(Y - cy) * s]);
-      }
-      o += n * 6; return a;
+    function FX(x) { return (x - cx) * s; } function FY(z) { return (z - lo[2]) * s; }
+    var q = new Uint16Array(buf, 36, nv * 3), pos = new Float32Array(nv * 3), zone = new Float32Array(nv), X, Y, Z, j, b, z;
+    var boxes = (cfg.zones || []).map(function (b) { return [b[0], FX(b[1]), FX(b[2]), FY(b[3]), FY(b[4])]; });   // [zone, x0, x1, z0, z1], first match wins
+    var pts = {}, sum = {}, cnt = {};
+    CREW_ZONES.forEach(function (zz) { pts[zz[0]] = []; sum[zz[0]] = [0, 0, -1e9]; cnt[zz[0]] = 0; });
+    for (i = 0; i < nv; i++) {
+      X = lo[0] + q[i * 3] / 65535 * (hi[0] - lo[0]); Y = lo[1] + q[i * 3 + 1] / 65535 * (hi[1] - lo[1]); Z = lo[2] + q[i * 3 + 2] / 65535 * (hi[2] - lo[2]);
+      var fx = FX(X), fy = FY(Z), fz = -(Y - cy) * s, h = fy / FIG_H;
+      pos[i * 3] = fx; pos[i * 3 + 1] = fy; pos[i * 3 + 2] = fz;
+      z = null;
+      for (j = 0; j < boxes.length && !z; j++) { b = boxes[j]; if (fx >= b[1] && fx <= b[2] && fy >= b[3] && fy <= b[4]) z = b[0]; }
+      if (!z && boxes.length) z = 'torso';
+      if (!z) z = h >= HEAD_AT ? 'head' : h < LEGS_AT ? (fx < 0 ? 'rleg' : 'lleg') : Math.abs(fx) > ARM_X ? (fx < 0 ? 'rarm' : 'larm') : 'torso';
+      zone[i] = ZI[z]; pts[z].push([fx, fy, fz]); sum[z][0] += fx; sum[z][1] += fy; sum[z][2] = Math.max(sum[z][2], fz); cnt[z]++;
     }
-    var v = pos(nv), ind = new Uint16Array(buf, o, ns * 2); o += ns * 4;
-    var ov = pos(no), oi = new Uint16Array(buf, o, nt * 3);
-    var e = {}, f = [], sum = {}, cnt = {};
-    CREW_ZONES.forEach(function (z) { e[z[0]] = []; sum[z[0]] = [0, 0, 0]; cnt[z[0]] = 0; });
-    for (i = 0; i < ns; i++) {
-      var A = v[ind[i * 2]], B = v[ind[i * 2 + 1]], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, h = my / FIG_H;
-      var z = h >= HEAD_AT ? 'head' : h < LEGS_AT ? (mx < 0 ? 'rleg' : 'lleg') : Math.abs(mx) > ARM_X ? (mx < 0 ? 'rarm' : 'larm') : 'torso';
-      e[z].push(A[0], A[1], A[2], B[0], B[1], B[2]); sum[z][0] += mx; sum[z][1] += my; sum[z][2] = Math.max(sum[z][2], (A[2] + B[2]) / 2); cnt[z]++;
-    }
-    for (i = 0; i < oi.length; i += 3) f.push(ov[oi[i]], ov[oi[i + 1]], ov[oi[i + 2]]);
+    var idx = Array.prototype.slice.call(new Uint16Array(buf, 36 + nv * 6, nt * 3));
     var a = {}, d = standIn().a;
-    CREW_ZONES.forEach(function (zz) { var k = zz[0]; a[k] = cnt[k] ? [sum[k][0] / cnt[k], sum[k][1] / cnt[k], sum[k][2]] : d[k]; });
-    return { e: e, f: f, a: a };
+    CREW_ZONES.forEach(function (zz) {
+      var k = zz[0], at = cfg.at && cfg.at[k];
+      if (at && pts[k].length) {   // a set label point: depth from the zone's front-most surface near it
+        var px = FX(at[0]), py = FY(at[1]), best = -1e9;
+        pts[k].forEach(function (p) { if (Math.abs(p[0] - px) < 0.1 && Math.abs(p[1] - py) < 0.1 && p[2] > best) best = p[2]; });
+        a[k] = [px, py, best > -1e9 ? best : sum[k][2]];
+      } else a[k] = cnt[k] ? [sum[k][0] / cnt[k], sum[k][1] / cnt[k], sum[k][2]] : d[k];
+      // wound marks sit on the zone's own front surface, near its label point
+      var A0 = a[k], near = pts[k].filter(function (p) { return Math.abs(p[0] - A0[0]) < 0.2 && Math.abs(p[1] - A0[1]) < 0.2 && p[2] > A0[2] - 0.08; });
+      pts[k] = near.length >= 4 ? near : pts[k].filter(function (p) { return p[2] > 0; });
+    });
+    return { pos: pos, zone: zone, idx: idx, a: a, pts: pts };
   }
-  function modelUrl(name) {
+  function modelCfg(name) {
     var words = String(name || '').toLowerCase().split(/[^a-z0-9-]+/), k;
-    for (k in CREW_MODELS) if (words.indexOf(k) >= 0) return CREW_MODELS[k];
+    for (k in CREW_MODELS) if (words.indexOf(k) >= 0) return typeof CREW_MODELS[k] === 'string' ? { url: CREW_MODELS[k] } : CREW_MODELS[k];
     return null;
   }
+  function modelUrl(name) { var c = modelCfg(name); return c ? c.url : null; }
   var cache = {};
   function wantModel(name) {   // the member's baked model if listed and loaded; the stand-in meanwhile and on failure
     var url = modelUrl(name);
@@ -3783,13 +3802,13 @@ el.appendChild(d);
     if (cache[url] !== undefined) return cache[url];
     cache[url] = null;
     if (window.fetch) fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
-      cache[url] = b ? parse(b) : null;
+      cache[url] = b ? parse(b, modelCfg(name) || {}) : null;
       if (cache[url] && modelUrl(nameKey) === url && rdr) { drop(); build(); }
     }).catch(function () { /* stand-in stays */ });
     return null;
   }
 
-  // ---------------- injury marks: a small glyph per injury, drawn on the zone's surface ----------------
+  // ---------------- injury marks: a small glyph per wound, drawn on the zone's surface ----------------
   function glyph() {   // 64px canvas texture: a ringed cross; its size on screen grows with severity
     var c = document.createElement('canvas'); c.width = c.height = 64;
     var g = c.getContext('2d'); g.strokeStyle = '#c2ffd1'; g.lineWidth = 5; g.shadowColor = '#39ff6b'; g.shadowBlur = 8; g.beginPath();
@@ -3805,15 +3824,45 @@ el.appendChild(d);
     var tex = null;
     inj.forEach(function (d) {
       var a = anchors[d.zone]; if (!a) return;
-      var sp = SPREAD[d.zone] || [0.05, 0.05], u = hash(d.id) * 2 - 1, w = hash(d.id + '#') * 2 - 1;
+      var sp = SPREAD[d.zone] || [0.05, 0.05], u = hash(d.id) * 2 - 1, w = hash(d.id + '#') * 2 - 1, zp = zpts && zpts[d.zone], at;
+      if (zp && zp.length) { at = zp[Math.floor(hash(d.id) * zp.length) % zp.length]; at = [at[0], at[1], at[2] + 0.015]; }   // a baked model: on the zone's front surface
+      else at = [a[0] + u * sp[0], a[1] + w * sp[1], a[2] + 0.03];
       tex = tex || glyph();
       var mat = new THREE.PointsMaterial({ map: tex, size: 16 + d.sev * 5, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: true, color: 0xffffff });
-      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a[0] + u * sp[0], a[1] + w * sp[1], a[2] + 0.03], 3));
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
       res.push(mat, g);
       var o = new THREE.Points(g, mat); o.renderOrder = 5; fig.add(o);
       marks.push({ o: o, mat: mat, d: d, ph: hash(d.id + '~') * 6.28 });
     });
   }
+
+  // ---------------- shading: one surface pass and one outline pass (back faces pushed out), all in the phosphor green ----------------
+  // the holo look: dark body, glowing rim, faint horizontal scan lines (user's pick over flat-banded and contour-only versions)
+  var U = { uZ: { value: [0, 0, 0, 0, 0, 0] }, uF: { value: [1, 1, 1, 1, 1, 1] }, uPick: { value: -1 }, uStep: { value: 0.045 }, uThick: { value: 0.01 } };
+  var GL_ZONE = 'float wound(float z){ float w = 0.0; for (int i = 0; i < 6; i++) { if (abs(z - float(i)) < 0.5) w = uZ[i]; } return w; }\n' +
+    'float flick(float z){ float f = 1.0; for (int i = 0; i < 6; i++) { if (abs(z - float(i)) < 0.5) f = uF[i]; } return f; }\n';
+  var VS_S = 'attribute float aZone; varying vec3 vN; varying float vY; varying float vZ;\n' +
+    'void main(){ vN = normalize(normalMatrix * normal); vY = position.y; vZ = aZone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  var FS_S = 'uniform float uZ[6]; uniform float uF[6]; uniform float uPick; uniform float uStep;\n' +
+    'varying vec3 vN; varying float vY; varying float vZ;\n' + GL_ZONE +
+    'void main(){\n' +
+    '  vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82), BG = vec3(0.008, 0.04, 0.016);\n' +
+    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;\n' +
+    '  float fres = pow(1.0 - abs(n.z), 2.2);\n' +
+    '  float lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
+    '  float f = vY / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
+    '  vec3 c = G * (0.04 + 0.95 * fres + 0.07 * lam) + G * line * (0.1 + 0.3 * lam);\n' +
+    '  float w = wound(vZ);\n' +
+    '  if (w > 0.5) c = mix(c, HI * (0.22 + 0.1 * w + 0.7 * max(fres, line * 0.5 + lam * 0.35)), 0.5 + 0.12 * w) * flick(vZ);\n' +
+    '  if (abs(vZ - uPick) < 0.5) c += HI * 0.14 + G * 0.3 * fres;\n' +
+    '  gl_FragColor = vec4(BG + c, 1.0);\n' +
+    '}';
+  var VS_O = 'attribute float aZone; uniform float uThick; varying float vZ;\n' +
+    'void main(){ vZ = aZone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * uThick, 1.0); }';
+  var FS_O = 'uniform float uZ[6]; uniform float uF[6]; uniform float uPick; varying float vZ;\n' + GL_ZONE +
+    'void main(){ vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82); float w = wound(vZ);\n' +
+    '  vec3 c = w > 0.5 ? HI * flick(vZ) : (abs(vZ - uPick) < 0.5 ? HI : G * 0.9);\n' +
+    '  gl_FragColor = vec4(c, 1.0); }';
 
   // ---------------- build / teardown ----------------
   function keep(x) { res.push(x); return x; }
@@ -3821,18 +3870,13 @@ el.appendChild(d);
     var m = (model = wantModel(nameKey)) || standIn();
     foot.textContent = model ? 'schem ref cw-2 // auspex scan // to scale' : 'schem ref cw-1 // generic // not to scale';
     sc = new THREE.Scene(); turn = new THREE.Group(); fig = new THREE.Group(); sc.add(turn); turn.add(fig);
-    var occ = keep(new THREE.BufferGeometry()), flat = []; m.f.forEach(function (p) { flat.push(p[0], p[1], p[2]); });
-    occ.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
-    var om = new THREE.Mesh(occ, keep(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }))); om.renderOrder = 0; fig.add(om);
-    zl = {};
-    CREW_ZONES.forEach(function (z) {
-      var k = z[0], g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(m.e[k], 3));
-      var ghost = new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: C_G, transparent: true, opacity: 0.12, depthTest: false, depthWrite: false })));
-      var front = new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: C_G.clone(), transparent: true, opacity: 0.85, depthWrite: false })));
-      ghost.renderOrder = 1; front.renderOrder = 2; fig.add(ghost); fig.add(front);
-      zl[k] = { ghost: ghost, front: front };
-    });
-    anchors = m.a;
+    var g = keep(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('aZone', new THREE.BufferAttribute(m.zone, 1)); g.setIndex(m.idx);
+    g.computeVertexNormals();
+    var surf = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_S, fragmentShader: FS_S, side: THREE.DoubleSide, extensions: { derivatives: true } })));
+    var edge = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_O, fragmentShader: FS_O, side: THREE.BackSide })));
+    edge.renderOrder = 0; surf.renderOrder = 1; fig.add(edge); fig.add(surf);
+    anchors = m.a; zpts = m.pts || null;
     // labels: one per zone, joined to the zone by a leader ending in a small arrowhead
     svg.textContent = ''; labels.forEach(function (l) { if (l.el.parentNode) l.el.parentNode.removeChild(l.el); }); labels = [];
     CREW_ZONES.forEach(function (z) {
@@ -3870,6 +3914,8 @@ el.appendChild(d);
       W = w; H = h; rdr.setSize(w, h, false);
       var hh = 1.0, hw = hh * w / h;   // 2 m of height in view, the figure centred
       cam.left = -hw; cam.right = hw; cam.top = 0.92 + hh; cam.bottom = 0.92 - hh; cam.updateProjectionMatrix();
+      U.uThick.value = 1.4 * 2 * hh / h;   // outline about 1.4 px wide
+      U.uStep.value = Math.max(0.03, 2 * hh / h * 6);   // scan lines about 6 px apart
     }
     return true;
   }
@@ -3923,14 +3969,12 @@ el.appendChild(d);
     if (!sc || !size()) return;
     if (!drag) { if (idle > 0) idle -= dt; else if (!calm) yaw += dt * 0.3; }
     turn.rotation.set(0, yaw, 0);
-    CREW_ZONES.forEach(function (z) {   // injured zones: brighter, flickering, twitching with severity; the picked zone lit
-      var k = z[0], s = hurt(k), L = zl[k]; if (!L) return;
-      var f = s ? (calm ? 1 : 0.75 + 0.25 * Math.sin(t * (4 + s * 3)) + (Math.random() < 0.04 * s ? -0.5 : 0)) : 1;
-      L.front.material.color.copy(s ? C_H : k === picked ? C_H : C_G);
-      L.front.material.opacity = (k === picked ? 1 : 0.85) * f;
-      L.ghost.material.opacity = s ? 0.22 : 0.12;
-      L.front.position.x = L.ghost.position.x = s >= 2 && !calm && Math.random() < 0.06 * s ? (Math.random() - 0.5) * 0.012 * s : 0;
+    CREW_ZONES.forEach(function (z, i) {   // wounded zones: pale, flickering more with severity; the picked zone lit
+      var s = hurt(z[0]);
+      U.uZ.value[i] = s;
+      U.uF.value[i] = s ? (calm ? 1 : 0.8 + 0.2 * Math.sin(t * (4 + s * 3)) - (Math.random() < 0.04 * s ? 0.4 : 0)) : 1;
     });
+    U.uPick.value = picked ? ZI[picked] : -1;
     marks.forEach(function (m) { m.mat.opacity = calm ? 1 : 0.6 + 0.4 * Math.abs(Math.sin(t * 2.4 + m.ph)); });
     sc.updateMatrixWorld(); layout();
     rdr.render(sc, cam);
@@ -3958,6 +4002,7 @@ el.appendChild(d);
     },
     pick: function (z) { setPick(NAMES[z] ? z : null); return picked; },
     picked: function () { return picked; },
+    view: function (y, hold) { yaw = y; idle = hold || 0; return yaw; },   // testing: turn to this yaw (radians), hold it for hold seconds
     state: function () { return { live: !!rdr, running: !!raf, who: who, model: !!model, injuries: inj.length, marks: marks.length, picked: picked, res: res.length, labels: labels.map(function (l) { return l.z + ':' + Math.round(l.sp ? l.sp.x : -1) + ',' + Math.round(l.sp ? l.sp.y : -1); }) }; }
   };
   window.CrewView = api;
