@@ -724,9 +724,9 @@ html.wide2 #gc-split::after{content:'';position:absolute;left:50%;top:0;width:46
 html.wide2 #gc-split:hover::before,html.wide2 #gc-split.gc-drag::before,html.wide2 #gc-split:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2 #gc-split:hover::after,html.wide2 #gc-split.gc-drag::after,html.wide2 #gc-split:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2.gc-sized #gc-root #gc-navdata{max-height:none}
-/* ===== sections layout (desktop >= 1100 px, "sections" chosen: html.wide2.secs). docs/mockups/section-menu.html option b =====
+/* ===== sections layout (desktop >= 1100 px, "sections" chosen: html.wide2.secs). docs/mockups/section-menu.html option a =====
    a menu rail on the left picks one section (navigation, voidship, crew, chronicle, fate); the section fills the rest of the screen:
-   its view frame on top (starmap, ship schematic, crew list, mission log, dice roller), its info panels tiled underneath.
+   its view frame in the middle (starmap, ship schematic, crew list, mission log, dice roller), its info panels in a right column.
    builds on the 2-column rules (navigation keeps its floating map controls and divider). the layout script moves the panels into
    #sx-* frames and puts every one back where it was on leaving. phones never get it */
 #sx-menu,.sx-sec{display:none}
@@ -751,17 +751,21 @@ html.secs #sx-menu #warpTestBtn{position:static;margin:4px 0 0;padding:.15rem .5
 html.secs #gc-root{grid-column:2;grid-row:1}
 html.secs #gc-root>.group-title{display:none}
 html.secs:not([data-sec="nav"]) #gc-root{display:none}
-/* navigation data: its three parts side by side under the map */
-html.secs #gc-root #gc-navdata{display:grid;grid-template-columns:repeat(auto-fit,minmax(19rem,1fr));column-gap:18px;align-content:start}
-html.secs #gc-navdata>.gc-ptitle,html.secs #gc-navdata>.gc-date{grid-column:1 / -1}
-/* the other sections: view frame on top, info panels tiled beneath, each scrolling inside itself */
-html.secs .sx-sec{grid-column:2;grid-row:1;height:calc(100vh - 24px);flex-direction:column;gap:var(--gap);min-width:0}
+/* option a (docs/mockups/section-menu.html): view frame in the middle, info frame a right-hand column (--sxi wide) that scrolls.
+   navigation: the map on the left, navigation data as the right column (the map / data divider is not used here) */
+html.secs{--sxi:clamp(18rem,28vw,24rem)}
+html.secs #gc-root{flex-direction:row;gap:var(--gap)}
+html.secs #gc-root #gc-mappanel{flex:1 1 0;min-width:0;margin:0}
+html.secs #gc-split{display:none}
+html.secs #gc-root #gc-navdata{flex:0 0 var(--sxi);max-height:none;height:100%;overflow:auto}
+/* the other sections: view frame, then the info panels stacked in the right column */
+html.secs .sx-sec{grid-column:2;grid-row:1;height:calc(100vh - 24px);flex-direction:row;gap:var(--gap);min-width:0}
 html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.secs[data-sec="chron"] #sx-chron,html.secs[data-sec="fate"] #sx-fate{display:flex}
-.sx-view{flex:1.35 1 0;min-height:0;display:flex}
-.sx-info{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));grid-auto-rows:100%;gap:var(--gap);overflow:auto}
-#sx-crew .sx-view,#sx-chron .sx-view{flex-grow:1}
-.sx-view>.panel,.sx-info>.panel{margin:0;min-width:0;overflow:auto}
-.sx-view>.panel{flex:1;display:flex;flex-direction:column}
+.sx-view{flex:1 1 0;min-width:0;display:flex}
+.sx-info{flex:0 0 var(--sxi);min-width:0;display:flex;flex-direction:column;gap:var(--gap);overflow:auto}
+.sx-view>.panel,.sx-info>.panel{margin:0;min-width:0}
+.sx-view>.panel{flex:1;display:flex;flex-direction:column;overflow:auto}
+.sx-info>.panel{flex:none}
 /* ship schematic: the wireframe box fills the view frame instead of keeping its page aspect ratio */
 #sx-ship .sx-view #sv-box{flex:1 1 0;aspect-ratio:auto;min-height:200px}
 #sx-ship .sx-view>.panel{overflow:hidden}
@@ -6508,7 +6512,7 @@ el.appendChild(d);
     nav.style.flex = '0 0 ' + Math.round(h) + 'px'; html.classList.add('gc-sized');
     if (keep) safeStorageSet('vt_split', (h / total).toFixed(4));
   }
-  function applySplit() { if (!html.classList.contains('wide2')) { setNav(0); return; } var s = share(); if (s) setNav(s * root.clientHeight); else setNav(0); }
+  function applySplit() { if (!html.classList.contains('wide2') || html.classList.contains('secs')) { setNav(0); return; } /* sections: navigation data is a side column, no divider */ var s = share(); if (s) setNav(s * root.clientHeight); else setNav(0); }
   if (split) {
     var dragY = null;
     split.addEventListener('pointerdown', function (ev) {
