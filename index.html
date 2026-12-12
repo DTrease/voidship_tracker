@@ -211,6 +211,27 @@ select.die-select.die-pick option{color:var(--green)}
 .dos-add input.dos-date{flex:none;width:6.2rem;font-size:var(--fs-s)}
 .dos-add button{flex:none;width:auto;margin:0}
 #dossierBody .die-roll:empty{display:none}   /* a note with no die: just the arrow to pick one */
+/* stats: die ladder, one row per stat (lit up to its die; the lit step rolls). health: a track with -/+ and a typed max */
+.dos-lad{display:grid;grid-template-columns:5.2rem repeat(5,minmax(0,1fr));gap:3px;align-items:center;margin-bottom:3px}
+.dos-lad .k,.dos-hp .k{white-space:nowrap}
+.dos-lad .st{font-family:var(--term);font-size:var(--fs-s);text-shadow:inherit;height:1.45rem;padding:0;margin:0;border:1px solid var(--border);background:var(--panel2);color:var(--dim);cursor:pointer;min-width:0}
+.dos-lad .st:hover{border-color:var(--green-dim);color:var(--text)}
+.dos-lad .st:focus-visible{outline:1px solid var(--green);outline-offset:1px}
+.dos-lad .st.fill{background:rgba(57,255,107,.1);border-color:var(--green-dim);color:var(--green-dim)}
+.dos-lad .st.on{background:rgba(57,255,107,.28);border-color:var(--green);color:var(--hi);box-shadow:0 0 8px rgba(57,255,107,.35)}
+.dos-hp{display:grid;grid-template-columns:5.2rem minmax(0,1fr) auto auto auto;gap:5px;align-items:center;margin-top:8px}
+.dos-hp .seg{display:flex;gap:2px;min-width:0}
+.dos-hp .seg button{flex:1;min-width:3px;height:13px;padding:0;margin:0;border:1px solid var(--green-dim);background:none;cursor:pointer}
+.dos-hp .seg button.on{background:rgba(57,255,107,.55);border-color:var(--green)}
+.dos-hp .seg button:focus-visible{outline:1px solid var(--green);outline-offset:1px}
+.dos-hp .v{white-space:nowrap;color:var(--dim)}
+.dos-hp .v .hi{color:var(--hi)}
+.dos-hp .v input{width:2.6rem;padding:0 .2rem;min-height:1.45rem;text-align:center}
+.dos-hp .gc-btn{font-family:var(--term);font-size:var(--fs-s);text-shadow:inherit;min-height:1.45rem;padding:0 .5rem;margin:0}
+@media (max-width:600px){   /* phone: the track takes its own line under "health  6 / 10  - +" */
+  .dos-hp{grid-template-areas:"k . v dn up" "s s s s s";row-gap:4px}
+  .dos-hp .k{grid-area:k}.dos-hp .v{grid-area:v}.dos-hp .dn{grid-area:dn}.dos-hp .up{grid-area:up}.dos-hp .seg{grid-area:s}
+}
 
 .clock-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
 .clock-item:last-child{border-bottom:none}
@@ -1117,7 +1138,6 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <p id="gc-otext"></p>
       <dl class="gc-kv">
         <dt class="gc-al">allegiance</dt><dd class="gc-al" id="gc-oall"></dd>
-        <dt>from ship</dt><dd id="gc-oship"></dd>
       </dl>
       <div class="gc-ctl gc-one">
         <button class="gc-btn" id="gc-bOFly" type="button">view</button>
@@ -2674,7 +2694,8 @@ dateInp.value='';
 }
 // ---- crew dossier: character log (dated entries), notes (optional die) and inventory (each item has a die), per crew member ----
 // stored at dossier/<crew id>/{log, notes, inv}. which member is open is per device (vt_dossier).
-let crewData = {}, dosId = safeStorageGet('vt_dossier') || null, dosRef = null, dosData = {};
+const CREW_STATS = ['body', 'reflexes', 'mind', 'will', 'fellowship'], STAT_DICE = ['d4', 'd6', 'd8', 'd10', 'd12'];
+let crewData = {}, dosId =safeStorageGet('vt_dossier') || null, dosRef = null, dosData = {};
 function dosEl(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 function dosAuthor(){
   if(!currentUser || currentUser.type === 'player') return 'party';
@@ -2738,6 +2759,43 @@ function renderDossier(){
   if(holdRender('dossier', el, renderDossier)) return;
   el.innerHTML = '';
   // (name, number aboard and die are on the crew row just above)
+  // stats: a die ladder per stat (docs/mockups/crew-stats.html option a). steps d4..d12 lit up to the stat's die; tap another step to
+  // set it, tap the lit one to roll. stored at dossier/<id>/stats/<stat> = 'd8'; unset = nothing lit
+  el.appendChild(dosEl('div', 'dos-gt', '[ stats ]'));
+  const stats = dosData.stats || {};
+  CREW_STATS.forEach(k=>{
+    const cur = STAT_DICE.includes(stats[k]) ? stats[k] : null, ci = cur ? STAT_DICE.indexOf(cur) : -1;
+    const r = dosEl('div', 'dos-lad'); r.appendChild(dosEl('span', 'k', k));
+    STAT_DICE.forEach((d, i)=>{
+      const b = dosEl('button', 'st' + (i === ci ? ' on' : i < ci ? ' fill' : ''), d); b.type = 'button';
+      b.title = i === ci ? 'roll ' + d : 'set ' + k + ' to ' + d;
+      b.setAttribute('aria-label', (i === ci ? 'roll ' : 'set ') + k + ' ' + d);
+      b.onclick = ()=>{ if(i === ci) rollDie(parseInt(d.slice(1), 10)); else db.ref('dossier/' + dosId + '/stats/' + k).set(d); };
+      r.appendChild(b);
+    });
+    el.appendChild(r);
+  });
+  // health: a track (current / max), like hull. tap a box to set current there (the last lit box: one less); -/+ step it; max is typed.
+  // stored at dossier/<id>/hp = {cur, max}; unset = 10 / 10
+  const hp = dosData.hp || {}, hmax = hp.max > 0 ? hp.max : 10, hcur = typeof hp.cur === 'number' ? Math.max(0, Math.min(hmax, hp.cur)) : hmax;
+  const setHp = (c, m)=>{ m = Math.max(1, Math.min(99, Math.round(m) || 1)); db.ref('dossier/' + dosId + '/hp').set({ cur: Math.max(0, Math.min(m, Math.round(c))), max: m }); };
+  const hr = dosEl('div', 'dos-hp'); hr.appendChild(dosEl('span', 'k', 'health'));
+  const seg = dosEl('span', 'seg');
+  for(let i = 0; i < Math.min(hmax, 30); i++){
+    const s = dosEl('button', i < hcur ? 'on' : ''); s.type = 'button'; s.setAttribute('aria-label', 'health ' + (i + 1));
+    s.onclick = ()=> setHp(i + 1 === hcur ? i : i + 1, hmax);
+    seg.appendChild(s);
+  }
+  hr.appendChild(seg);
+  const hv = dosEl('span', 'v'); hv.appendChild(dosEl('span', 'hi', String(hcur))); hv.appendChild(document.createTextNode(' / '));
+  const hm = dosEl('input'); hm.type = 'number'; hm.min = 1; hm.max = 99; hm.value = hmax; hm.setAttribute('aria-label', 'health max');
+  hm.onchange = ()=> setHp(Math.min(hcur, +hm.value || hmax), +hm.value || hmax);
+  hv.appendChild(hm); hr.appendChild(hv);
+  const minus = dosEl('button', 'gc-btn gc-add dn', '-'), plus = dosEl('button', 'gc-btn gc-add up', '+');
+  minus.type = plus.type = 'button'; minus.setAttribute('aria-label', 'health -1'); plus.setAttribute('aria-label', 'health +1');
+  minus.onclick = ()=> setHp(hcur - 1, hmax); plus.onclick = ()=> setHp(hcur + 1, hmax);
+  hr.appendChild(minus); hr.appendChild(plus);
+  el.appendChild(hr);
   // character log, newest first; the date is optional
   el.appendChild(dosEl('div', 'dos-gt', '[ character log ]'));
   const notes = Object.entries(dosData.log || {}).sort((a, b)=> (b[1].t || 0) - (a[1].t || 0));
@@ -4099,13 +4157,12 @@ el.appendChild(d);
     $('gc-onone').hidden = !!(b || st); $('gc-obody').hidden = !(b || st);
     if (!b && !st) { $('gc-otitle').textContent = 'selected object'; if (viz) viz.show(null); return; }
     if (viz) viz.show(b ? { sys: sysCtx.key, name: b.name, type: b.type || '', moons: b.moons || [] } : { sys: sysCtx.key, name: sysCtx.def.star, type: 'star', cls: sysCtx.def.cls || '', star: true, moons: [] });
-    var w = worldOf(sysCtx.star), here = shipInSys() && (b ? ship.body === b.name : !ship.body);
+    var here = shipInSys() && (b ? ship.body === b.name : !ship.body);
     if (b) {
       $('gc-otitle').textContent = 'selected object: ' + b.name;
       $('gc-osub').textContent = '// orbit ' + b.orbit + ' // ' + b.type;
       $('gc-otext').textContent = [b.note, b.moons.length ? 'in orbit: ' + b.moons.join(', ') : ''].filter(Boolean).join(' // ');
       showAlleg('gc-oall', bodyAlleg(sysCtx.key, b));
-      $('gc-oship').textContent = here ? 'ship in orbit' : (shipInSys() ? 'ship in system' : ly(w.distanceTo(shipP)));
       $('gc-bOMove').hidden = here;
     } else {
       var n = sysCtx.def.bodies.length;
@@ -4113,7 +4170,6 @@ el.appendChild(d);
       $('gc-osub').textContent = '// central star // ' + (sysCtx.def.cls || 'star');
       $('gc-otext').textContent = 'star of the ' + sysCtx.def.star + ' system, with ' + n + (n === 1 ? ' body' : ' bodies') + ' in orbit.';
       showAlleg('gc-oall', null);
-      $('gc-oship').textContent = shipInSys() ? 'ship in system' : ly(w.distanceTo(shipP));
       $('gc-bOMove').hidden = true;
     }
   }
