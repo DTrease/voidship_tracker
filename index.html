@@ -724,6 +724,49 @@ html.wide2 #gc-split::after{content:'';position:absolute;left:50%;top:0;width:46
 html.wide2 #gc-split:hover::before,html.wide2 #gc-split.gc-drag::before,html.wide2 #gc-split:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2 #gc-split:hover::after,html.wide2 #gc-split.gc-drag::after,html.wide2 #gc-split:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
 html.wide2.gc-sized #gc-root #gc-navdata{max-height:none}
+/* ===== sections layout (desktop >= 1100 px, "sections" chosen: html.wide2.secs). docs/mockups/section-menu.html option b =====
+   a menu rail on the left picks one section (navigation, voidship, crew, chronicle, fate); the section fills the rest of the screen:
+   its view frame on top (starmap, ship schematic, crew list, mission log, dice roller), its info panels tiled underneath.
+   builds on the 2-column rules (navigation keeps its floating map controls and divider). the layout script moves the panels into
+   #sx-* frames and puts every one back where it was on leaving. phones never get it */
+#sx-menu,.sx-sec{display:none}
+html.secs .wrap{grid-template-columns:12.5rem minmax(0,1fr);column-gap:10px;max-width:1800px}
+html.secs #gc-vsplit,html.secs .wrap>section.group:not(#gc-root){display:none}
+html.secs #sx-menu{display:flex;flex-direction:column;gap:3px;grid-column:1;grid-row:1;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;min-width:0}
+html.secs #sx-menu #layoutBar{margin:0 0 6px;padding:2px 0 6px}
+html.secs #sx-menu #layoutBar h1{font-size:1.4rem;letter-spacing:.16em;margin-right:0}
+html.secs #sx-menu #layoutBar .lb-lay{flex-basis:100%}
+.sx-mi{display:flex;align-items:center;gap:8px;width:100%;border:1px solid transparent;border-left:2px solid var(--border);background:none;padding:5px 8px;text-align:left;cursor:pointer;
+  font-family:var(--term);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-shadow:inherit}
+.sx-mi:hover{color:var(--text);border-left-color:var(--green-dim)}
+.sx-mi:focus-visible{outline:1px solid var(--green);outline-offset:1px}
+.sx-mi[aria-pressed="true"]{color:var(--green);border-color:var(--border);border-left-color:var(--green);background:rgba(57,255,107,.08);text-shadow:0 0 6px rgba(57,255,107,.55)}
+.sx-mi .sx-k{font-size:.75rem;color:var(--dim);letter-spacing:0}
+html.secs #sx-menu #dkLine{flex-wrap:wrap;margin:auto 0 0;padding:4px}
+html.secs #sx-menu #dkLine .dkl-lab{flex-basis:100%}
+html.secs #sx-menu #dkLine .dkl-b{flex:1 0 2.2rem}
+html.secs #sx-menu #dkLine .dkl-out{flex-basis:100%;margin-left:0;padding:4px 0 0}
+html.secs #sx-menu #logoutBtn{margin-top:4px;padding:6px}
+html.secs #sx-menu #warpTestBtn{position:static;margin:4px 0 0;padding:.15rem .5rem;font-size:var(--fs-s)}
+html.secs #gc-root{grid-column:2;grid-row:1}
+html.secs #gc-root>.group-title{display:none}
+html.secs:not([data-sec="nav"]) #gc-root{display:none}
+/* navigation data: its three parts side by side under the map */
+html.secs #gc-root #gc-navdata{display:grid;grid-template-columns:repeat(auto-fit,minmax(19rem,1fr));column-gap:18px;align-content:start}
+html.secs #gc-navdata>.gc-ptitle,html.secs #gc-navdata>.gc-date{grid-column:1 / -1}
+/* the other sections: view frame on top, info panels tiled beneath, each scrolling inside itself */
+html.secs .sx-sec{grid-column:2;grid-row:1;height:calc(100vh - 24px);flex-direction:column;gap:var(--gap);min-width:0}
+html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.secs[data-sec="chron"] #sx-chron,html.secs[data-sec="fate"] #sx-fate{display:flex}
+.sx-view{flex:1.35 1 0;min-height:0;display:flex}
+.sx-info{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));grid-auto-rows:100%;gap:var(--gap);overflow:auto}
+#sx-crew .sx-view,#sx-chron .sx-view{flex-grow:1}
+.sx-view>.panel,.sx-info>.panel{margin:0;min-width:0;overflow:auto}
+.sx-view>.panel{flex:1;display:flex;flex-direction:column}
+/* ship schematic: the wireframe box fills the view frame instead of keeping its page aspect ratio */
+#sx-ship .sx-view #sv-box{flex:1 1 0;aspect-ratio:auto;min-height:200px}
+#sx-ship .sx-view>.panel{overflow:hidden}
+#sx-dos .sx-none{color:var(--dim)}
+#sx-dosbody:not(:empty)+.sx-none{display:none}
 .map-mode .wrap{max-width:none}
 .map-mode .wrap>:not(#gc-root),.map-mode #gc-root>.group-title,.map-mode #gc-mappanel>.gc-ptitle,.map-mode .warp-test-btn{display:none!important}
 html.map-mode{font-size:100%}   /* smaller type and spacing in the map view; .75rem / 1rem ratio kept */
@@ -912,7 +955,8 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 <div id="layoutBar" role="group" aria-label="page layout">
   <span id="lbLead"></span>   <!-- desktop: the gm's warp button and (2 columns) the title and connection line are moved in here by the layout script -->
   <span class="gc-dim gc-sm lb-lay">layout //</span>
-  <button class="gc-btn" type="button" data-lay="2" aria-pressed="true">2 columns</button>
+  <button class="gc-btn" type="button" data-lay="s" aria-pressed="true">sections</button>
+  <button class="gc-btn" type="button" data-lay="2" aria-pressed="false">2 columns</button>
   <button class="gc-btn" type="button" data-lay="1" aria-pressed="false">1 column</button>
 </div>
 <div class="wrap">
@@ -2662,9 +2706,13 @@ function renderCrew(){
     const x = dosEl('button', 'del', '×'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
     x.onclick = ()=>{ dbRemove('crew/' + id); dbRemove('dossier/' + id); };   // the dossier goes with its crew member
     ed.appendChild(nm); ed.appendChild(q); ed.appendChild(x);
-    d.appendChild(ed); d.appendChild(body);
+    d.appendChild(ed);
+    const frame = document.documentElement.classList.contains('secs') && document.getElementById('sx-dosbody');   // sections layout: dossier in the info frame
+    (frame || d).appendChild(body);
     el.appendChild(d);
   });
+  const dn = document.getElementById('sx-dosname'), oc = dosId && crewData && crewData[dosId];
+  if(dn) dn.textContent = oc ? (oc.desc || 'unnamed') : 'dossier';
 }
 function openDossier(id){
   dosId = id;
@@ -6356,7 +6404,7 @@ el.appendChild(d);
 (function () {
   'use strict';
   var html = document.documentElement, mq = window.matchMedia ? window.matchMedia('(min-width: 1100px)') : null;
-  function pref() { return safeStorageGet('vt_layout') === '1' ? '1' : '2'; }
+  function pref() { var v = safeStorageGet('vt_layout'); return v === '1' || v === '2' ? v : 's'; }   // default: sections
   // 2 columns: the map panel's control rows float over the chart's top-left (#gc-float), as in the map view; put back on leaving
   var mp = document.getElementById('gc-mappanel'), order = null, fl = null;
   function floatOn() {
@@ -6492,16 +6540,70 @@ el.appendChild(d);
   }
   document.addEventListener('scroll', pinTop, { capture: true, passive: true });
   window.addEventListener('load', function () { pinTop(); setTimeout(pinTop, 300); });   // a reload restores the old scroll position
+  // sections (html.secs): a menu rail picks one section, which fills the rest of the screen: view frame on top, info panels tiled
+  // beneath. navigation is #gc-root as in 2 columns; the others get #sx-<key> frames. every moved element leaves a comment marker
+  // and goes back to it on leaving (secOff), before anything else is homed. the open section is per device (vt_sec)
+  var SX = [['nav', 'navigation'], ['ship', 'voidship'], ['crew', 'crew'], ['chron', 'chronicle'], ['fate', 'fate']], sxMoved = [], sxEls = [];
+  function sxPref() { var s = safeStorageGet('vt_sec'); return SX.some(function (x) { return x[0] === s; }) ? s : 'nav'; }
+  function park(el, into) { if (!el || !el.parentNode) return; var c = document.createComment('sx'); el.parentNode.insertBefore(c, el); sxMoved.push([el, c]); into.appendChild(el); }
+  function pnl(id) { var e = document.getElementById(id); return e ? e.closest('.panel') : null; }
+  function frame(id) {
+    var s = document.createElement('div'), v = document.createElement('div'), i = document.createElement('div');
+    s.id = id; s.className = 'sx-sec'; v.className = 'sx-view'; i.className = 'sx-info';
+    s.appendChild(v); s.appendChild(i); wrap.appendChild(s); sxEls.push(s);
+    return { v: v, i: i };
+  }
+  function showSec(k) {
+    html.setAttribute('data-sec', k); safeStorageSet('vt_sec', k);
+    Array.prototype.forEach.call(document.querySelectorAll('#sx-menu .sx-mi'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sx') === k ? 'true' : 'false'); });
+    if (k === 'nav') applySplit();
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignore */ }   // the starmap and the ship wireframe re-measure
+  }
+  function secOn() {
+    if (sxEls.length || !wrap) return;
+    var m = document.createElement('nav'); m.id = 'sx-menu'; m.setAttribute('aria-label', 'sections');
+    wrap.insertBefore(m, wrap.firstChild); sxEls.push(m);
+    park(bar, m);
+    SX.forEach(function (x, n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'sx-mi'; b.setAttribute('data-sx', x[0]);
+      b.innerHTML = '<span class="sx-k">0' + (n + 1) + '</span>' + x[1];
+      b.addEventListener('click', function () { showSec(x[0]); });
+      m.appendChild(b);
+    });
+    park(document.getElementById('dkLine'), m); park(document.getElementById('logoutBtn'), m); park(document.getElementById('warpTestBtn'), m);
+    var f = frame('sx-ship'); park(pnl('sv-box'), f.v); park(pnl('hullBar'), f.i); park(document.getElementById('compPanel'), f.i);
+    f = frame('sx-crew'); park(pnl('crewList'), f.v);
+    var dos = document.createElement('div'); dos.className = 'panel'; dos.id = 'sx-dos';
+    dos.innerHTML = '<h2 id="sx-dosname">dossier</h2><div id="sx-dosbody"></div><div class="sx-none">// select a crew member</div>';
+    f.i.appendChild(dos);
+    f = frame('sx-chron'); park(pnl('logList'), f.v); park(pnl('clockList'), f.i);
+    f = frame('sx-fate'); park(pnl('diceResult'), f.v); park(pnl('rollHistory'), f.i);
+    html.classList.add('secs');
+    if (typeof renderCrew === 'function') renderCrew();   // the open member's dossier goes to the info frame
+    showSec(sxPref());
+  }
+  function secOff() {
+    if (!sxEls.length) return;
+    html.classList.remove('secs'); html.removeAttribute('data-sec');
+    var body = document.getElementById('dossierBody'), pk = document.getElementById('dossierPark');
+    if (body && pk) pk.appendChild(body);   // out of the dossier frame before it goes
+    while (sxMoved.length) { var p = sxMoved.pop(); p[1].parentNode.replaceChild(p[0], p[1]); }
+    sxEls.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); sxEls = [];
+    if (typeof renderCrew === 'function') renderCrew();
+  }
   function apply() {
     var wide = !!(mq && mq.matches) && !html.classList.contains('map-mode'), p = pref();
+    var two = wide && (p === '2' || p === 's'), sx = wide && p === 's';   // sections builds on the 2-column rules
+    if (!sx) secOff();   // first: everything it moved goes back to where it was taken from
     html.classList.toggle('wide', wide);
-    html.classList.toggle('wide2', wide && p === '2');
-    if (wide && p === '2') floatOn(); else floatOff();
+    html.classList.toggle('wide2', two);
+    if (two) floatOn(); else floatOff();
     // strip contents: 1 column on desktop = warp button (pinned strip, as before); 2 columns = title and connection line (header line)
-    if (!(wide && p === '2')) leftOff();   // hand the left column's pieces back first, so everything below finds its home
-    setLead(!wide ? [] : (p === '2' ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
-    placeBar(wide && p === '2');
-    if (wide && p === '2') { placeWarp(); leftOn(); }
+    if (!two || sx) leftOff();   // hand the left column's pieces back first, so everything below finds its home
+    setLead(!wide ? [] : (two ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
+    placeBar(two);
+    if (two && !sx) { placeWarp(); leftOn(); }
+    if (sx) secOn();
     syncHead(); applyCols();
     applySplit();
     Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lay') === p ? 'true' : 'false'); });
