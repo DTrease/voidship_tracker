@@ -228,6 +228,29 @@ select.die-select.die-pick option{color:var(--green)}
 .dos-hp .v .hi{color:var(--hi)}
 .dos-hp .v input{width:2.6rem;padding:0 .2rem;min-height:1.45rem;text-align:center}
 .dos-hp .gc-btn{font-family:var(--term);font-size:var(--fs-s);text-shadow:inherit;min-height:1.45rem;padding:0 .5rem;margin:0}
+/* injuries: the crew wireframe (#cw-box, made by the CREW WIREFRAME script), then one line per injury, then the add line */
+#cw-box{position:relative;width:100%;aspect-ratio:10/9;min-height:250px;max-height:440px;margin:4px 0 6px;background:var(--bg);border:1px solid var(--border);overflow:hidden}
+#cw-box canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline:none;filter:drop-shadow(0 0 2px rgba(57,255,107,.55))}
+#cw-over{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#cw-over svg{position:absolute;inset:0;width:100%;height:100%}
+#cw-over line{stroke:var(--green-dim);stroke-width:.75}
+#cw-over polygon{fill:var(--green)}
+#cw-over span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--green);text-shadow:0 0 4px rgba(57,255,107,.6);
+  padding:0 2px;border:1px solid transparent;background:rgba(2,10,4,.55);pointer-events:auto;cursor:pointer}
+#cw-over span.cw-hurt{color:var(--hi);animation:textGlitch 1.6s steps(5) infinite}
+#cw-over span.cw-on{color:var(--hi);border-color:var(--green);background:rgba(57,255,107,.1)}
+@media (prefers-reduced-motion:reduce){#cw-over span.cw-hurt{animation:none}}
+#cw-foot{position:absolute;right:6px;bottom:5px;font-size:11px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+#cw-box.cw-nogl::after{content:'// wireframe offline';position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+.dos-inj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:2px 6px;margin:0 0 3px;border-left:2px solid var(--border);background:rgba(57,255,107,.02);cursor:pointer}
+.dos-inj.crit{border-left-color:var(--green)}
+.dos-inj .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dos-inj .sev{font-family:var(--term);font-size:var(--fs-s);text-shadow:inherit;min-height:1.4rem;padding:0 .45rem;margin:0}
+.dos-inj .del{padding:1px 7px}
+.dos-injadd{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
+.dos-injadd .z{color:var(--dim);margin-right:auto}
+.dos-injadd .gc-btn{font-family:var(--term);font-size:var(--fs-s);text-shadow:inherit;min-height:1.45rem;padding:0 .5rem;margin:0}
+.dos-injadd .gc-btn:disabled{opacity:.4;cursor:default}
 @media (max-width:600px){   /* phone: the track takes its own line under "health  6 / 10  - +" */
   .dos-hp{grid-template-areas:"k . v dn up" "s s s s s";row-gap:4px}
   .dos-hp .k{grid-area:k}.dos-hp .v{grid-area:v}.dos-hp .dn{grid-area:dn}.dos-hp .up{grid-area:up}.dos-hp .seg{grid-area:s}
@@ -2695,6 +2718,9 @@ dateInp.value='';
 // ---- crew dossier: character log (dated entries), notes (optional die) and inventory (each item has a die), per crew member ----
 // stored at dossier/<crew id>/{log, notes, inv}. which member is open is per device (vt_dossier).
 const CREW_STATS = ['body', 'reflexes', 'mind', 'will', 'fellowship'], STAT_DICE = ['d4', 'd6', 'd8', 'd10', 'd12'];
+// wounds: where on the body (the crew wireframe's zones; ids also in database.rules.json) and how bad
+const CREW_ZONES = [['head', 'head'], ['torso', 'torso'], ['rarm', 'right arm'], ['larm', 'left arm'], ['rleg', 'right leg'], ['lleg', 'left leg']];
+const INJ_SEV = ['minor', 'serious', 'critical'];   // wound severities
 let crewData = {}, dosId =safeStorageGet('vt_dossier') || null, dosRef = null, dosData = {};
 function dosEl(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 function dosAuthor(){
@@ -2796,6 +2822,37 @@ function renderDossier(){
   minus.onclick = ()=> setHp(hcur - 1, hmax); plus.onclick = ()=> setHp(hcur + 1, hmax);
   hr.appendChild(minus); hr.appendChild(plus);
   el.appendChild(hr);
+  // wounds: the crew wireframe (CREW WIREFRAME block) marks each on the body; list beneath. tap a zone on the figure (or its label,
+  // or a listed wound) to pick it, then a severity to add a wound there. a wound's severity button cycles minor / serious / critical; x heals it.
+  // stored at dossier/<id>/inj/<push> = {zone, sev 1..3, t}
+  el.appendChild(dosEl('div', 'dos-gt', '[ wounds ]'));
+  const zname = {}; CREW_ZONES.forEach(z=>{ zname[z[0]] = z[1]; });
+  const injs = Object.entries(dosData.inj || {}).filter(([, d])=> d && zname[d.zone]).sort((a, b)=> (a[1].t || 0) - (b[1].t || 0));
+  if(window.CrewView){ CrewView.mount(el); CrewView.show(dosId, crewData[dosId].desc, injs.map(([k, d])=>({ id: k, zone: d.zone, sev: Math.max(1, Math.min(3, d.sev || 1)) }))); }
+  if(!injs.length) el.appendChild(dosEl('div', 'dos-none', '// no wounds'));
+  injs.forEach(([iid, d])=>{
+    const base = 'dossier/' + dosId + '/inj/' + iid, sev = Math.max(1, Math.min(3, d.sev || 1));
+    const r = dosEl('div', 'dos-inj' + (sev === 3 ? ' crit' : ''));
+    r.appendChild(dosEl('span', 'n', zname[d.zone]));
+    const sb = dosEl('button', 'gc-btn sev', INJ_SEV[sev - 1]); sb.type = 'button'; sb.title = 'severity: tap to change';
+    sb.onclick = e=>{ e.stopPropagation(); db.ref(base).update({ sev: sev % 3 + 1 }); };
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'healed'; x.setAttribute('aria-label', 'heal ' + zname[d.zone] + ' wound');
+    x.onclick = e=>{ e.stopPropagation(); dbRemove(base); };
+    r.appendChild(sb); r.appendChild(x);
+    r.onclick = ()=>{ if(window.CrewView) CrewView.pick(d.zone); };
+    el.appendChild(r);
+  });
+  const ia = dosEl('div', 'dos-injadd'), iz = dosEl('span', 'z');
+  const typeBtns = INJ_SEV.map((s, i)=>{
+    const b = dosEl('button', 'gc-btn gc-add', '+ ' + s); b.type = 'button';
+    b.onclick = ()=>{ const z = window.CrewView && CrewView.picked(); if(!z) return; db.ref('dossier/' + dosId + '/inj').push({ zone: z, sev: i + 1, t: Date.now() }); };
+    return b;
+  });
+  const showPick = z=>{ iz.textContent = z ? zname[z] + ' //' : '// tap the figure'; typeBtns.forEach(b=>{ b.disabled = !z; }); };
+  showPick(window.CrewView ? CrewView.picked() : null);
+  if(window.CrewView) CrewView.onPick = showPick;
+  ia.appendChild(iz); typeBtns.forEach(b=> ia.appendChild(b));
+  el.appendChild(ia);
   // character log, newest first; the date is optional
   el.appendChild(dosEl('div', 'dos-gt', '[ character log ]'));
   const notes = Object.entries(dosData.log || {}).sort((a, b)=> (b[1].t || 0) - (a[1].t || 0));
@@ -3613,6 +3670,297 @@ el.appendChild(d);
     debugHull: function (pct) { dbg = pct === null || pct === undefined ? null : (typeof hullLevelsFor === 'function' ? hullLevelsFor(pct, 100) : { dmg: Math.pow(1 - pct / 100, 1.8), crit: 0 }); return dbg; },
     state: function () { return { slots: slot.map(function (o, i) { return o ? { id: o.id, type: o.type, sev: o.sev, on: o.on, at: HITS.value[i].toArray().map(function (x) { return +x.toFixed(3); }) } : null; }).filter(Boolean), lost: wasLost, injected: !!inj, sweep: SWEEP.value.y > 0, live: !!rdr, running: !!raf, mode: mode, res: res.length, callouts: callouts.map(function (c) { return c.m.id + ':' + c.el.style.visibility; }), picked: picked, zoom: zoomT }; }
   };
+})();
+</script>
+<script>
+/* CREW WIREFRAME: each crew member as a turning wireframe figure in their dossier, injuries marked on the body like ship damage.
+   the stand-in figure is built in code. a member's own model replaces it when CREW_MODELS lists them: bake the STL with
+   tools/bake_stl.py (same 'VS60' format as ship60.bin; export in metres, z up, facing -y), e.g.
+     python tools/bake_stl.py figure.stl models/crew/sparrow.bin 30 4000 30 0.002
+   and add  sparrow: 'models/crew/sparrow.bin'  below (key = a word of the crew member's name, lower case).
+   zones (CREW_ZONES, main script) on a baked model come from its shape: head above HEAD_AT of its height, legs below LEGS_AT,
+   arms further than ARM_X from the centre line, torso the rest. one renderer, made while the dossier is on screen, disposed when not.
+   window.CrewView: mount(el), show(id, name, injuries), pick(zone), onPick, state() */
+(function () {
+  'use strict';
+  if (!window.THREE || typeof CREW_ZONES === 'undefined') return;
+  var CREW_MODELS = {
+    // sparrow: 'models/crew/sparrow.bin',
+  };
+  var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
+  var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
+  var NAMES = {}; CREW_ZONES.forEach(function (z) { NAMES[z[0]] = z[1]; });
+  var SIDE = { head: 'l', rarm: 'l', rleg: 'l', torso: 'r', larm: 'r', lleg: 'r' };   // label column (viewer's left / right); the figure faces the viewer
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var box = document.createElement('div'); box.id = 'cw-box';
+  box.innerHTML = '<div id="cw-over"><svg aria-hidden="true"></svg></div><div id="cw-foot">schem ref cw-1 // generic // not to scale</div>';
+  var over = box.querySelector('#cw-over'), svg = over.querySelector('svg'), foot = box.querySelector('#cw-foot'), NS = 'http://www.w3.org/2000/svg';
+  var rdr = null, cv = null, sc, cam, turn, fig, res = [], zl = {}, anchors = {}, marks = [], labels = [], raf = 0, lastT = 0, seen = true;
+  var who = null, nameKey = null, inj = [], picked = null, yaw = 0.35, drag = null, idle = 0, model = null, modelFor = null, W = 0, H = 0;
+
+  // ---------------- stand-in figure: horizontal ring lofts (ellipse sections), lines + a slightly smaller occluder ----------------
+  function Kit() { this.e = {}; this.f = []; CREW_ZONES.forEach(function (z) { this.e[z[0]] = []; }, this); }
+  Kit.prototype.seg = function (z, a, b) { this.e[z].push(a[0], a[1], a[2], b[0], b[1], b[2]); };
+  Kit.prototype.loft = function (z, secs, n, every) {   // secs: [[x, y, z, rx, rz], ...] bottom to top
+    n = n || 10; every = every || 1;
+    var rings = secs.map(function (s) { var r = [], i, a; for (i = 0; i < n; i++) { a = i / n * Math.PI * 2; r.push([s[0] + Math.cos(a) * s[3], s[1], s[2] + Math.sin(a) * s[4]]); } return r; }), self = this;
+    rings.forEach(function (r, k) {
+      var i, sk = secs[k];
+      for (i = 0; i < n; i++) {
+        if (sk[3] > 0.004) self.seg(z, r[i], r[(i + 1) % n]);
+        if (k && i % every === 0) self.seg(z, rings[k - 1][i], r[i]);
+      }
+      if (k) for (i = 0; i < n; i++) {   // occluder: same surface pulled 4% inward
+        var p = function (rr, j, s) { var q = rr[j]; return [s[0] + (q[0] - s[0]) * 0.96, q[1], s[2] + (q[2] - s[2]) * 0.96]; };
+        var a0 = p(rings[k - 1], i, secs[k - 1]), a1 = p(rings[k - 1], (i + 1) % n, secs[k - 1]), b0 = p(r, i, sk), b1 = p(r, (i + 1) % n, sk);
+        self.f.push(a0, a1, b1, a0, b1, b0);
+      }
+    });
+  };
+  Kit.prototype.box = function (z, x0, x1, y0, y1, z0, z1) {
+    var c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], s = this;
+    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) { s.seg(z, c[e[0]], c[e[1]]); });
+    [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]].forEach(function (q) { s.f.push(c[q[0]], c[q[1]], c[q[2]], c[q[0]], c[q[2]], c[q[3]]); });
+  };
+  function standIn() {   // a plain human figure, about 1.8 m, arms slightly out; +x is the figure's left (it faces the viewer, +z)
+    var k = new Kit(), N = 12, V = 3, head = [], i, t;
+    for (i = 0; i <= 8; i++) { t = Math.PI * (1 - i / 8); head.push([0, 1.675 + Math.cos(t) * 0.115, 0.01, Math.sin(t) * 0.082, Math.sin(t) * 0.1]); }   // an egg: narrower than deep
+    k.loft('head', head, N, V);
+    k.loft('head', [[0, 1.47, 0, 0.055, 0.05], [0, 1.53, 0, 0.05, 0.048], [0, 1.58, 0.005, 0.048, 0.05]], N, V);   // neck
+    k.loft('torso', [[0, 0.86, 0, 0.12, 0.09], [0, 0.92, 0, 0.165, 0.105], [0, 1.0, 0, 0.16, 0.1], [0, 1.08, 0, 0.135, 0.095], [0, 1.18, 0, 0.145, 0.1],
+      [0, 1.28, 0.005, 0.165, 0.11], [0, 1.37, 0, 0.18, 0.105], [0, 1.43, 0, 0.19, 0.09], [0, 1.47, 0, 0.11, 0.065]], N, V);
+    [-1, 1].forEach(function (sd) {
+      var arm = sd < 0 ? 'rarm' : 'larm', leg = sd < 0 ? 'rleg' : 'lleg';
+      k.loft(arm, [[sd * 0.265, 0.7, 0.01, 0.008, 0.006], [sd * 0.262, 0.76, 0.01, 0.034, 0.016], [sd * 0.258, 0.84, 0.005, 0.03, 0.016],   // hand
+        [sd * 0.252, 0.88, 0, 0.026, 0.024], [sd * 0.242, 1.0, 0, 0.037, 0.036], [sd * 0.235, 1.1, 0, 0.034, 0.034],   // forearm, elbow
+        [sd * 0.228, 1.22, 0, 0.042, 0.042], [sd * 0.222, 1.34, 0, 0.048, 0.047], [sd * 0.212, 1.42, 0, 0.044, 0.045], [sd * 0.2, 1.455, 0, 0.02, 0.025]], N, V);   // upper arm, shoulder
+      k.loft(leg, [[sd * 0.095, 0.08, 0, 0.034, 0.036], [sd * 0.095, 0.2, 0, 0.043, 0.045], [sd * 0.093, 0.34, 0, 0.055, 0.058], [sd * 0.09, 0.48, 0.005, 0.047, 0.05],   // ankle, calf, knee
+        [sd * 0.088, 0.6, 0, 0.06, 0.062], [sd * 0.086, 0.76, 0, 0.073, 0.075], [sd * 0.085, 0.9, 0, 0.088, 0.09]], N, V);   // thigh
+      k.loft(leg, [[sd * 0.097, 0.003, 0.045, 0.042, 0.115], [sd * 0.097, 0.045, 0.035, 0.04, 0.095], [sd * 0.095, 0.085, 0.005, 0.034, 0.04]], N, V);   // foot
+    });
+    return { e: k.e, f: k.f, a: { head: [0, 1.68, 0.1], torso: [0, 1.24, 0.11], rarm: [-0.24, 1.05, 0.035], larm: [0.24, 1.05, 0.035], rleg: [-0.09, 0.56, 0.055], lleg: [0.09, 0.56, 0.055] } };
+  }
+  // ---------------- a baked model (VS60, as ship60.bin): scaled to FIG_H tall, feet at 0; STL x right, y depth (front -y), z up ----------------
+  function parse(buf) {
+    var dv = new DataView(buf), o = 44, i, lo = [], hi = [];
+    if (buf.byteLength < 44 || dv.getUint32(0, true) !== 0x30365356) return null;
+    var nv = dv.getUint32(4, true), ns = dv.getUint32(8, true), no = dv.getUint32(12, true), nt = dv.getUint32(16, true);
+    for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(20 + i * 4, true); hi[i] = dv.getFloat32(32 + i * 4, true); }
+    if (o + (nv * 3 + ns * 2 + no * 3 + nt * 3) * 2 > buf.byteLength) return null;
+    var s = FIG_H / Math.max(1e-6, hi[2] - lo[2]), cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2;
+    function pos(n) {
+      var q = new Uint16Array(buf, o, n * 3), a = [], j, X, Y, Z;
+      for (j = 0; j < n; j++) {
+        X = lo[0] + q[j * 3] / 65535 * (hi[0] - lo[0]); Y = lo[1] + q[j * 3 + 1] / 65535 * (hi[1] - lo[1]); Z = lo[2] + q[j * 3 + 2] / 65535 * (hi[2] - lo[2]);
+        a.push([(X - cx) * s, (Z - lo[2]) * s, -(Y - cy) * s]);
+      }
+      o += n * 6; return a;
+    }
+    var v = pos(nv), ind = new Uint16Array(buf, o, ns * 2); o += ns * 4;
+    var ov = pos(no), oi = new Uint16Array(buf, o, nt * 3);
+    var e = {}, f = [], sum = {}, cnt = {};
+    CREW_ZONES.forEach(function (z) { e[z[0]] = []; sum[z[0]] = [0, 0, 0]; cnt[z[0]] = 0; });
+    for (i = 0; i < ns; i++) {
+      var A = v[ind[i * 2]], B = v[ind[i * 2 + 1]], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, h = my / FIG_H;
+      var z = h >= HEAD_AT ? 'head' : h < LEGS_AT ? (mx < 0 ? 'rleg' : 'lleg') : Math.abs(mx) > ARM_X ? (mx < 0 ? 'rarm' : 'larm') : 'torso';
+      e[z].push(A[0], A[1], A[2], B[0], B[1], B[2]); sum[z][0] += mx; sum[z][1] += my; sum[z][2] = Math.max(sum[z][2], (A[2] + B[2]) / 2); cnt[z]++;
+    }
+    for (i = 0; i < oi.length; i += 3) f.push(ov[oi[i]], ov[oi[i + 1]], ov[oi[i + 2]]);
+    var a = {}, d = standIn().a;
+    CREW_ZONES.forEach(function (zz) { var k = zz[0]; a[k] = cnt[k] ? [sum[k][0] / cnt[k], sum[k][1] / cnt[k], sum[k][2]] : d[k]; });
+    return { e: e, f: f, a: a };
+  }
+  function modelUrl(name) {
+    var words = String(name || '').toLowerCase().split(/[^a-z0-9-]+/), k;
+    for (k in CREW_MODELS) if (words.indexOf(k) >= 0) return CREW_MODELS[k];
+    return null;
+  }
+  var cache = {};
+  function wantModel(name) {   // the member's baked model if listed and loaded; the stand-in meanwhile and on failure
+    var url = modelUrl(name);
+    if (!url) return null;
+    if (cache[url] !== undefined) return cache[url];
+    cache[url] = null;
+    if (window.fetch) fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
+      cache[url] = b ? parse(b) : null;
+      if (cache[url] && modelUrl(nameKey) === url && rdr) { drop(); build(); }
+    }).catch(function () { /* stand-in stays */ });
+    return null;
+  }
+
+  // ---------------- injury marks: a small glyph per injury, drawn on the zone's surface ----------------
+  function glyph() {   // 64px canvas texture: a ringed cross; its size on screen grows with severity
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'); g.strokeStyle = '#c2ffd1'; g.lineWidth = 5; g.shadowColor = '#39ff6b'; g.shadowBlur = 8; g.beginPath();
+    g.arc(32, 32, 20, 0, Math.PI * 2); g.moveTo(32, 18); g.lineTo(32, 46); g.moveTo(18, 32); g.lineTo(46, 32);
+    g.stroke();
+    var t = new THREE.CanvasTexture(c); res.push(t); return t;
+  }
+  function hash(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+  var SPREAD = { head: [0.05, 0.05], torso: [0.11, 0.17], rarm: [0.02, 0.2], larm: [0.02, 0.2], rleg: [0.03, 0.3], lleg: [0.03, 0.3] };
+  function placeMarks() {
+    marks.forEach(function (m) { fig.remove(m.o); }); marks = [];
+    if (!fig) return;
+    var tex = null;
+    inj.forEach(function (d) {
+      var a = anchors[d.zone]; if (!a) return;
+      var sp = SPREAD[d.zone] || [0.05, 0.05], u = hash(d.id) * 2 - 1, w = hash(d.id + '#') * 2 - 1;
+      tex = tex || glyph();
+      var mat = new THREE.PointsMaterial({ map: tex, size: 16 + d.sev * 5, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: true, color: 0xffffff });
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a[0] + u * sp[0], a[1] + w * sp[1], a[2] + 0.03], 3));
+      res.push(mat, g);
+      var o = new THREE.Points(g, mat); o.renderOrder = 5; fig.add(o);
+      marks.push({ o: o, mat: mat, d: d, ph: hash(d.id + '~') * 6.28 });
+    });
+  }
+
+  // ---------------- build / teardown ----------------
+  function keep(x) { res.push(x); return x; }
+  function build() {
+    var m = (model = wantModel(nameKey)) || standIn();
+    foot.textContent = model ? 'schem ref cw-2 // auspex scan // to scale' : 'schem ref cw-1 // generic // not to scale';
+    sc = new THREE.Scene(); turn = new THREE.Group(); fig = new THREE.Group(); sc.add(turn); turn.add(fig);
+    var occ = keep(new THREE.BufferGeometry()), flat = []; m.f.forEach(function (p) { flat.push(p[0], p[1], p[2]); });
+    occ.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+    var om = new THREE.Mesh(occ, keep(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }))); om.renderOrder = 0; fig.add(om);
+    zl = {};
+    CREW_ZONES.forEach(function (z) {
+      var k = z[0], g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(m.e[k], 3));
+      var ghost = new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: C_G, transparent: true, opacity: 0.12, depthTest: false, depthWrite: false })));
+      var front = new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: C_G.clone(), transparent: true, opacity: 0.85, depthWrite: false })));
+      ghost.renderOrder = 1; front.renderOrder = 2; fig.add(ghost); fig.add(front);
+      zl[k] = { ghost: ghost, front: front };
+    });
+    anchors = m.a;
+    // labels: one per zone, joined to the zone by a leader ending in a small arrowhead
+    svg.textContent = ''; labels.forEach(function (l) { if (l.el.parentNode) l.el.parentNode.removeChild(l.el); }); labels = [];
+    CREW_ZONES.forEach(function (z) {
+      var s = document.createElement('span'); s.textContent = z[1]; over.appendChild(s);
+      s.addEventListener('click', function (ev) { ev.stopPropagation(); setPick(picked === z[0] ? null : z[0]); });
+      labels.push({ z: z[0], el: s, ln: document.createElementNS(NS, 'line'), ar: document.createElementNS(NS, 'polygon'), p: new THREE.Vector3() });
+    });
+    labels.forEach(function (l) { svg.appendChild(l.ln); svg.appendChild(l.ar); });
+    placeMarks(); light();
+  }
+  function drop() {
+    res.forEach(function (x) { if (x && x.dispose) x.dispose(); }); res = []; marks = [];
+    sc = turn = fig = null;
+  }
+  function setup() {
+    try { cv = document.createElement('canvas'); rdr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); }
+    catch (e) { rdr = null; cv = null; box.classList.add('cw-nogl'); return false; }
+    rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); rdr.setClearColor(0x000000, 0);
+    box.insertBefore(cv, box.firstChild);
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10); cam.position.set(0, 0, 5);
+    W = H = 0; build(); input(); return true;
+  }
+  function teardown() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!rdr) return;
+    drop(); rdr.dispose(); try { rdr.forceContextLoss(); } catch (e) { /* ignore */ }
+    if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
+    labels.forEach(function (l) { if (l.el.parentNode) l.el.parentNode.removeChild(l.el); }); labels = []; svg.textContent = '';
+    rdr = null; cv = null;
+  }
+  function size() {
+    var w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return false;
+    if (w !== W || h !== H) {
+      W = w; H = h; rdr.setSize(w, h, false);
+      var hh = 1.0, hw = hh * w / h;   // 2 m of height in view, the figure centred
+      cam.left = -hw; cam.right = hw; cam.top = 0.92 + hh; cam.bottom = 0.92 - hh; cam.updateProjectionMatrix();
+    }
+    return true;
+  }
+  function input() {
+    cv.addEventListener('pointerdown', function (ev) { drag = { x: ev.clientX, y: ev.clientY, yaw: yaw, moved: false }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } });
+    cv.addEventListener('pointermove', function (ev) { if (!drag) return; var dx = ev.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; yaw = drag.yaw + dx * 0.012; });
+    function up(ev) {
+      if (!drag) return;
+      if (!drag.moved) {   // a tap: the zone whose anchor is nearest, within 60 px
+        var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 60;
+        labels.forEach(function (l) { var p = l.sp; if (p && p.front) { var d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = l.z; } } });
+        setPick(best && best !== picked ? best : null);
+      }
+      drag = null; idle = 3;
+    }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', function () { drag = null; });
+  }
+
+  // ---------------- per frame ----------------
+  var v3 = new THREE.Vector3();
+  function scr(v) { v.project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
+  function hurt(z) { var s = 0; inj.forEach(function (d) { if (d.zone === z) s = Math.max(s, d.sev); }); return s; }
+  function light() {
+    labels.forEach(function (l) { var s = hurt(l.z); l.el.classList.toggle('cw-hurt', s > 0); l.el.classList.toggle('cw-on', l.z === picked); });
+  }
+  function layout() {
+    var cols = { l: [], r: [] }, wn = new THREE.Vector3();
+    labels.forEach(function (l) {
+      var a = anchors[l.z]; wn.set(a[0], a[1], a[2]).applyMatrix4(fig.matrixWorld);
+      var front = wn.clone().sub(new THREE.Vector3(0, wn.y, 0)).z > -0.02 || l.z === 'torso' || l.z === 'head';
+      var p = scr(wn.clone()); p.front = true; l.sp = p; l.front = front;
+      cols[SIDE[l.z]].push(l);
+    });
+    ['l', 'r'].forEach(function (side) {
+      var list = cols[side].sort(function (a, b) { return a.sp.y - b.sp.y; }), last = -1e9;
+      list.forEach(function (l) {
+        var w = l.el.offsetWidth, h = l.el.offsetHeight || 14, y = Math.max(l.sp.y - h / 2, last + 4, 4);
+        y = Math.min(y, H - h - 18); last = y + h;
+        var x = side === 'l' ? 6 : W - w - 6;
+        l.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+        var lx = side === 'l' ? x + w + 2 : x - 2, ly = y + h / 2, ax = l.sp.x, ay = l.sp.y, dx = ax - lx, dy = ay - ly, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+        l.ln.setAttribute('x1', lx); l.ln.setAttribute('y1', ly); l.ln.setAttribute('x2', ax - ux * 5); l.ln.setAttribute('y2', ay - uy * 5);
+        l.ar.setAttribute('points', [ax, ay, ax - ux * 5 - uy * 2.2, ay - uy * 5 + ux * 2.2, ax - ux * 5 + uy * 2.2, ay - uy * 5 - ux * 2.2].join(' '));
+        var op = l.front ? 1 : 0.35; l.ln.style.opacity = op; l.ar.style.opacity = op;
+      });
+    });
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - lastT) / 1000), t = now / 1000; lastT = now;
+    if (!sc || !size()) return;
+    if (!drag) { if (idle > 0) idle -= dt; else if (!calm) yaw += dt * 0.3; }
+    turn.rotation.set(0, yaw, 0);
+    CREW_ZONES.forEach(function (z) {   // injured zones: brighter, flickering, twitching with severity; the picked zone lit
+      var k = z[0], s = hurt(k), L = zl[k]; if (!L) return;
+      var f = s ? (calm ? 1 : 0.75 + 0.25 * Math.sin(t * (4 + s * 3)) + (Math.random() < 0.04 * s ? -0.5 : 0)) : 1;
+      L.front.material.color.copy(s ? C_H : k === picked ? C_H : C_G);
+      L.front.material.opacity = (k === picked ? 1 : 0.85) * f;
+      L.ghost.material.opacity = s ? 0.22 : 0.12;
+      L.front.position.x = L.ghost.position.x = s >= 2 && !calm && Math.random() < 0.06 * s ? (Math.random() - 0.5) * 0.012 * s : 0;
+    });
+    marks.forEach(function (m) { m.mat.opacity = calm ? 1 : 0.6 + 0.4 * Math.abs(Math.sin(t * 2.4 + m.ph)); });
+    sc.updateMatrixWorld(); layout();
+    rdr.render(sc, cam);
+  }
+  function sync() {
+    if (!box.isConnected || box.offsetParent === null) { teardown(); return; }
+    if (seen && !document.hidden) { if (!rdr && !setup()) return; if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(frame); } }
+    else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; sync(); }).observe(box);
+  document.addEventListener('visibilitychange', sync);
+  setInterval(sync, 800);   // the dossier is rebuilt, moved and folded often: check now and then rather than hook every path
+
+  function setPick(z) { picked = z; light(); if (typeof api.onPick === 'function') api.onPick(picked); }
+  var api = {
+    onPick: null,
+    zones: CREW_ZONES,
+    mount: function (el) { if (box.parentNode !== el) el.appendChild(box); setTimeout(sync, 0); },
+    show: function (id, name, list) {   // the member shown and their wounds [{id, zone, sev}]
+      var key = String(name || '');
+      if (id !== who) { picked = null; yaw = 0.35; }
+      who = id; inj = (list || []).filter(function (d) { return NAMES[d.zone]; });
+      if (key !== nameKey) { nameKey = key; if (rdr) { drop(); build(); } }
+      else if (rdr) { placeMarks(); light(); }
+    },
+    pick: function (z) { setPick(NAMES[z] ? z : null); return picked; },
+    picked: function () { return picked; },
+    state: function () { return { live: !!rdr, running: !!raf, who: who, model: !!model, injuries: inj.length, marks: marks.length, picked: picked, res: res.length, labels: labels.map(function (l) { return l.z + ':' + Math.round(l.sp ? l.sp.x : -1) + ',' + Math.round(l.sp ? l.sp.y : -1); }) }; }
+  };
+  window.CrewView = api;
 })();
 </script>
 <script>
