@@ -3727,6 +3727,13 @@ el.appendChild(d);
     hammerstorm: { url: 'models/crew/hammerstorm.mesh.bin',
       zones: [['rarm', -14, -4.2, 10.5, 30], ['larm', 6.2, 14, 3.5, 13], ['larm', 4, 14, 8, 16], ['head', -5, 3.8, 19.3, 30], ['rleg', -14, 0, -1, 8], ['lleg', 0, 6.2, -1, 8]],
       at: { head: [-0.5, 22.5], torso: [-1, 13], rarm: [-9.5, 16], larm: [6.5, 11], rleg: [-6, 4], lleg: [3.5, 4] } },
+    // dusty cummings handerstorm, mkiii despoiler: 35 mm mini (mm, z up, facing -y; sits off the origin, so x and y run from about 296 and -248)
+    // baked with  tools/bake_mesh.py <stl> models/crew/handerstorm.mesh.bin 30000, then the legs lengthened 1.3x in the file itself
+    // (below 15.5 mm, eased over 13-18 mm; user: the mini's proportions were off for a human), so its heights here are the stretched ones (39.9 mm tall)
+    // right arm (viewer's left) thrust forward with a pistol; left arm (viewer's right) swings a sword out wide; backpack behind the head (torso)
+    handerstorm: { url: 'models/crew/handerstorm.mesh.bin?v=2',
+      zones: [['head', 304, 312, 29.7, 38, -232, -223.5], ['rarm', 290, 305, 21.7, 36], ['larm', 319, 345, 11.8, 36], ['larm', 312, 345, 21.7, 36], ['rleg', 290, 308.5, -2, 20], ['lleg', 308.5, 330, -2, 20]],
+      at: { head: [308, 33.2], torso: [308, 24.7], rarm: [300, 27.7], larm: [321, 19.4], rleg: [303, 9.2], lleg: [314, 9.2] } },
   };
   var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
   var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
@@ -3796,7 +3803,11 @@ el.appendChild(d);
     var s = FIG_H / Math.max(1e-6, hi[2] - lo[2]), cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2;
     function FX(x) { return (x - cx) * s; } function FY(z) { return (z - lo[2]) * s; }
     var q = new Uint16Array(buf, 36, nv * 3), pos = new Float32Array(nv * 3), zone = new Float32Array(nv), X, Y, Z, j, b, z;
-    var boxes = (cfg.zones || []).map(function (b) { return [b[0], FX(b[1]), FX(b[2]), FY(b[3]), FY(b[4])]; });   // [zone, x0, x1, z0, z1], first match wins
+    function FZ(y) { return -(y - cy) * s; }
+    var boxes = (cfg.zones || []).map(function (b) {   // [zone, x0, x1, z0, z1(, y0, y1)], first match wins; the y range is optional (front -y to back)
+      var z0 = b.length > 5 ? Math.min(FZ(b[5]), FZ(b[6])) : -1e9, z1 = b.length > 5 ? Math.max(FZ(b[5]), FZ(b[6])) : 1e9;
+      return [b[0], FX(b[1]), FX(b[2]), FY(b[3]), FY(b[4]), z0, z1];
+    });
     var pts = {}, sum = {}, cnt = {};
     CREW_ZONES.forEach(function (zz) { pts[zz[0]] = []; sum[zz[0]] = [0, 0, -1e9]; cnt[zz[0]] = 0; });
     for (i = 0; i < nv; i++) {
@@ -3804,7 +3815,7 @@ el.appendChild(d);
       var fx = FX(X), fy = FY(Z), fz = -(Y - cy) * s, h = fy / FIG_H;
       pos[i * 3] = fx; pos[i * 3 + 1] = fy; pos[i * 3 + 2] = fz;
       z = null;
-      for (j = 0; j < boxes.length && !z; j++) { b = boxes[j]; if (fx >= b[1] && fx <= b[2] && fy >= b[3] && fy <= b[4]) z = b[0]; }
+      for (j = 0; j < boxes.length && !z; j++) { b = boxes[j]; if (fx >= b[1] && fx <= b[2] && fy >= b[3] && fy <= b[4] && fz >= b[5] && fz <= b[6]) z = b[0]; }
       if (!z && boxes.length) z = 'torso';
       if (!z) z = h >= HEAD_AT ? 'head' : h < LEGS_AT ? (fx < 0 ? 'rleg' : 'lleg') : Math.abs(fx) > ARM_X ? (fx < 0 ? 'rarm' : 'larm') : 'torso';
       zone[i] = ZI[z]; pts[z].push([fx, fy, fz]); sum[z][0] += fx; sum[z][1] += fy; sum[z][2] = Math.max(sum[z][2], fz); cnt[z]++;
