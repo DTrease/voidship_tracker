@@ -3734,6 +3734,11 @@ el.appendChild(d);
     handerstorm: { url: 'models/crew/handerstorm.mesh.bin?v=2',
       zones: [['head', 304, 312, 29.7, 38, -232, -223.5], ['rarm', 290, 305, 21.7, 36], ['larm', 319, 345, 11.8, 36], ['larm', 312, 345, 21.7, 36], ['rleg', 290, 308.5, -2, 20], ['lleg', 308.5, 330, -2, 20]],
       at: { head: [308, 33.2], torso: [308, 24.7], rarm: [300, 27.7], larm: [321, 19.4], rleg: [303, 9.2], lleg: [314, 9.2] } },
+    // keanu, space ogre: 41 mm mini (mm, z up, facing -y). baked with  tools/bake_mesh.py <stl> models/crew/keanu.mesh.bin 30000
+    // left arm (viewer's right) thrust forward and out with a big pistol; right arm (viewer's left) hangs at the side; hump behind the head counts as torso
+    keanu: { url: 'models/crew/keanu.mesh.bin',
+      zones: [['head', -5.5, 1.5, 33.5, 42, -9, -0.5], ['larm', 4, 25, 26, 42], ['rarm', -14, -7, 15, 36], ['rleg', -13, 1.5, -1, 14.5], ['lleg', 1.5, 13, -1, 14.5]],
+      at: { head: [-2, 37.5], torso: [-1, 24], rarm: [-10.5, 22], larm: [12, 31], rleg: [-7, 7], lleg: [7, 7] } },
   };
   var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
   var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
