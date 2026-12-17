@@ -1135,7 +1135,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <label class="gc-fld" for="gc-ecls">class</label>
       <input type="text" id="gc-ecls" maxlength="60" autocomplete="off">
       <label class="gc-fld" for="gc-enote">system notes</label>
-      <input type="text" id="gc-enote" maxlength="140" autocomplete="off">
+      <input type="text" id="gc-enote" maxlength="240" autocomplete="off">
       <label class="gc-fld">bodies // inner to outer</label>
       <div id="gc-erows"></div>
       <div class="gc-ctl">
@@ -4600,7 +4600,7 @@ el.appendChild(d);
     var st = !b && selSysStar;
     $('gc-onone').hidden = !!(b || st); $('gc-obody').hidden = !(b || st);
     if (!b && !st) { $('gc-otitle').textContent = 'selected object'; if (viz) viz.show(null); return; }
-    if (viz) viz.show(b ? { sys: sysCtx.key, name: b.name, type: b.type || '', moons: b.moons || [] } : { sys: sysCtx.key, name: sysCtx.def.star, type: 'star', cls: sysCtx.def.cls || '', star: true, moons: [] });
+    if (viz) viz.show(b ? { sys: sysCtx.key, name: b.name, type: b.type || '', moons: b.moons || [], note: b.note || '' } : { sys: sysCtx.key, name: sysCtx.def.star, type: 'star', cls: sysCtx.def.cls || '', star: true, moons: [] });
     var here = shipInSys() && (b ? ship.body === b.name : !ship.body);
     if (b) {
       $('gc-otitle').textContent = 'selected object: ' + b.name;
@@ -5226,9 +5226,106 @@ el.appendChild(d);
       bodies.push({ name: name, type: type, moons: moons, note: bodyNote(R, type) });
     }
     for (var i = 0; i < n; i++) one(i);
-    var out = { star: star, cls: cls, note: R() < 0.4 ? pick(R, SYSNOTE) : '', bodies: bodies };
+    var out = { star: star, cls: cls, note: R() < 0.4 ? pick(R, SYSNOTE) : '', bodies: bodies }, S = PINNED[star] ? null : surveyNotes(out, sd);
     xenoRoll(bodies, sd, ctx);
+    if (S) surveyExtras(out, S);
     return out;
+  }
+  // ---- survey detail: system features, hazards, environment, yields, landmarks, derelicts, graveyards ----
+  // from stars of inequity (40k rogue trader, read back to 30k: tier 2); named goods, pirates and ruin species are tier 4.
+  // its own random stream, so every star keeps the names and types it had; it only adds detail. yields feed the planned trade goods generator.
+  var PINNED = { 'eta crucis': 1 };   // the ship is here: it keeps its first survey, untouched
+  var SFEAT = ['bountiful // ore-rich', 9, 'gravity tides // orbits churn, transit swift', 7, 'haven // worlds kind to life', 5, 'ill-omened // crews whisper of a curse', 8, 'pirate den', 7, 'ruined empire', 9,
+    'starfarers', 5, 'stellar anomaly // warp routes steady', 4, 'becalmed warp // transit and astropathy slowed', 6, 'warp turbulence // navigators wary', 8, '', 32];
+  var SHAZ = ['radiation bursts // augers blinded inward', 3, 'solar flares', 3, 'dust cloud', 4, 'gravity riptide', 3, '', 20];
+  var PIRATES = LST('renegade raiders|ork freebooters|aeldari corsairs|traitor reavers|void-clan raiders|deserters of a crusade fleet');
+  var STARF = LST('a non-compliant human empire|an unknown xenos power|void-clans of old night|a lost colony with warp drives');
+  var RUINS = ['unknown xenos', 4, 'aeldari', 2, 'ork', 1, 'khrave', 1, 'hrud', 1, 'necrontyr', 0.5, 'old night human', 2];
+  var DERELICT = LST('stc defence station, guns cold|stc monitor station, augers still turning|hollowed ork rok|aeldari orrery, bone-smooth halls|aeldari gate, framing empty void|xenos defence station|xenos listening post|old night hab, airless|explorator outpost, abandoned');
+  var GRAVEYARD = LST('routed invasion fleet|two fleets, mutually destroyed|lost explorers, hulls intact|plundered convoy, holds empty|skirmish wreckage|hulks of no common origin');
+  var GRAVEN = LST('boneyard|drift|processional|iron shoal|admiral\'s folly|quiet fleet|rust tide|wake of the dead|last muster');
+  var MIN = [['iron|copper|lead|nickel|tin|tungsten|titanium|cobalt|chromium|bauxite', 4], ['gold|silver|platinum|crux-gems|firestones|star sapphires|black marble|obsidian glass|blood-garnets', 3],
+    ['uranium|thorium|radium|fissile ore', 2], ['adamantium ore|ceramite earths|promethium|shimmercrystal|liquid gold|void-pearls|singing quartz', 1]];
+  var ORG = [['healing moss|blood-coral|salve fungus|fever-bark|wound-lichen', 2], ['juvenat bark|longevity spores|rejuvenat sap|youth-beetle glands', 2], ['neurotoxin orchids|venom glands|blight spores|murder-root', 2],
+    ['beast pelts|xeno-ivory|scale hides|plumage|rare dyes|pearl shell', 3], ['singing flowers|undying wood|combat-stimm resin|dream-pollen', 1]];
+  var STAPLE = LST('grain|livestock|algae cakes|fish|timber|fibre|fungus|fruit'), ICE = LST('water ice|volatiles|frozen gases');
+  var MAKE = { 'forge world': LST('lasguns|void armour|servitors|machine parts|titan components|munitions'), 'hive world': LST('manufactured goods|munitions|textiles|regiments'),
+    'civilised world': LST('manufactured goods|textiles|fine goods'), 'fortress world': LST('munitions|regiments'), 'pleasure world': LST('luxuries|vintages'), 'knight world': LST('war-horses of steel|munitions') };
+  var LIFE = /agri|feral|feudal|death|jungle|ocean|maiden|knight|civilised|pleasure|shrine/, WATER = /ocean|jungle|agri|maiden|death|civilised|feudal|feral/;
+  var LMARK = { canyon: LST('canyon cut to the mantle|canyon {L} km long'), cave: LST('caverns big enough for a hive|cave network under the crust'), crater: LST('impact crater {W} km wide|crater from an old orbital barrage'),
+    mountain: LST('peak {H} km high|mountain range {H} km high'), volcano: LST('volcano in endless eruption|shield volcano {W} km wide'), glacier: LST('glacier the size of a continent'), sea: LST('inland sea|quicksilver sea'),
+    storm: LST('perpetual storm older than records'), reef: LST('reef a thousand km long'), whirl: LST('whirlpool that never stills') };
+  function goods(R, cats) { var g = wpick(R, cats.reduce(function (a, c) { return a.concat([c[0], c[1]]); }, [])); return pick(R, LST(g)); }
+  function surveyNotes(out, sd) {
+    var R = mkRnd(sd ^ 0x2f6b9a1d), B = out.bodies, n = B.length, f = wpick(R, SFEAT), feat = f.split(' // ')[0], hz = [], h = wpick(R, SHAZ), S = { R: R, feat: feat, used: {} };
+    if (h) hz.push(h); if (R() < 0.25) { h = wpick(R, SHAZ); if (h && hz.indexOf(h) < 0) hz.push(h); }
+    if (feat === 'pirate den') f = 'pirate den // ' + pick(R, PIRATES);
+    if (feat === 'starfarers') f = 'starfarers // ' + pick(R, STARF);
+    if (feat === 'ruined empire') f = 'ruined empire // ' + wpick(R, RUINS) + ' remains';
+    out.note = [f, out.note].concat(hz).filter(Boolean).join(' // ');
+    var rocky = [];
+    B.forEach(function (b, i) {
+      S.used[b.name] = 1;
+      var t = b.type, z = n > 1 ? i / (n - 1) : 0.5, k = kindOf(t), env = [], y = [], tag = [], c, m;
+      if (k === 'r' && t !== 'space hulk' && t !== 'void station') {
+        rocky.push(b);
+        c = wpick(R, ['small', 2, 'small, dense', 1, '', 5, 'large, dense', 1, 'vast', 2, 'low-mass', 1]);
+        if (c) env.push(c + (/small|low/.test(c) ? (R() < 0.6 ? ', low-g' : '') : (R() < 0.5 ? ', high-g' : '')));
+        if (/dead|rock|shattered|tomb|mining/.test(t) && R() < 0.6) env.push('airless');
+        else {
+          var pres = wpick(R, ['', 7, 'thin ', 2, 'heavy ', 1.5]), comp;
+          if (t === 'death world') comp = wpick(R, ['toxic', 3, 'tainted', 3, 'corrosive', 1]);
+          else if (XHAB.test(t)) comp = wpick(R, ['pure', feat === 'haven' ? 9 : 5, 'tainted', 3.5, 'toxic', 1]);
+          else comp = wpick(R, ['toxic', 3, 'corrosive', 2, 'deadly', 1, 'tainted', 2]);
+          env.push(pres + comp + ' air');
+        }
+        c = t === 'lava world' ? 'burning' : (t === 'desert world' ? 'hot' : (t === 'ice world' ? 'frozen' : (/ocean|jungle|agri|maiden|pleasure|knight/.test(t) ? wpick(R, ['temperate', 6, 'warm', 2, 'cold', 1]) :
+          (z < 0.3 ? wpick(R, ['hot', 3, 'burning', 1]) : (z < 0.68 ? wpick(R, ['temperate', 3, 'cold', 2, 'hot', 1]) : wpick(R, ['cold', 2, 'frozen', 2]))))));
+        env.push(c);
+        // yields
+        m = t === 'mining world' ? 1 + Math.floor(R() * 3) : (/dead|rock|desert|lava|shattered/.test(t) || z < 0.3 ? (R() < 0.5 ? 1 : 0) + (R() < 0.15 ? 1 : 0) : (R() < 0.35 ? 1 : 0));
+        if (feat === 'bountiful' && R() < 0.7) m++;
+        while (m-- > 0) y.push(goods(R, MIN));
+        if (t === 'agri-world') { y.push(pick(R, STAPLE)); if (R() < 0.4) y.push(pick(R, STAPLE)); }
+        else if (/feudal|feral|ocean/.test(t) && R() < 0.4) y.push(t === 'ocean world' ? 'fish' : pick(R, STAPLE));
+        if (LIFE.test(t) && R() < (t === 'death world' || t === 'jungle world' ? 0.8 : 0.45)) y.push(goods(R, ORG));
+        if (MAKE[t] && R() < 0.8) y.push(pick(R, MAKE[t]));
+        if (/dead|desert|rock|ice/.test(t) && R() < 0.06) y.push(R() < 0.5 ? 'dark age cache' : 'ruins: ' + wpick(R, RUINS));
+        // a landmark
+        if (R() < 0.4) {
+          var L = ['canyon', 2, 'cave', 1.5, 'crater', 1, 'mountain', 2, 'volcano', /lava|death|jungle/.test(t) ? 3 : 1];
+          if (c === 'frozen' || c === 'cold') L.push('glacier', 2);
+          if (WATER.test(t)) L.push('sea', 1.5);
+          if (env.join().indexOf('air') > 0 && env.join().indexOf('airless') < 0) L.push('storm', 1);
+          if (t === 'ocean world') L = ['reef', 2, 'whirl', 2, 'storm', 1];
+          tag.push(pick(R, LMARK[wpick(R, L)]).replace('{H}', String(6 + Math.floor(R() * 25))).replace('{W}', String(20 + Math.floor(R() * R() * 600))).replace('{L}', String(200 + Math.floor(R() * R() * 4000))));
+        }
+      } else if (k === 'b') {
+        m = 1 + (R() < 0.4 ? 1 : 0) + (feat === 'bountiful' ? 1 : 0);
+        while (m-- > 0) y.push(t === 'ice belt' ? pick(R, ICE) : goods(R, MIN));
+      }
+      var dup = {}; y = y.filter(function (g) { return dup[g] ? false : (dup[g] = 1); }).slice(0, 3);
+      var parts = [env.join(', '), y.length ? 'yields ' + y.join(', ') : '', tag.join('')].filter(Boolean), note = b.note || '', cut = note.indexOf(' // ');
+      if (!parts.length) return;
+      if (/^pop /.test(note)) b.note = note.slice(0, cut < 0 ? note.length : cut) + ' // ' + parts.join(' // ') + (cut < 0 ? '' : note.slice(cut));
+      else b.note = parts.join(' // ') + (note ? ' // ' + note : '');
+    });
+    // features that touch particular worlds
+    function mark(b, s) { var cut = b.note.indexOf(' // '); b.note = cut < 0 ? s + ' // ' + b.note : b.note.slice(0, cut) + ' // ' + s + b.note.slice(cut); }
+    if (feat === 'warp turbulence' && rocky.length && R() < 0.5) mark(pick(R, rocky), 'engulfed by a warp storm');
+    if (feat === 'ruined empire') rocky.forEach(function (b) { if (R() < 0.35) mark(b, 'ruins: ' + wpick(R, RUINS)); });
+    if (feat === 'starfarers') { var inh = rocky.filter(function (b) { return POP[b.type]; }); if (inh.length) mark(pick(R, inh), 'natives sail the void'); }
+    return S;
+  }
+  // bodies a feature or chance adds, after the xenos roll so that roll is unchanged: derelict stations, starship graveyards, a pirate haven, a bountiful belt
+  function surveyExtras(out, S) {
+    var R = S.R, B = out.bodies;
+    function put(b) { var lo = Math.floor(B.length * 0.3), at = lo + Math.floor(R() * (B.length - lo + 1)); S.used[b.name] = 1; B.splice(at, 0, b); }
+    function nm(f) { var s, k = 0; do { s = f(); } while (S.used[s] && ++k < 8); return s; }
+    if (S.feat === 'pirate den') put({ name: nm(function () { return pick(R, STATN) + ' ' + word(R); }), type: 'void station', moons: [], note: 'pirate haven // ' + (5 + Math.floor(R() * 4)) + ' raiders at anchor' });
+    if (S.feat === 'bountiful' && R() < 0.6) put({ name: nm(function () { return 'the ' + pick(R, BELTN); }), type: 'asteroid belt', moons: [], note: 'yields ' + goods(R, MIN) + ', ' + goods(R, MIN) });
+    if (R() < (S.feat === 'ruined empire' ? 0.4 : 0.14)) put({ name: nm(function () { return pick(R, STATN) + ' ' + word(R); }), type: 'void station', moons: [], note: 'derelict // ' + pick(R, DERELICT) + (R() < 0.4 ? ' // salvage: ' + (R() < 0.5 ? 'dark age cache' : 'xenos relics') : '') });
+    if (R() < (S.feat === 'ill-omened' ? 0.35 : 0.1)) put({ name: nm(function () { return 'the ' + pick(R, GRAVEN); }), type: 'debris field', moons: [], note: 'starship graveyard // ' + pick(R, GRAVEYARD) });
   }
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
@@ -5318,11 +5415,11 @@ el.appendChild(d);
   function cleanDef(o) {
     if (!o || typeof o !== 'object') return null;
     var st = str(o.star, 40); if (!st) return null;
-    var b = (Array.isArray(o.bodies) ? o.bodies : []).slice(0, 14).map(function (x) {
+    var b = (Array.isArray(o.bodies) ? o.bodies : []).slice(0, 18).map(function (x) {
       x = x || {};
-      return { name: str(x.name, 40), type: str(x.type, 30) || 'rock world', moons: (Array.isArray(x.moons) ? x.moons : []).slice(0, 8).map(function (m) { return str(m, 30); }).filter(Boolean), note: str(x.note, 240).replace(/^generated \/\/ /, 'auspex return // ') };   // older records used the out-of-story flag
+      return { name: str(x.name, 40), type: str(x.type, 30) || 'rock world', moons: (Array.isArray(x.moons) ? x.moons : []).slice(0, 8).map(function (m) { return str(m, 30); }).filter(Boolean), note: str(x.note, 400).replace(/^generated \/\/ /, 'auspex return // ') };   // older records used the out-of-story flag
     }).filter(function (x) { return x.name; });
-    return { star: st, cls: str(o.cls, 60), note: str(o.note, 140), bodies: b };
+    return { star: st, cls: str(o.cls, 60), note: str(o.note, 240), bodies: b };
   }
   function loadSystems(obj) {
     var out = {}; if (obj && typeof obj === 'object') Object.keys(obj).slice(0, 2000).forEach(function (k) { var d = cleanDef(obj[k]); if (d && k.length < 80) out[k] = d; });
@@ -6117,7 +6214,7 @@ el.appendChild(d);
     (TYPES.indexOf(cur0) < 0 ? [cur0].concat(TYPES) : TYPES).forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = t; if (t === cur0) o.selected = true; sel.appendChild(o); });
     d.appendChild(sel);
     inp('moons, comma separated', b && b.moons ? b.moons.join(', ') : '', 120, 'gc-wide');
-    inp('notes', b && b.note, 240, 'gc-wide');
+    inp('notes', b && b.note, 400, 'gc-wide');
     var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'gc-btn gc-add'; rm.textContent = 'remove body'; rm.addEventListener('click', function () { rows.removeChild(d); }); if (!one) d.appendChild(rm);
     rows.appendChild(d);
   }
@@ -6235,7 +6332,7 @@ el.appendChild(d);
     'cemetery world': ['mausoleum field:ruin'], 'lava world': ['great caldera:volcano'], 'mining world': ['open-cast pit:basin'], 'knight world': ['knight holdfast:fort'], 'penal world': ['penal bastion:fort'], 'daemon world': ['warp scar:scar'] };
 
   var viz = (function () {
-    var wrap = $('gc-viz'), box = $('gc-vbox'), meta = $('gc-vmeta'), lab = $('gc-vlab'), flab = null, occR = 1;
+    var wrap = $('gc-viz'), box = $('gc-vbox'), meta = $('gc-vmeta'), lab = $('gc-vlab'), flab = [], occR = 1;
     if (!wrap || !box) return null;
     function tag(text) { var el = document.createElement('span'); el.textContent = text; lab.appendChild(el); return el; }
     var TAU = Math.PI * 2, HP = Math.PI / 2, DEG = Math.PI / 180;
@@ -6298,7 +6395,7 @@ el.appendChild(d);
       var ic = ico(o.detail, o.f), gl = [], ml = [];
       lines(par, ic.edges, mat(C_G, 0.28, 0.3, o.test));
       if (o.lats) { grid(gl, o.lats, 0, o.seg || 64, o.f); grid(ml, [], o.mer, o.seg || 64, o.f); }
-      lines(par, gl, mat(C_G, 0.95, 0.22, o.test)); lines(par, ml, mat(C_G, o.merOp || 0.95, 0.22, o.test));
+      lines(par, gl, mat(C_G, o.gridOp || 0.95, 0.22, o.test)); lines(par, ml, mat(C_G, o.merOp || o.gridOp || 0.95, 0.22, o.test));
       if (o.dots) dots(par, ic.verts, mat(C_H, 0.9, 0.3, o.test, 3.2 * pr));
     }
     function rings(par, r0, r1, R) {
@@ -6385,6 +6482,12 @@ el.appendChild(d);
       } else if (kind === 'scar') {
         pts = []; for (i = 0; i < 9; i++) pts.push([(-14 + i * 3.5) * DEG, (R() - 0.5) * 4 * DEG]);
         for (i = 0; i < 8; i++) { seg(P(pts[i][0], pts[i][1], 0), P(pts[i + 1][0], pts[i + 1][1], 0)); if (i) seg(P(pts[i][0], pts[i][1] - 2.5 * DEG, 0), P(pts[i][0], pts[i][1] + 2.5 * DEG, 0)); }
+      } else if (kind === 'canyon') {   // two jagged walls, sunk a little
+        pts = []; for (i = 0; i < 9; i++) pts.push([(-13 + i * 3.25) * DEG, (R() - 0.5) * 3.5 * DEG]);
+        for (i = 0; i < 8; i++) [1.3, -1.3].forEach(function (w) { seg(P(pts[i][0], pts[i][1] + w * DEG, -0.003), P(pts[i + 1][0], pts[i + 1][1] + w * DEG, -0.003)); });
+        top = -0.003;
+      } else if (kind === 'whirl') {   // a spiral
+        for (i = 0; i < 36; i++) { a = i * 0.45; t = (i + 1) * 0.45; seg(P((0.4 + i * 0.22) * DEG * Math.cos(a), (0.4 + i * 0.22) * DEG * Math.sin(a), 0), P((0.4 + (i + 1) * 0.22) * DEG * Math.cos(t), (0.4 + (i + 1) * 0.22) * DEG * Math.sin(t), 0)); }
       } else {   // ruin: a broken street grid
         for (i = 0; i < 5; i++) for (t = 0; t < 4; t++) {
           a = (-6 + i * 3) * DEG; b = (-6 + t * 3) * DEG;
@@ -6395,6 +6498,46 @@ el.appendChild(d);
       lines(par, out, mat(C_H, 1, 0.22)); dots(par, P(0, 0, top), mat(C_H, 1, 0.22, false, 5 * pr));
       var o = new THREE.Object3D(); o.position.fromArray(P(0, 0, top)); par.add(o); return o;   // where the label's leader points
     }
+
+    // ---- landmasses: coastlines traced round a seeded noise field (marching squares on a lat/lon grid), a dim shallows line, polar ice ----
+    function contour(out, g, thr, r) {
+      var NA = 40, NO = 80, v = [], i, j, a, b, c, d, k, e;
+      function la(i) { return -HP + (i + 0.5) * Math.PI / NA; }
+      for (i = 0; i < NA; i++) { v.push([]); for (j = 0; j < NO; j++) v[i].push(g(U(la(i), j / NO * TAU)) - thr); }
+      function ep(i1, j1, i2, j2) { var p = v[i1][j1 % NO], q = v[i2][j2 % NO], t = p / (p - q), x = U(la(i1) + (la(i2) - la(i1)) * t, (j1 + (j2 - j1) * t) / NO * TAU); return [x[0] * r, x[1] * r, x[2] * r]; }
+      var T = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[0, 3]] };
+      for (i = 0; i < NA - 1; i++) for (j = 0; j < NO; j++) {
+        a = v[i][j] > 0; b = v[i][(j + 1) % NO] > 0; c = v[i + 1][(j + 1) % NO] > 0; d = v[i + 1][j] > 0; k = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
+        if (!T[k]) continue;
+        e = [ep(i, j, i, j + 1), ep(i, j + 1, i + 1, j + 1), ep(i + 1, j + 1, i + 1, j), ep(i + 1, j, i, j)];
+        T[k].forEach(function (s) { out.push(e[s[0]][0], e[s[0]][1], e[s[0]][2], e[s[1]][0], e[s[1]][1], e[s[1]][2]); });
+      }
+    }
+    function lands(par, R, land) {
+      var w = [], s = [], i, j, thr, co = [], sh = [], d;
+      for (i = 0; i < 20; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); j = 2 + R() * 9; w.push([d[0], d[1], d[2], j, R() * TAU, Math.pow(j, -0.6)]); }   // waves: big ones for continents, small for coasts
+      function g(u) { var t = 0, k; for (k = 0; k < w.length; k++) t += w[k][5] * Math.sin((u[0] * w[k][0] + u[1] * w[k][1] + u[2] * w[k][2]) * w[k][3] + w[k][4]); return t; }
+      for (i = 0; i < 400; i++) s.push(g(U(Math.asin(R() * 2 - 1), R() * TAU)));
+      s.sort(function (x, y) { return x - y; }); thr = s[Math.min(399, Math.floor((1 - land) * 400))];
+      contour(co, g, thr, 1.004); contour(sh, g, thr - 0.12, 1.003);
+      lines(par, co, mat(C_H, 0.95, 0.2)); lines(par, sh, mat(C_G, 0.35, 0.2));
+    }
+    function icecap(par, R, deg) {
+      var out = [], k, i, a, b, n = 48;
+      [1, -1].forEach(function (pole) {
+        var w = (deg * (0.7 + R() * 0.6)) * DEG, jit = []; for (i = 0; i < n; i++) jit.push(w * (0.85 + R() * 0.3));
+        for (i = 0; i < n; i++) { a = U(pole * (HP - jit[i]), i / n * TAU); b = U(pole * (HP - jit[(i + 1) % n]), (i + 1) / n * TAU); put(out, a, 1.005); put(out, b, 1.005); }
+      });
+      lines(par, out, mat(C_H, 0.8, 0.2));
+    }
+    // land fraction by world type (only worlds with open water get coastlines)
+    var LAND = { 'ocean world': 0.05, 'jungle world': 0.5, 'agri-world': 0.45, 'death world': 0.45, 'civilised world': 0.35, 'hive world': 0.4, 'feudal world': 0.35, 'feral world': 0.35, 'maiden world': 0.4,
+      'knight world': 0.4, 'shrine world': 0.35, 'pleasure world': 0.3, 'fortress world': 0.4, 'penal world': 0.4, 'war world': 0.4, 'cemetery world': 0.45, 'forge world': 0.5, 'xenos world': 0.4 };
+    // survey landmarks (from the world's note) as drawable features: [text in the note, label, kind]
+    var NMARK = [[/canyon/, 'canyon', 'canyon'], [/cave|cavern/, 'caverns', 'basin'], [/crater/, 'crater', 'basin'], [/mountain range/, 'mountain range', 'mount'], [/peak \d/, 'great peak', 'mount'],
+      [/volcano/, 'volcano', 'volcano'], [/quicksilver sea/, 'quicksilver sea', 'basin'], [/inland sea/, 'inland sea', 'basin'], [/perpetual storm/, 'perpetual storm', 'storm'], [/reef/, 'great reef', 'scar'],
+      [/whirlpool/, 'whirlpool', 'whirl'], [/warp storm/, 'warp storm', 'storm'], [/ruins: /, 'ruins', 'ruin'], [/dark age (cache|vault)/, 'dark age vault', 'dome'], [/xenos ruins/, 'xenos ruins', 'ruin'], [/old night ruins/, 'old night ruin', 'ruin']];
+    var VEXTRA = ['impact basin:basin', 'canyon:canyon', 'mountain range:mount', 'volcano:volcano', 'rift:scar'];
 
     // ---- moons: record first, then lore and astronomy tables, then a seeded estimate ----
     function moonList(s, form, canon, R) {
@@ -6440,7 +6583,10 @@ el.appendChild(d);
       moons = []; anim = []; ext = 1.3; rate = 0.22;
       if (canon && VTILT[s.name] !== undefined) tilt = VTILT[s.name];
 
-      if (form === 'rock') { globe(spinG, { f: one, lats: evenLats(7), mer: 10, detail: 2, dots: true }); occ = 0.985; }
+      // a world with open water gets coastlines; its grid is dimmed so they read. not for eta crucis (pinned) or lore worlds
+      var note0 = s.note || '', pin0 = !!PINNED[(sysDef(s.sys) || {}).star || ''], lore0 = canon && (HOME[s.name] || VFEAT[s.name] !== undefined) && !/^auspex return/.test(note0),
+          wet = form === 'rock' && !pin0 && !lore0 && LAND[t] !== undefined && !/airless|burning/.test(note0);
+      if (form === 'rock') { globe(spinG, { f: one, lats: evenLats(7), mer: 10, detail: 2, dots: !wet, gridOp: wet ? 0.3 : 0 }); occ = 0.985; }
       else if (form === 'giant') {
         bl = []; evenLats(6).forEach(function (la) { var w = (3 + R() * 4) * DEG; bl.push(la - w, la + w); });
         globe(spinG, { f: one, lats: bl, mer: 6, merOp: 0.4, detail: 2, dots: true });
@@ -6490,18 +6636,36 @@ el.appendChild(d);
 
       if (form === 'rock' || form === 'giant') {
         known = canon ? VFEAT[s.name] : undefined; ft = null;
-        if (known) ft = { name: known[0], kind: known[1], lat: known[2], tag: known[3] || '' };
-        else if (known === undefined && RF() < 1 / 7) { pk = pick(RF, form === 'giant' ? VGEN.giant : (VGEN[t] || VGEN.rock)).split(':'); ft = { name: pk[0], kind: pk[1], lat: (RF() * 2 - 1) * 45, tag: 'g' }; }
-        if (ft) {
-          flab = { o: feature(spinG, ft.kind, ft.lat * DEG, RF() * TAU, RF), el: tag(ft.name) };
+        var fts = [], note = s.note || '', pinned = !!PINNED[(sysDef(s.sys) || {}).star || ''], lore = canon && HOME[s.name] && !/^auspex return/.test(note), RL, land, cap, extra, pool, base;
+        if (known) fts.push({ name: known[0], kind: known[1], lat: known[2], tag: known[3] || '' });
+        else if (known === undefined && pinned) {   // eta crucis: the old single roll, unchanged
+          if (RF() < 1 / 7) { pk = pick(RF, form === 'giant' ? VGEN.giant : (VGEN[t] || VGEN.rock)).split(':'); fts.push({ name: pk[0], kind: pk[1], lat: (RF() * 2 - 1) * 45, tag: 'g' }); }
+        } else if (known === undefined) {
+          // landmasses and polar ice, on their own stream
+          if (form === 'rock' && !lore) {
+            RL = mkRnd(h ^ 0x3c6ef372); land = LAND[t];
+            if (wet) lands(spinG, RL, Math.min(0.9, Math.max(0.03, land + (RL() - 0.5) * 0.2)));
+            cap = (/frozen/.test(note) || t === 'ice world') ? 38 : (/cold/.test(note) ? 18 : (/temperate|warm/.test(note) && RL() < 0.5 ? 8 : 0));
+            if (/glacier/.test(note)) cap = Math.max(cap, 14) + 10;
+            if (cap) icecap(spinG, RL, cap);
+          }
+          // the survey's own landmark, ruins and storms first, then a random few more: up to four in all
+          NMARK.forEach(function (m) { if (m[0].test(note) && fts.length < 4 && !fts.some(function (x) { return x.name === m[1]; })) fts.push({ name: m[1], kind: m[2], tag: 'g' }); });
+          extra = form === 'giant' ? wpick(RF, [0, 5, 1, 3, 2, 1]) : wpick(RF, [0, 3, 1, 4, 2, 3, 3, 1]);
+          pool = form === 'giant' ? VGEN.giant.concat(['storm band:storm', 'dark vortex:whirl']) : (VGEN[t] || []).concat(VEXTRA, VGEN[t] ? [] : VGEN.rock);
+          while (extra-- > 0 && fts.length < 4) { pk = pick(RF, pool).split(':'); if (!fts.some(function (x) { return x.name === pk[0]; })) fts.push({ name: pk[0], kind: pk[1], tag: 'g' }); }
+          base = RF() * TAU;   // spread round the globe so they don't sit on each other
+          fts.forEach(function (x, i) { x.lat = (RF() * 2 - 1) * 50; x.lon = base + i * TAU / fts.length + (RF() - 0.5) * 0.7; });
         }
-        if (ft) { info.push('feature // ' + ft.name + (ft.tag === 'g' ? ' // auspex return' : (ft.tag === 'i' ? ' // archive fragment' : ''))); }
+        fts.forEach(function (x) { flab.push({ o: feature(spinG, x.kind, x.lat * DEG, x.lon !== undefined ? x.lon : RF() * TAU, RF), el: tag(x.name) }); });
+        if (fts.length === 1) { ft = fts[0]; info.push('feature // ' + ft.name + (ft.tag === 'g' ? ' // auspex return' : (ft.tag === 'i' ? ' // archive fragment' : ''))); }
+        else if (fts.length) info.push('features // ' + fts.map(function (x) { return x.name; }).join(', ') + ' // auspex return');
       }
       meta.textContent = info.join('\n'); meta.hidden = !info.length;
     }
 
     // ---- renderer: one small canvas, made when something is selected and destroyed when nothing is ----
-    function drop() { res.forEach(function (x) { x.dispose(); }); res = []; sc = null; moons = []; anim = []; flab = null; lab.textContent = ''; }
+    function drop() { res.forEach(function (x) { x.dispose(); }); res = []; sc = null; moons = []; anim = []; flab = []; lab.textContent = ''; }
     // name tags: one under each moon and one under the surface feature, following them round
     function place() {
       var ppu = H / 2 / (Math.tan(13 * DEG) * cam.position.z), used = [];
@@ -6517,7 +6681,7 @@ el.appendChild(d);
         o.el.style.visibility = hid ? 'hidden' : 'visible';
       }
       // the surface feature first (hidden while on the far side), then the moons, nearest first (hidden while behind the parent)
-      if (flab) { tmp.setFromMatrixPosition(flab.o.matrixWorld); put(flab, tmp.z < 0.12, 0.13 * occR * ppu); }
+      flab.forEach(function (f) { tmp.setFromMatrixPosition(f.o.matrixWorld); put(f, tmp.z < 0.12, 0.13 * occR * ppu); });
       moons.forEach(function (m) { m.z = tmp.setFromMatrixPosition(m.g.matrixWorld).z; });
       moons.slice().sort(function (p, q) { return q.z - p.z; }).forEach(function (m) {
         tmp.setFromMatrixPosition(m.g.matrixWorld);
@@ -6580,7 +6744,7 @@ el.appendChild(d);
     }
     function show(s) {
       if (!s) { key = null; if (rdr) stop(); wrap.hidden = true; return; }
-      var k = [s.sys, s.name, s.type, (s.moons || []).join(','), s.cls || ''].join('|');
+      var k = [s.sys, s.name, s.type, (s.moons || []).join(','), s.cls || '', s.note || ''].join('|');
       if (k === key) return;
       key = k; wrap.hidden = false;
       if (!rdr && !start()) { wrap.hidden = true; return; }
@@ -6588,7 +6752,7 @@ el.appendChild(d);
       try { build(s); } catch (e) { if (window.console) console.warn('visualiser:', e && e.message ? e.message : e); stop(); wrap.hidden = true; return; }
       W = H = 0;
     }
-    return { show: show, state: function () { return { key: key, live: !!rdr, res: res.length, moons: moons.length }; } };
+    return { show: show, state: function () { return { key: key, live: !!rdr, res: res.length, moons: moons.length, features: flab.map(function (f) { return f.el.textContent; }), meta: meta.textContent }; } };
   })();
 
   // ---------------- run ----------------
@@ -6630,6 +6794,7 @@ el.appendChild(d);
   };
   api.flyTo = function (id) { if (byId[id]) openPlace(id, true); };
   api.vizState = function () { return viz ? viz.state() : null; };
+  api.vizTest = function (s) { if (viz) viz.show(s); return api.vizState(); };   // testing: draw any object, e.g. { sys: 'x#1', name: 'a', type: 'ocean world', moons: [], note: '...' }
   api.depthState = function () { return { ref: +starMatL.uniforms.uRef.value.toFixed(1), goal: +depthGoal.toFixed(1), stars: LS.length }; };   // testing: local group depth reference
   // testing: allegiance of a system key, and of each body in it
   api.allegOf = function (key) { var d = sysDef(key); return { system: sysAlleg(key), bodies: d ? d.bodies.map(function (b) { return b.name + ' (' + b.type + '): ' + bodyAlleg(key, b); }) : [] }; };
