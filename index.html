@@ -6355,6 +6355,73 @@ el.appendChild(d);
     function lines(par, arr, m) { if (!arr.length) return null; var o = new THREE.LineSegments(geo(arr), m); o.frustumCulled = false; par.add(o); return o; }
     function dots(par, arr, m) { if (!arr.length) return null; var o = new THREE.Points(geo(arr), m); o.frustumCulled = false; par.add(o); return o; }
 
+    // ---- hologram bodies (worlds, giants, moons): the ship schematic's holo surface. dark body, tight glowing rim, scan lines, a back-face outline, glitch bars.
+    // land, coast and relief contours come from a seeded wave field in the shader; ice caps by latitude; gas giants get bands. ----
+    var HV = 'uniform vec3 uBar; varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+    var HF = 'uniform vec4 uW[20]; uniform vec2 uWp[20]; uniform float uThr; uniform float uWet; uniform float uCap; uniform float uGas; uniform float uStep; uniform float uRelief; uniform float uDim;\n' +
+      'varying vec3 vN; varying vec3 vP;\n' +
+      'float field(vec3 p){ float t = 0.0; for (int k = 0; k < 20; k++) t += uWp[k].y * sin(dot(p, uW[k].xyz) * uW[k].w + uWp[k].x); return t; }\n' +
+      'void main(){\n' +
+      '  vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82), BG = vec3(0.008, 0.04, 0.016);\n' +
+      '  vec3 n = normalize(vN); float fres = pow(1.0 - abs(n.z), 3.6), lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
+      '  vec3 p = normalize(vP);\n' +
+      '  float f = vP.y / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
+      '  float h = field(p) - uThr;\n' +
+      '  vec3 c = G * (0.04 + 0.95 * fres + 0.07 * lam);\n' +
+      '  if (uGas > 0.5) {\n' +
+      '    float b = sin(p.y * 16.0 + 0.9 * field(p * 0.7)), band = 0.5 + 0.5 * b;\n' +
+      '    c += G * (0.03 + 0.12 * band) * (0.35 + 0.65 * lam);\n' +
+      '    c += G * (1.0 - smoothstep(0.0, fwidth(b) * 1.5, abs(b))) * 0.3 * (0.4 + 0.6 * lam);\n' +
+      '    c += G * line * (0.06 + 0.2 * lam);\n' +
+      '  } else {\n' +
+      '    float land = uWet > 0.5 ? step(0.0, h) : 1.0;\n' +
+      '    float coast = uWet > 0.5 ? 1.0 - smoothstep(0.0, fwidth(h) * 1.4, abs(h)) : 0.0;\n' +
+      '    float hl = (h + 4.0) / uRelief, ct = 1.0 - smoothstep(0.0, fwidth(hl) * 1.2, 0.5 - abs(fract(hl) - 0.5));\n' +
+      '    c *= mix(0.7, 1.0, land);\n' +
+      '    c += G * land * (0.012 + 0.04 * lam) + G * ct * land * 0.13 * (0.25 + 0.75 * lam);\n' +
+      '    c += G * line * (0.06 + 0.22 * lam) * (1.0 - 0.7 * land);\n' +
+      '    c += HI * coast * (0.5 + 0.5 * lam);\n' +
+      '    if (uCap > 0.0) {\n' +
+      '      float e = abs(p.y) - uCap + 0.05 * field(p * 1.9), ice = step(0.0, e);\n' +
+      '      c = mix(c, HI * (0.18 + 0.35 * lam) + G * 0.4 * fres, ice * 0.85);\n' +
+      '      c += HI * (1.0 - smoothstep(0.0, fwidth(e) * 1.4, abs(e))) * 0.55;\n' +
+      '    }\n' +
+      '  }\n' +
+      '  gl_FragColor = vec4(BG + c * uDim, 1.0);\n' +
+      '}';
+    var HVO = 'uniform vec3 uBar; uniform float uThick; void main(){ vec4 mv = modelViewMatrix * vec4(position + normal * uThick, 1.0); if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+    var HFO = 'uniform float uDim; void main(){ gl_FragColor = vec4(vec3(0.224, 1.0, 0.42) * 0.9 * uDim, 1.0); }';
+    var HVA = 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    var HFA = 'varying vec3 vN; void main(){ vec3 n = normalize(vN); float r = pow(1.0 - abs(n.z), 3.0); gl_FragColor = vec4(vec3(0.224, 1.0, 0.42), r * 0.18); }';
+    var BAR = new THREE.Vector3(), holoU = [], nextBar = 4, barT = 0;
+    // o: { gas, dim, s (scale the body is drawn at, so scan lines and outline stay the same on screen), seg }. returns { u, f } to set land and ice later.
+    function holo(par, R, o) {
+      var w = [], wp = [], i, d, j, uni, sg = o.seg || 96;
+      for (i = 0; i < 20; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); j = 2 + R() * 9; w.push(new THREE.Vector4(d[0], d[1], d[2], j)); wp.push(new THREE.Vector2(R() * TAU, Math.pow(j, -0.6))); }
+      uni = { uW: { value: w }, uWp: { value: wp }, uThr: { value: 0 }, uWet: { value: 0 }, uCap: { value: 0 }, uGas: { value: o.gas ? 1 : 0 }, uStep: { value: 0.045 }, uRelief: { value: 0.3 },
+        uDim: { value: o.dim || 1 }, uBar: { value: BAR }, uThick: { value: 0.014 } };
+      var g = keep(new THREE.SphereGeometry(0.99, sg, Math.round(sg * 2 / 3))),
+          surf = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: HV, fragmentShader: HF, extensions: { derivatives: true } }))),
+          edge = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: HVO, fragmentShader: HFO, side: THREE.BackSide })));
+      surf.frustumCulled = edge.frustumCulled = false; par.add(edge); par.add(surf);
+      holoU.push({ u: uni, s: o.s || 1 });
+      return { u: uni, f: function (u) { var t = 0; for (var k = 0; k < 20; k++) t += wp[k].y * Math.sin((u[0] * w[k].x + u[1] * w[k].y + u[2] * w[k].z) * w[k].w + wp[k].x); return t; } };
+    }
+    // seas: sea level set so about `land` of the surface stands above it
+    function holoSeas(hb, R, land) {
+      var s = [], i; for (i = 0; i < 400; i++) s.push(hb.f(U(Math.asin(R() * 2 - 1), R() * TAU)));
+      s.sort(function (x, y) { return x - y; });
+      hb.u.uThr.value = s[Math.min(399, Math.floor((1 - land) * 400))]; hb.u.uWet.value = 1; hb.u.uRelief.value = 0.22;
+    }
+    // atmosphere: a faint rim halo and a slow dashed envelope (5 4, green-dim)
+    function holoAir(par, r) {
+      var halo = new THREE.Mesh(keep(new THREE.SphereGeometry(1.05, 48, 32)), keep(new THREE.ShaderMaterial({ vertexShader: HVA, fragmentShader: HFA, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+      halo.frustumCulled = false; par.add(halo);
+      if (!r) return;
+      var sp = [], i; for (i = 0; i < 90; i++) { if (i % 9 > 4) continue; sp.push(r * Math.cos(i / 90 * TAU), r * Math.sin(i / 90 * TAU), 0, r * Math.cos((i + 1) / 90 * TAU), r * Math.sin((i + 1) / 90 * TAU), 0); }
+      (function (env) { anim.push(function (now, dt) { env.rotation.z += dt * 0.06; }); })(lines(sc, sp, mat(C_D, 0.9, 1)));
+    }
+
     // ---- shapes: everything is built as flat arrays of line segments on a unit sphere ----
     function U(lat, lon) { var c = Math.cos(lat); return [c * Math.cos(lon), Math.sin(lat), c * Math.sin(lon)]; }
     function one() { return 1; }
@@ -6495,41 +6562,10 @@ el.appendChild(d);
           if (R() < 0.6) seg(P(b, a, 0), P(b + 3 * DEG, a, 0));
         }
       }
-      lines(par, out, mat(C_H, 1, 0.22)); dots(par, P(0, 0, top), mat(C_H, 1, 0.22, false, 5 * pr));
+      lines(par, out, mat(C_H, 1, 0.22, true)); dots(par, P(0, 0, top), mat(C_H, 1, 0.22, true, 5 * pr));   // depth-tested: the solid body hides the far side
       var o = new THREE.Object3D(); o.position.fromArray(P(0, 0, top)); par.add(o); return o;   // where the label's leader points
     }
 
-    // ---- landmasses: coastlines traced round a seeded noise field (marching squares on a lat/lon grid), a dim shallows line, polar ice ----
-    function contour(out, g, thr, r) {
-      var NA = 40, NO = 80, v = [], i, j, a, b, c, d, k, e;
-      function la(i) { return -HP + (i + 0.5) * Math.PI / NA; }
-      for (i = 0; i < NA; i++) { v.push([]); for (j = 0; j < NO; j++) v[i].push(g(U(la(i), j / NO * TAU)) - thr); }
-      function ep(i1, j1, i2, j2) { var p = v[i1][j1 % NO], q = v[i2][j2 % NO], t = p / (p - q), x = U(la(i1) + (la(i2) - la(i1)) * t, (j1 + (j2 - j1) * t) / NO * TAU); return [x[0] * r, x[1] * r, x[2] * r]; }
-      var T = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[0, 3]] };
-      for (i = 0; i < NA - 1; i++) for (j = 0; j < NO; j++) {
-        a = v[i][j] > 0; b = v[i][(j + 1) % NO] > 0; c = v[i + 1][(j + 1) % NO] > 0; d = v[i + 1][j] > 0; k = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
-        if (!T[k]) continue;
-        e = [ep(i, j, i, j + 1), ep(i, j + 1, i + 1, j + 1), ep(i + 1, j + 1, i + 1, j), ep(i + 1, j, i, j)];
-        T[k].forEach(function (s) { out.push(e[s[0]][0], e[s[0]][1], e[s[0]][2], e[s[1]][0], e[s[1]][1], e[s[1]][2]); });
-      }
-    }
-    function lands(par, R, land) {
-      var w = [], s = [], i, j, thr, co = [], sh = [], d;
-      for (i = 0; i < 20; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); j = 2 + R() * 9; w.push([d[0], d[1], d[2], j, R() * TAU, Math.pow(j, -0.6)]); }   // waves: big ones for continents, small for coasts
-      function g(u) { var t = 0, k; for (k = 0; k < w.length; k++) t += w[k][5] * Math.sin((u[0] * w[k][0] + u[1] * w[k][1] + u[2] * w[k][2]) * w[k][3] + w[k][4]); return t; }
-      for (i = 0; i < 400; i++) s.push(g(U(Math.asin(R() * 2 - 1), R() * TAU)));
-      s.sort(function (x, y) { return x - y; }); thr = s[Math.min(399, Math.floor((1 - land) * 400))];
-      contour(co, g, thr, 1.004); contour(sh, g, thr - 0.12, 1.003);
-      lines(par, co, mat(C_H, 0.95, 0.2)); lines(par, sh, mat(C_G, 0.35, 0.2));
-    }
-    function icecap(par, R, deg) {
-      var out = [], k, i, a, b, n = 48;
-      [1, -1].forEach(function (pole) {
-        var w = (deg * (0.7 + R() * 0.6)) * DEG, jit = []; for (i = 0; i < n; i++) jit.push(w * (0.85 + R() * 0.3));
-        for (i = 0; i < n; i++) { a = U(pole * (HP - jit[i]), i / n * TAU); b = U(pole * (HP - jit[(i + 1) % n]), (i + 1) / n * TAU); put(out, a, 1.005); put(out, b, 1.005); }
-      });
-      lines(par, out, mat(C_H, 0.8, 0.2));
-    }
     // land fraction by world type (only worlds with open water get coastlines)
     var LAND = { 'ocean world': 0.05, 'jungle world': 0.5, 'agri-world': 0.45, 'death world': 0.45, 'civilised world': 0.35, 'hive world': 0.4, 'feudal world': 0.35, 'feral world': 0.35, 'maiden world': 0.4,
       'knight world': 0.4, 'shrine world': 0.35, 'pleasure world': 0.3, 'fortress world': 0.4, 'penal world': 0.4, 'war world': 0.4, 'cemetery world': 0.45, 'forge world': 0.5, 'xenos world': 0.4 };
@@ -6561,12 +6597,13 @@ el.appendChild(d);
       list.forEach(function (mo, i) {
         var cls = mo.size !== undefined ? mo.size : (VMSIZE[mo.name] !== undefined && mo.src !== 'g' ? VMSIZE[mo.name] : (R() < 0.2 ? 0 : (R() < 0.6 ? 1 : 2))), g = new THREE.Group(), r = r0 + i * step;
         if (/station|dock|platform/.test(mo.name)) { station(g, R, true); cls = 1; }
-        else {
+        else if (mo.src === 's') {   // a companion star stays a wireframe, like its primary
           part(g, new THREE.Mesh(og, om));
           if (cls === 0) part(g, new THREE.LineSegments(geo(ico(1, lump(R, 0.2)).edges), lm));
           else { part(g, new THREE.LineSegments(eg, mm)); part(g, new THREE.LineSegments(gg, gm)); }
-        }
+        } else holo(g, mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491), { dim: 0.8, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 40 });   // a small holo moon; own stream, so the moon list rolls as before
         g.scale.setScalar([0.07, 0.1, 0.14, 0.18, 0.28][cls] * k); tiltG.add(g);
+        if (cls === 0 && mo.src !== 's' && !/station|dock|platform/.test(mo.name)) g.scale.y *= 0.8;   // the smallest are lumpier
         // prograde: moons go round the way the parent spins. triton is the one real large retrograde moon.
         moons.push({ g: g, r: r, a: R() * TAU, w: (mo.name === 'triton' && mo.src !== 'g' ? -0.5 : 0.5) / Math.pow(r, 1.5), inc: (R() - 0.5) * 0.16, ph: R() * TAU, z: 0,
           el: tag(mo.name || (mo.src === 'g' ? 'u' + (++gi) : 'companion')) });
@@ -6583,13 +6620,15 @@ el.appendChild(d);
       moons = []; anim = []; ext = 1.3; rate = 0.22;
       if (canon && VTILT[s.name] !== undefined) tilt = VTILT[s.name];
 
-      // a world with open water gets coastlines; its grid is dimmed so they read. not for eta crucis (pinned) or lore worlds
+      // a world with open water gets seas and coastlines. not for eta crucis (pinned) or lore worlds
       var note0 = s.note || '', pin0 = !!PINNED[(sysDef(s.sys) || {}).star || ''], lore0 = canon && (HOME[s.name] || VFEAT[s.name] !== undefined) && !/^auspex return/.test(note0),
           wet = form === 'rock' && !pin0 && !lore0 && LAND[t] !== undefined && !/airless|burning/.test(note0);
-      if (form === 'rock') { globe(spinG, { f: one, lats: evenLats(7), mer: 10, detail: 2, dots: !wet, gridOp: wet ? 0.3 : 0 }); occ = 0.985; }
+      // worlds and giants: a solid hologram body on its own stream (the main stream R rolls exactly as before)
+      var hb = null, air = form === 'giant' || (form === 'rock' && !/airless/.test(note0) && !/dead|barren|tomb|asteroid|moon/.test(t));
+      if (form === 'rock') { hb = holo(spinG, mkRnd(h ^ 0x1b873593), {}); occ = 0.985; }
       else if (form === 'giant') {
-        bl = []; evenLats(6).forEach(function (la) { var w = (3 + R() * 4) * DEG; bl.push(la - w, la + w); });
-        globe(spinG, { f: one, lats: bl, mer: 6, merOp: 0.4, detail: 2, dots: true });
+        bl = []; evenLats(6).forEach(function (la) { var w = (3 + R() * 4) * DEG; bl.push(la - w, la + w); });   // the old band roll, kept so the stream after it is unchanged
+        hb = holo(spinG, mkRnd(h ^ 0x1b873593), { gas: 1 });
         bodyG.scale.y = 0.92; occ = 0.985;
         if (/ringed/.test(t) || (canon && s.name === 'saturn')) ringOut = rings(tiltG, 1.3, 1.95, R);
       } else if (form === 'shard') {
@@ -6619,6 +6658,7 @@ el.appendChild(d);
         if (n) { buildMoons(list, RM, envR + 0.3, sz * 1.6, 0.45); occ = 0.985; }
         list = [];
       }
+      if (hb && air) holoAir(bodyG, ringOut ? 0 : 1.2);   // ringed giants keep just the halo: an envelope outside the rings would shrink the view
       occR = form === 'cluster' ? 0.4 : bodyG.scale.x;
       tiltG.rotation.z = tilt * DEG; vext = Math.sin(Math.min(1.45, tilt * DEG + 0.45));   // how tall the tilted orbit plane stands in the frame
 
@@ -6644,10 +6684,10 @@ el.appendChild(d);
           // landmasses and polar ice, on their own stream
           if (form === 'rock' && !lore) {
             RL = mkRnd(h ^ 0x3c6ef372); land = LAND[t];
-            if (wet) lands(spinG, RL, Math.min(0.9, Math.max(0.03, land + (RL() - 0.5) * 0.2)));
+            if (wet) holoSeas(hb, RL, Math.min(0.9, Math.max(0.03, land + (RL() - 0.5) * 0.2)));
             cap = (/frozen/.test(note) || t === 'ice world') ? 38 : (/cold/.test(note) ? 18 : (/temperate|warm/.test(note) && RL() < 0.5 ? 8 : 0));
             if (/glacier/.test(note)) cap = Math.max(cap, 14) + 10;
-            if (cap) icecap(spinG, RL, cap);
+            if (cap) hb.u.uCap.value = Math.cos(cap * (0.85 + RL() * 0.3) * DEG);
           }
           // the survey's own landmark, ruins and storms first, then a random few more: up to four in all
           NMARK.forEach(function (m) { if (m[0].test(note) && fts.length < 4 && !fts.some(function (x) { return x.name === m[1]; })) fts.push({ name: m[1], kind: m[2], tag: 'g' }); });
@@ -6665,7 +6705,7 @@ el.appendChild(d);
     }
 
     // ---- renderer: one small canvas, made when something is selected and destroyed when nothing is ----
-    function drop() { res.forEach(function (x) { x.dispose(); }); res = []; sc = null; moons = []; anim = []; flab = []; lab.textContent = ''; }
+    function drop() { res.forEach(function (x) { x.dispose(); }); res = []; sc = null; moons = []; anim = []; flab = []; holoU = []; BAR.set(0, 0, 0); barT = 0; lab.textContent = ''; }
     // name tags: one under each moon and one under the surface feature, following them round
     function place() {
       var ppu = H / 2 / (Math.tan(13 * DEG) * cam.position.z), used = [];
@@ -6689,7 +6729,7 @@ el.appendChild(d);
       });
     }
     function start() {
-      cv = document.createElement('canvas'); cv.setAttribute('aria-label', 'object wireframe. drag to turn.');
+      cv = document.createElement('canvas'); cv.setAttribute('aria-label', 'object view. drag to turn.');
       try { rdr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false }); } catch (e) { rdr = null; }
       if (!rdr) { cv = null; return false; }
       var dpr = window.devicePixelRatio || 1; pr = dpr >= 2 ? Math.min(dpr / 2, 1.5) : 1;   // half resolution on dense screens: cheaper, and the lines stay visible
@@ -6721,6 +6761,9 @@ el.appendChild(d);
       if (w !== W || h !== H) {
         W = w; H = h; rdr.setSize(w, h, false); a = w / h; t = Math.tan(13 * DEG);
         cam.aspect = a; cam.position.set(0, 0, Math.max(ext / (t * a), Math.max(1.3, ext * vext) / t) * 1.08); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        // holo scan lines about 5px apart and a 1.5px outline, whatever the size on screen
+        var ppu = H / 2 / (t * cam.position.z);
+        holoU.forEach(function (x) { x.u.uStep.value = 5 / (ppu * x.s); x.u.uThick.value = 1.5 / (ppu * x.s); });
       }
       return true;
     }
@@ -6735,6 +6778,12 @@ el.appendChild(d);
       // hull damage: the odd sideways twitch
       hl = typeof hullLevels !== 'undefined' && hullLevels ? hullLevels.dmg + hullLevels.crit : 0;
       root.position.x = (!calm && hl > 0.05 && jit() < hl * 0.06) ? (jit() - 0.5) * 0.25 * Math.min(1, hl) : 0;
+      // holo glitch bar: now and then a thin band slips sideways. more often when the hull is hurt.
+      if (holoU.length && !calm) {
+        nextBar -= dt * (1 + 3 * Math.min(1, hl));
+        if (nextBar <= 0) { BAR.set((jit() - 0.5) * 2.4, 0.03 + jit() * 0.08, (jit() < 0.5 ? -1 : 1) * (0.04 + jit() * 0.1)); barT = 0.08 + jit() * 0.15; nextBar = 3 + jit() * 8; }
+        if (barT > 0) { barT -= dt; if (barT <= 0) BAR.set(0, 0, 0); }
+      }
       sc.updateMatrixWorld();
       place();
       if (moons.length > 1) {   // far moons first, so near ones draw over them (place() has just set each moon's depth)
