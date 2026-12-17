@@ -1,0 +1,84 @@
+# Star systems and worlds: survey generator reference
+
+What the starmap's random system generator draws on, and where it came from. Main source: *Stars of Inequity* (SoI), the Rogue Trader world-generator book, ch. 1 (printed pp. 8-41). Page refs are printed page numbers. The campaign is rules-lite, so only the flavour is used: no stats.
+
+**Lore tiers.** SoI is 40k Koronus Expanse material, so everything here is **tier 2** (read back to 30k) unless marked. Named goods, pirate types and ruin species chosen for 30k are **tier 4** (invented). Koronus-only names (Egarian, Yu'vath, Stryxis, Rak'Gol, Kroot, Footfall, Calixis) are left out.
+
+## How the generator works (index.html, `genSystem`)
+
+1. The **original pass** is unchanged: star name, class, worlds by zone (inner / middle / outer), names, types, moons, population, one hook. Every star keeps the worlds it had before.
+2. A **survey pass** (`surveyNotes`, its own random stream) adds a system feature, hazards, and for each world its environment, yields and sometimes a landmark.
+3. The xenos roll runs as before.
+4. An **extras pass** (`surveyExtras`) may add derelict stations, starship graveyards, a pirate haven or an extra belt.
+
+**Eta Crucis is pinned** (`PINNED`): the ship is there, so it skips passes 2 and 4 and stays exactly as surveyed. Saved or edited systems are never regenerated either.
+
+## System features (SoI pp. 8-12)
+
+About 70% of systems get one, shown first in the system note.
+
+| Feature | Flavour | What the generator does |
+|---|---|---|
+| Bountiful | rich in ore | more yields on every world; may add a belt |
+| Gravity tides | orbits churn, but in-system transit is swift | note only |
+| Haven | worlds kind to life | breathable air more likely |
+| Ill-omened | crews whisper of a curse | graveyards more likely |
+| Pirate den | 5-8 raiders based in the system | adds a pirate haven station; raiders are renegades, ork freebooters, aeldari corsairs, traitor reavers, void-clans or crusade deserters (tier 4) |
+| Ruined empire | an old civilisation's remains | ruins on some worlds; derelicts more likely |
+| Starfarers | a non-compliant power holds the void | one inhabited world gets "natives sail the void" |
+| Stellar anomaly | warp routes steady, realspace treacherous | note only |
+| Becalmed warp (SoI: warp stasis) | transit and astropathy slowed | note only |
+| Warp turbulence | navigators wary | one world may be engulfed by a warp storm |
+
+## Hazards (SoI pp. 14-17)
+
+Up to two per system, added to the system note: radiation bursts (augers blinded in the inner system), solar flares, dust clouds, gravity riptides.
+
+## Derelicts and graveyards (SoI pp. 15-17)
+
+- **Derelict station** (about 1 system in 7), shown as a void station: an STC defence or monitor station, a hollowed ork rok, an aeldari orrery or gate, a xenos defence station or listening post, an old night hab or an abandoned explorator outpost. Sometimes it holds salvage.
+- **Starship graveyard** (1 in 10), shown as a debris field: a routed invasion, two fleets that destroyed each other, lost explorers, a plundered convoy, skirmish wreckage, or hulks of no common origin.
+
+## Worlds (SoI pp. 19-23)
+
+For each solid world the generator rolls:
+- **Body:** small, small and dense, large and dense, vast or low-mass (plain large isn't shown), plus low-g or high-g.
+- **Air:** airless, or thin / moderate / heavy, and pure / tainted / toxic / corrosive / deadly. Habitable types lean towards breathable air; death worlds lean towards toxic.
+- **Climate:** burning, hot, temperate, warm, cold or frozen, set by type and by zone.
+
+## Yields (SoI pp. 27-31): the trade goods seed
+
+Shown as "yields a, b, c" (at most three per world). The categories are SoI's; the specific goods are tier 4 except where noted.
+
+- **Industrial metals:** iron, copper, lead, nickel, tin, tungsten, titanium, cobalt, chromium, bauxite. Always in demand for the war machine.
+- **Ornamentals:** gold, silver, platinum, crux-gems (SoI), firestones, star sapphires, black marble, obsidian glass, blood-garnets. Sold to nobles.
+- **Radioactives:** uranium, thorium, radium, fissile ore. Bought quietly by esoteric Mechanicum orders.
+- **Exotic materials:** adamantium ore, ceramite earths, promethium (SoI), shimmercrystal and liquid gold (SoI), void-pearls, singing quartz. Rare and precious.
+- **Organics** (only on worlds with life):
+  - curatives: healing moss, blood-coral and similar
+  - juvenat compounds: life-extending, toxic raw
+  - toxins: poisons for less savoury buyers
+  - vivid accessories: pelts, ivory, plumage, dyes for noble fashion
+  - exotic compounds: singing flowers and undying wood (SoI), combat-stimm resin, dream-pollen
+- **Staples** (tier 4; SoI has none): grain, livestock, algae cakes, fish, timber, fibre, fungus, fruit. Mostly on agri-worlds.
+- **Manufactures** (tier 4): forge, hive, civilised, fortress, pleasure and knight worlds export finished goods such as lasguns, void armour, servitors, munitions, textiles and regiments.
+- **Relics:** dark age caches and xenos ruins. These are rare on dead or barren worlds and more common in ruined empire systems.
+- **Belts:** belts yield minerals, and ice belts yield water ice or volatiles.
+
+## Landmarks (SoI pp. 32-33)
+
+About 40% of solid worlds get one: a canyon, caverns, a crater, a peak or range, a volcano, a glacier (cold worlds), an inland or quicksilver sea (wet worlds), a perpetual storm (worlds with air), or a reef or whirlpool (ocean worlds).
+
+## The planet viewer (index.html, `viz.build`)
+
+When a world is selected, its wireframe shows:
+- **Surface features:** up to four. The survey's own landmark, ruins, dark age vault or warp storm comes first. Then 0-3 more are drawn at random, from features typical of the world type plus impact basins, canyons, mountain ranges, volcanoes and rifts. Gas giants get great storms, storm bands or dark vortices. They're spread round the globe and labelled.
+- **Coastlines:** for worlds with open water (ocean, jungle, agri, hive, civilised, feudal, death and similar, unless airless or burning). A bright coast and a dim shallows line are traced from a seeded noise field. Ocean worlds get about 5% land (islands); the others get 30-50%. The grid is dimmed on these worlds so the continents read.
+- **Ice caps:** large on frozen worlds and ice worlds, smaller on cold ones, sometimes thin on temperate ones, and bigger where the note mentions a glacier.
+
+Lore worlds keep their known features and get no invented coastlines. Eta Crucis keeps the old single-feature roll and no coastlines, so it looks exactly as before. All of this is drawn on every device from a seed; nothing is stored.
+
+## Not used yet
+
+- SoI's native beasts (pp. 34-39), inhabitant development levels (pp. 40-41) and territory traits (pp. 24-26).
+- *The Navis Primer*, *Edge of the Abyss* and *The Frozen Reaches* (named Koronus worlds, useful as templates).

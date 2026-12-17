@@ -1,0 +1,4 @@
+﻿docs/ref/*.webp
+
+# copyrighted rulebooks and source PDFs (local only)
+sources/
