@@ -6358,7 +6358,7 @@ el.appendChild(d);
     // ---- hologram bodies (worlds, giants, moons): the ship schematic's holo surface. dark body, tight glowing rim, scan lines, a back-face outline, glitch bars.
     // land, coast and relief contours come from a seeded wave field in the shader; ice caps by latitude; gas giants get bands. ----
     var HV = 'uniform vec3 uBar; varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
-    var HF = 'uniform vec4 uW[20]; uniform vec2 uWp[20]; uniform float uThr; uniform float uWet; uniform float uCap; uniform float uGas; uniform float uStep; uniform float uRelief; uniform float uDim;\n' +
+    var HF = 'uniform vec4 uW[20]; uniform vec2 uWp[20]; uniform float uThr; uniform float uWet; uniform float uCap; uniform float uGas; uniform float uStar; uniform float uT; uniform float uStep; uniform float uRelief; uniform float uDim;\n' +
       'varying vec3 vN; varying vec3 vP;\n' +
       'float field(vec3 p){ float t = 0.0; for (int k = 0; k < 20; k++) t += uWp[k].y * sin(dot(p, uW[k].xyz) * uW[k].w + uWp[k].x); return t; }\n' +
       'void main(){\n' +
@@ -6368,7 +6368,11 @@ el.appendChild(d);
       '  float f = vP.y / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
       '  float h = field(p) - uThr;\n' +
       '  vec3 c = G * (0.04 + 0.95 * fres + 0.07 * lam);\n' +
-      '  if (uGas > 0.5) {\n' +
+      '  if (uStar > 0.5) {\n' +   // a star: a lit body with slowly churning granulation cells, bright cell walls and a hot rim
+      '    float gr = sin(field(p * 1.7 + vec3(uT * 0.04, uT * 0.03, 0.0)) * 7.0), cell = 0.5 + 0.5 * gr;\n' +
+      '    c = G * (0.14 + 0.14 * cell + 0.18 * abs(n.z)) + G * fres * 0.9 + HI * pow(1.0 - abs(n.z), 7.0) * 0.6;\n' +
+      '    c += G * (1.0 - smoothstep(0.0, fwidth(gr) * 1.5, abs(gr))) * 0.35 + G * line * 0.12;\n' +
+      '  } else if (uGas > 0.5) {\n' +
       '    float b = sin(p.y * 16.0 + 0.9 * field(p * 0.7)), band = 0.5 + 0.5 * b;\n' +
       '    c += G * (0.03 + 0.12 * band) * (0.35 + 0.65 * lam);\n' +
       '    c += G * (1.0 - smoothstep(0.0, fwidth(b) * 1.5, abs(b))) * 0.3 * (0.4 + 0.6 * lam);\n' +
@@ -6393,14 +6397,22 @@ el.appendChild(d);
     var HFO = 'uniform float uDim; void main(){ gl_FragColor = vec4(vec3(0.224, 1.0, 0.42) * 0.9 * uDim, 1.0); }';
     var HVA = 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     var HFA = 'varying vec3 vN; void main(){ vec3 n = normalize(vN); float r = pow(1.0 - abs(n.z), 3.0); gl_FragColor = vec4(vec3(0.224, 1.0, 0.42), r * 0.18); }';
-    var BAR = new THREE.Vector3(), holoU = [], nextBar = 4, barT = 0;
-    // o: { gas, dim, s (scale the body is drawn at, so scan lines and outline stay the same on screen), seg }. returns { u, f } to set land and ice later.
+    var BAR = new THREE.Vector3(), holoU = [], nextBar = 4, barT = 0, hseed = 0;
+    // o: { gas, star, dim, relief, s (scale the body is drawn at, so scan lines and outline stay the same on screen), seg, f (a radius multiplier for lumpy bodies) }.
+    // returns { u, f } to set land and ice later.
     function holo(par, R, o) {
       var w = [], wp = [], i, d, j, uni, sg = o.seg || 96;
       for (i = 0; i < 20; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); j = 2 + R() * 9; w.push(new THREE.Vector4(d[0], d[1], d[2], j)); wp.push(new THREE.Vector2(R() * TAU, Math.pow(j, -0.6))); }
-      uni = { uW: { value: w }, uWp: { value: wp }, uThr: { value: 0 }, uWet: { value: 0 }, uCap: { value: 0 }, uGas: { value: o.gas ? 1 : 0 }, uStep: { value: 0.045 }, uRelief: { value: 0.3 },
-        uDim: { value: o.dim || 1 }, uBar: { value: BAR }, uThick: { value: 0.014 } };
-      var g = keep(new THREE.SphereGeometry(0.99, sg, Math.round(sg * 2 / 3))),
+      uni = { uW: { value: w }, uWp: { value: wp }, uThr: { value: 0 }, uWet: { value: 0 }, uCap: { value: 0 }, uGas: { value: o.gas ? 1 : 0 }, uStar: { value: o.star ? 1 : 0 }, uT: { value: 0 },
+        uStep: { value: 0.045 }, uRelief: { value: o.relief || 0.3 }, uDim: { value: o.dim || 1 }, uBar: { value: BAR }, uThick: { value: 0.014 } };
+      if (o.star) anim.push(function (now) { uni.uT.value = now; });
+      var g = keep(new THREE.SphereGeometry(0.99, sg, Math.round(sg * 2 / 3)));
+      if (o.f) {   // lumpy: push each vertex out along its direction, then re-light
+        var pa = g.attributes.position, v = [0, 0, 0], k, l;
+        for (k = 0; k < pa.count; k++) { v[0] = pa.getX(k); v[1] = pa.getY(k); v[2] = pa.getZ(k); l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; l = 0.99 * o.f(v); pa.setXYZ(k, v[0] * l, v[1] * l, v[2] * l); }
+        g.computeVertexNormals();
+      }
+      var
           surf = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: HV, fragmentShader: HF, extensions: { derivatives: true } }))),
           edge = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: HVO, fragmentShader: HFO, side: THREE.BackSide })));
       surf.frustumCulled = edge.frustumCulled = false; par.add(edge); par.add(surf);
@@ -6471,12 +6483,13 @@ el.appendChild(d);
       lines(par, out, mat(C_G, 0.6, 0.45, true)); return r1;
     }
     // a scatter of lumpy rocks (and wreckage) around an optional large one
+    // asteroids are small holo bodies. RH: their own stream for the shader's wave field, so R (positions, sizes) rolls as before
     function rocks(par, R, n, r0, r1, s0, s1, big, shards) {
-      var ed = [], vd = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), i, a, r;
+      var ed = [], vd = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), i, a, r, RH = mkRnd(hseed ^ 0x68e31da4);
       function rock(detail, sz, x, y, z, dot) {
-        var ic = ico(detail, lump(R, 0.2));
-        m.compose(p.set(x, y, z), q.setFromEuler(e.set(R() * TAU, R() * TAU, 0)), sv.set(sz, sz * (0.6 + R() * 0.3), sz * (0.7 + R() * 0.3)));
-        xf(ic.edges, m, ed); if (dot) xf(ic.verts, m, vd);
+        var f = lump(R, 0.2), g = new THREE.Group();
+        g.position.set(x, y, z); g.quaternion.setFromEuler(e.set(R() * TAU, R() * TAU, 0)); g.scale.set(sz, sz * (0.6 + R() * 0.3), sz * (0.7 + R() * 0.3));
+        holo(g, RH, { f: function (u) { return 1 + (f(u) - 1) * 2.4; }, s: sz, seg: detail ? 40 : 24, relief: 0.2, dim: detail ? 1 : 0.85 }); par.add(g);   // lumps exaggerated: solid rocks read smoother than wire ones
       }
       if (big) rock(1, big, 0, 0, 0, true);
       for (i = 0; i < n; i++) {
@@ -6589,19 +6602,12 @@ el.appendChild(d);
       return out.slice(0, 7);
     }
     function buildMoons(list, R, r0, k, step) {
-      var og = keep(new THREE.SphereGeometry(0.97, 12, 8)), om = keep(new THREE.MeshBasicMaterial({ color: C_B, transparent: true, depthWrite: false })),
-          mm = mat(C_G, 0.3, 0.4, true), gm = mat(C_G, 0.8, 0.3, true), lm = mat(C_G, 0.7, 0.35, true), ic = ico(1, one), gl = [], eg, gg;
-      grid(gl, evenLats(3), 6, 24, one); eg = geo(ic.edges); gg = geo(gl);
-      function part(g, o) { o.frustumCulled = false; g.add(o); }
       var gi = 0;
       list.forEach(function (mo, i) {
         var cls = mo.size !== undefined ? mo.size : (VMSIZE[mo.name] !== undefined && mo.src !== 'g' ? VMSIZE[mo.name] : (R() < 0.2 ? 0 : (R() < 0.6 ? 1 : 2))), g = new THREE.Group(), r = r0 + i * step;
         if (/station|dock|platform/.test(mo.name)) { station(g, R, true); cls = 1; }
-        else if (mo.src === 's') {   // a companion star stays a wireframe, like its primary
-          part(g, new THREE.Mesh(og, om));
-          if (cls === 0) part(g, new THREE.LineSegments(geo(ico(1, lump(R, 0.2)).edges), lm));
-          else { part(g, new THREE.LineSegments(eg, mm)); part(g, new THREE.LineSegments(gg, gm)); }
-        } else holo(g, mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491), { dim: 0.8, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 40 });   // a small holo moon; own stream, so the moon list rolls as before
+        else holo(g, mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491), mo.src === 's' ? { star: 1, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 48 }   // a companion star, like its primary
+          : { dim: 0.8, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 40 });   // a small holo moon; own stream, so the moon list rolls as before
         g.scale.setScalar([0.07, 0.1, 0.14, 0.18, 0.28][cls] * k); tiltG.add(g);
         if (cls === 0 && mo.src !== 's' && !/station|dock|platform/.test(mo.name)) g.scale.y *= 0.8;   // the smallest are lumpier
         // prograde: moons go round the way the parent spins. triton is the one real large retrograde moon.
@@ -6615,7 +6621,7 @@ el.appendChild(d);
       var canon = s.sys.slice(0, 2) === 'p:', h = hashStr('viz|' + s.sys + '|' + s.name), R = mkRnd(h), RM = mkRnd(h ^ 0x51ed27), RF = mkRnd(h ^ 0x7f4a7c), t = s.type || '', info = [];
       var form = s.star ? 'star' : (/station/.test(t) ? 'station' : (/hulk/.test(t) ? 'hulk' : (/belt|field/.test(t) ? 'cluster' : (/giant|brown dwarf/.test(t) ? 'giant' : (/shattered/.test(t) ? 'shard' : 'rock')))));
       var tilt = 4 + R() * 26, ringOut = 0, occ = 0, list = [], c, sz, envR, i, d, sp, e, n, bl, by, ft, known, pk;
-      sc = new THREE.Scene(); root = new THREE.Group(); tiltG = new THREE.Group(); bodyG = new THREE.Group(); spinG = new THREE.Group();
+      hseed = h; sc = new THREE.Scene(); root = new THREE.Group(); tiltG = new THREE.Group(); bodyG = new THREE.Group(); spinG = new THREE.Group();
       sc.add(root); root.add(tiltG); tiltG.add(bodyG); bodyG.add(spinG);
       moons = []; anim = []; ext = 1.3; rate = 0.22;
       if (canon && VTILT[s.name] !== undefined) tilt = VTILT[s.name];
@@ -6632,7 +6638,7 @@ el.appendChild(d);
         bodyG.scale.y = 0.92; occ = 0.985;
         if (/ringed/.test(t) || (canon && s.name === 'saturn')) ringOut = rings(tiltG, 1.3, 1.95, R);
       } else if (form === 'shard') {
-        globe(spinG, { f: lump(R, 0.07), lats: evenLats(5), mer: 8, detail: 2, dots: true }); rocks(spinG, R, 6, 1.2, 1.6, 0.05, 0.14, 0, false); occ = 0.9; ext = 1.75;
+        holo(spinG, mkRnd(h ^ 0x1b873593), { f: lump(R, 0.07), relief: 0.22 }); rocks(spinG, R, 6, 1.2, 1.6, 0.05, 0.14, 0, false); occ = 0.9; ext = 1.75;
       } else if (form === 'cluster') {
         rocks(spinG, R, /ice/.test(t) ? 14 : 10, 0.95, 1.6, 0.08, 0.26, 0.45, /debris/.test(t)); tilt = 6 + tilt * 0.4; occ = 0.36; ext = 1.75; rate = 0.12;
       } else if (form === 'station') { station(spinG, R, false); tilt = 12 + tilt * 0.5; ext = 1.45; }
@@ -6641,14 +6647,15 @@ el.appendChild(d);
         c = s.cls || ''; by = /hole/.test(c);
         sz = by ? 0.3 : (/neutron|pulsar/.test(c) ? 0.35 : (/white dwarf|brown dwarf/.test(c) ? 0.5 : (/dwarf/.test(c) ? 0.72 : (/giant/.test(c) ? 1 : 0.82))));
         bodyG.scale.setScalar(sz); tilt = 4 + tilt * 0.4;
-        globe(spinG, { f: one, lats: by ? null : evenLats(7), mer: 10, detail: 2, dots: !by });
+        // a holo body: a lit, churning star, or for a black hole a dark sphere with only its rim showing
+        holo(spinG, mkRnd(h ^ 0x1b873593), by ? { dim: 0.4, relief: 99, s: sz } : { star: 1, s: sz });
         if (!by) {
           sp = []; n = /giant/.test(c) ? 90 : 60;
           for (i = 0; i < n; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); e = 1.1 + R() * R() * 0.5; put(sp, d, 1.04); put(sp, d, e); }
-          (function (corona) { anim.push(function (now) { corona.material.uniforms.uOp.value = 0.6 + 0.15 * Math.sin(now * 2.3) + 0.08 * Math.sin(now * 7.1); }); })(lines(spinG, sp, mat(C_G, 0.7, 0.25)));
+          (function (corona) { anim.push(function (now) { corona.material.uniforms.uOp.value = 0.6 + 0.15 * Math.sin(now * 2.3) + 0.08 * Math.sin(now * 7.1); }); })(lines(spinG, sp, mat(C_G, 0.7, 0.25, true)));
         }
         if (/hole|proto/.test(c)) { ringOut = rings(tiltG, sz + 0.25, 1.5, R); occ = 0.985; }
-        if (/pulsar/.test(c)) { e = new THREE.Group(); e.rotation.z = 0.45; spinG.add(e); lines(e, [0, 1.05, 0, 0, 4, 0, 0, -1.05, 0, 0, -4, 0], mat(C_H, 0.9, 0.5)); rate = 1.4; }
+        if (/pulsar/.test(c)) { e = new THREE.Group(); e.rotation.z = 0.45; spinG.add(e); lines(e, [0, 1.05, 0, 0, 4, 0, 0, -1.05, 0, 0, -4, 0], mat(C_H, 0.9, 0.5, true)); rate = 1.4; }
         envR = Math.max(sz + 0.55, ringOut + 0.15, /pulsar/.test(c) ? 1.55 : 0);
         sp = []; for (i = 0; i < 64; i += 2) sp.push(envR * Math.cos(i / 64 * TAU), envR * Math.sin(i / 64 * TAU), 0, envR * Math.cos((i + 1.1) / 64 * TAU), envR * Math.sin((i + 1.1) / 64 * TAU), 0);
         (function (env) { anim.push(function (now, dt) { env.rotation.z += dt * 0.06; }); })(lines(sc, sp, mat(C_D, 0.9, 1)));
