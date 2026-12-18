@@ -133,7 +133,7 @@ h1,h2{font-family:var(--term);font-weight:400;margin:0;text-transform:uppercase}
 h1{font-size:1.9rem;color:var(--green);letter-spacing:.14em;text-align:center;
 text-shadow:0 0 4px var(--green),0 0 9px rgba(57,255,107,.45),
 1.1px 0 2px rgba(57,255,107,.4),-0.9px 0 2px rgba(57,255,107,.2);animation:jitter 9s infinite}
-h1::before{content:'▓▓ '} h1::after{content:' ▓▓'}
+h1::before{content:'â–“â–“ '} h1::after{content:' â–“â–“'}
 .sub{text-align:center;color:var(--dim);font-size:var(--fs-s);margin:4px 0 16px;letter-spacing:.05em}
 .wrap{max-width:640px;margin:0 auto;position:relative;z-index:1}
 .group{margin-bottom:var(--gap)}
@@ -635,8 +635,6 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 .gc-col .gc-gap{margin-top:8px}
 #gc-chart{-webkit-user-select:none;user-select:none}
 .gc-view{position:absolute;left:108px;bottom:6px;display:flex;flex-direction:row;gap:3px}
-.gc-ib svg .gc-ico-fill{fill:currentColor;stroke:none}
-.gc-ib svg .gc-ico-thin{stroke-width:1.1}
 .gc-ib:disabled{color:var(--border);border-color:var(--border);background:rgba(2,10,4,.72);cursor:default}
 .gc-ib[aria-pressed="true"]{border-color:var(--green);background:rgba(57,255,107,.18)}
 .gc-ctl.gc-lab{align-items:center}
@@ -651,65 +649,26 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 
 /* ===== map view (?map=1): the starmap alone, filling the tab ===== */
 html.map-mode body{padding:0;height:100vh;height:100dvh;min-height:0;overflow:hidden}
-/* ===== wide layout (desktop >= 1100 px, "2 columns" chosen; html.wide2 set by the layout script). docs/mockups/wide-layout-1.html =====
-   navigation pinned on the left (60%): starmap fills it, navigation data in its bottom ~30% scrolling inside itself.
-   the other sections stack on the right (40%) and scroll with the page. grid placement only: no element moves in the dom */
+/* ===== desktop (>= 1100 px): always the sections layout (html.wide html.wide2 html.secs, set by the layout script). phones keep
+   the single column. the old "2 columns" layout and the layout switch are gone (user, 2026-12-18); html.wide2 stays as the base
+   rules the sections layout builds on: the header strip, the pinned navigation frame, the floating map controls, the dice bar ===== */
 #layoutBar{display:none}
-html.wide #layoutBar{display:flex;position:sticky;top:0;z-index:13;justify-content:flex-start;align-items:center;gap:.35rem;margin:-16px -12px 6px;padding:4px 12px;
-  background:rgba(2,10,4,.94);border-bottom:1px solid var(--border);box-shadow:0 2px 8px rgba(2,10,4,.9)}   /* pinned strip: takes its own space at rest (user's request) */
-html.wide #layoutBar .gc-btn{font-family:var(--term);text-shadow:inherit;font-size:.75rem}
+html.wide #layoutBar{display:flex;align-items:center;min-width:0}
 #lbLead{display:flex;align-items:center;gap:.8rem;min-width:0}
-html.wide #layoutBar .lb-lay{margin-left:auto}
-html.wide #layoutBar .warp-test-btn{position:static;padding:.15rem .5rem;font-size:var(--fs-s)}   /* gm's warp button: top left, in the strip */
-/* 2 columns (docs/mockups/wide-layout-2.html): left 40% = header line, voidship status, chronicle, fate, log out, gm's warp button
-   (scrolls with the page); right 60% = navigation, pinned, its "[ - navigation ]" title level with the header.
-   the layout script moves the strip (#layoutBar) into .wrap as the left column's header line, and the warp button under log out */
-html.wide2 #layoutBar{position:static;grid-column:1;grid-row:1;margin:0 0 8px;padding:2px 0 6px;background:none;box-shadow:none;z-index:auto;
-  border-bottom:1px solid var(--border);flex-wrap:wrap;gap:.35rem .5rem}
-html.wide2 #lbLead{display:contents}   /* title, layout switch, then (when lost) the connection line on its own line */
+html.wide2 #layoutBar{position:static;margin:0 0 8px;padding:2px 0 6px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:.35rem .5rem}
+html.wide2 #lbLead{display:contents}   /* title, then (when lost) the connection line on its own line */
 html.wide2 #layoutBar h1{order:1;font-size:1.6rem;letter-spacing:.2em;text-align:left;white-space:nowrap;margin-right:.5rem}
 html.wide2 #layoutBar h1::before,html.wide2 #layoutBar h1::after{content:none}
-html.wide2 #layoutBar .lb-lay{order:2;margin-left:0}
-html.wide2 #layoutBar [data-lay]{order:3}
 html.wide2 #layoutBar #connLine{order:4;flex-basis:100%;margin:0;text-align:left}
 html.wide2 #layoutBar #connLine:not(.offline){display:none}   /* only flagged when the connection is lost */
 html.wide2{--lbh:8px}
-html.wide2 .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(420px,var(--lw,2fr)) 18px minmax(0,3fr);column-gap:0;align-items:start}   /* --lw: set by dragging the column divider */
-/* the column divider (#gc-vsplit, made by the layout script): a pinned 18px strip between the columns, hairline with a grip; drag to
-   resize the columns, double-click resets to 40 / 60, arrows nudge. docs/mockups/column-dividers.html option 4 */
-#gc-vsplit{display:none}
-html.wide2 #gc-vsplit{display:block;grid-column:2;grid-row:1 / span 7;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;cursor:col-resize;touch-action:none;outline:none}
-html.wide2 #gc-vsplit::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:1px;background:var(--border)}
-html.wide2 #gc-vsplit::after{content:'';position:absolute;left:4px;top:50%;width:9px;height:46px;margin-top:-23px;border:1px solid var(--green-dim);background-color:var(--bg);
-  background-image:repeating-linear-gradient(180deg,var(--green-dim) 0 1px,transparent 1px 5px);background-size:5px 21px;background-position:1px 12px;background-repeat:no-repeat}
-html.wide2 #gc-vsplit:hover::before,html.wide2 #gc-vsplit.gc-drag::before,html.wide2 #gc-vsplit:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
-html.wide2 #gc-vsplit:hover::after,html.wide2 #gc-vsplit.gc-drag::after,html.wide2 #gc-vsplit:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
-html.wide2 #gc-root{grid-column:3;grid-row:1 / span 7;position:sticky;top:var(--lbh);height:calc(100vh - var(--lbh) - 8px);align-self:start;margin:0;display:flex;flex-direction:column}
-/* the left column scrolls inside itself (#gc-left, gathered by the layout script), so its scrollbar sits by the column divider;
-   the page itself does not scroll in 2 columns. all three columns share one height */
-html.wide2,html.wide2 body{overflow:hidden}
-html.wide2 #gc-left{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;padding:0 2px 0 6px;min-width:0;direction:rtl}   /* 2px on the right: panel borders never clipped at the edge */   /* rtl puts the scrollbar on the far left (user) */
-html.wide2 #gc-left>*{direction:ltr}   /* the content itself reads left to right as usual */
-html.wide2 #gc-root,html.wide2 #gc-vsplit{height:calc(100vh - 24px)}
-html.wide2 #gc-left>*{max-width:100%}
-/* left column, top down: header line (row 1), dice bar (row 2), voidship status, chronicle, fate, log out, warp button */
-html.wide2 .wrap>#dkLine{grid-column:1;grid-row:2}
-html.wide2 .wrap>section.group:nth-of-type(2){grid-column:1;grid-row:3}
-html.wide2 .wrap>section.group:nth-of-type(3){grid-column:1;grid-row:4}
-html.wide2 .wrap>section.group:nth-of-type(4){grid-column:1;grid-row:5}
-html.wide2 .wrap>#logoutBtn{grid-column:1;grid-row:6}
-html.wide2 .wrap>#warpTestBtn{grid-column:1;grid-row:7;position:static;justify-self:start;margin-top:6px;padding:.15rem .5rem;font-size:var(--fs-s)}
-html.wide2 #gc-left>#warpTestBtn{position:static;margin:6px auto 0 0;padding:.15rem .5rem;font-size:var(--fs-s)}   /* margin-right auto: left-aligned despite the column's rtl */   /* under log out, inside the scrolling left column (not fixed in the corner) */
-/* left column: tighter headings */
-html.wide2 #gc-left>section.group{margin-bottom:8px}
-/* navigation: its title sits in the gap above the map (not foldable here); no "> starmap" title; the chart fills the map panel and
-   the control rows float over its top-left corner (#gc-float, moved in by the layout script, same look as the full-page map view) */
+html.wide2 .wrap{max-width:1600px;display:grid;align-items:start}
+html.wide2 #gc-root{grid-row:1;position:sticky;top:var(--lbh);height:calc(100vh - 24px);align-self:start;margin:0;display:flex;flex-direction:column}
+html.wide2,html.wide2 body{overflow:hidden}   /* the page itself does not scroll: each frame scrolls inside itself */
+/* navigation: no "> starmap" title; the chart fills the map panel and the control rows float over its top-left corner
+   (#gc-float, moved in by the layout script, same look as the full-page map view) */
 html.wide2 #gc-root>.group-title{flex:none;pointer-events:none}
-/* every column title in 2 columns has the same box (height, line height, gap under it), so "[ - voidship status ]" and
-   "[ - navigation ]" line up exactly, rules and the panels under them included */
-html.wide2 .wrap>section.group>.group-title,html.wide2 #gc-left>section.group>.group-title{height:30px;line-height:30px;margin:0 0 8px;padding:0;box-sizing:border-box}
-/* dice bar: one narrow line under the augur report header in the left column, in place of the floating dock (2 columns only).
-   the dock script builds it inside #gc-root; the layout script moves it into .wrap */
+/* dice bar, in place of the floating dock: the dock script builds it inside #gc-root; the layout script moves it into the menu */
 #dkLine{display:none}
 html.wide2 #dkLine{display:flex;flex:none;align-items:center;gap:3px;margin:0 0 8px;padding:2px 4px;box-sizing:border-box;min-height:32px;border:1px solid var(--border);background:var(--panel);
   font-family:var(--term);font-size:.75rem;white-space:nowrap;overflow:hidden}
@@ -757,29 +716,17 @@ html.wide2 #gc-index>summary{margin:0}
 html.wide2 #gc-root #gc-navdata{flex:0 1 auto;max-height:32vh;min-height:0;overflow:auto;margin:0;display:block;padding:8px 10px}
 html.wide2 #gc-navdata .gc-gtitle{margin:.35rem 0 .2rem}
 html.wide2 #gc-root.collapsed #gc-mappanel{display:block}
-/* draggable divider between the map and navigation data (2 columns only). double-click resets; arrows nudge */
-#gc-split{display:none}
-html.wide2 #gc-root #gc-mappanel{margin-bottom:0}
-html.wide2 #gc-split{display:block;flex:none;height:9px;margin:1px 0;cursor:row-resize;position:relative;touch-action:none;outline:none}
-/* same look as the column divider, turned on its side: hairline, and a 46 x 9 grip with ridges */
-html.wide2 #gc-split::before{content:'';position:absolute;left:0;right:0;top:4px;height:1px;background:var(--border)}
-html.wide2 #gc-split::after{content:'';position:absolute;left:50%;top:0;width:46px;height:9px;margin-left:-23px;border:1px solid var(--green-dim);background-color:var(--bg);
-  background-image:repeating-linear-gradient(90deg,var(--green-dim) 0 1px,transparent 1px 5px);background-size:21px 5px;background-position:12px 1px;background-repeat:no-repeat}
-html.wide2 #gc-split:hover::before,html.wide2 #gc-split.gc-drag::before,html.wide2 #gc-split:focus-visible::before{background:var(--green-dim);box-shadow:0 0 6px rgba(57,255,107,.5)}
-html.wide2 #gc-split:hover::after,html.wide2 #gc-split.gc-drag::after,html.wide2 #gc-split:focus-visible::after{border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
-html.wide2.gc-sized #gc-root #gc-navdata{max-height:none}
-/* ===== sections layout (desktop >= 1100 px, "sections" chosen: html.wide2.secs). docs/mockups/section-menu.html option a =====
+/* ===== sections layout (every desktop >= 1100 px: html.wide2.secs). docs/mockups/section-menu.html option a =====
    a menu rail on the left picks one section (navigation, voidship, crew, chronicle, fate); the section fills the rest of the screen:
    its view frame in the middle (starmap, ship schematic, crew list, mission log, dice roller), its info panels in a right column.
-   builds on the 2-column rules (navigation keeps its floating map controls and divider). the layout script moves the panels into
-   #sx-* frames and puts every one back where it was on leaving. phones never get it */
+   builds on the html.wide2 base rules above. the layout script moves the panels into #sx-* frames and puts every one back where it
+   was on leaving (a window narrowed below 1100 px). phones never get it */
 #sx-menu,.sx-sec{display:none}
 html.secs .wrap{grid-template-columns:9.5rem minmax(0,1fr);column-gap:10px;max-width:1800px}   /* narrow rail (docs/mockups/narrow-rail.html): its width went to the info column */
-html.secs #gc-vsplit,html.secs .wrap>section.group:not(#gc-root){display:none}
+html.secs .wrap>section.group:not(#gc-root){display:none}
 html.secs #sx-menu{display:flex;flex-direction:column;gap:3px;grid-column:1;grid-row:1;height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;min-width:0}
-html.secs #sx-menu #layoutBar{margin:0 0 6px;padding:2px 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:3px}   /* title; layout //; sections; 2 columns | 1 column */
+html.secs #sx-menu #layoutBar{margin:0 0 6px;padding:2px 0 6px}   /* the title, and the connection line when lost */
 html.secs #sx-menu #layoutBar h1{font-size:1.3rem;letter-spacing:.12em;margin-right:0}
-html.secs #sx-menu #layoutBar h1,html.secs #sx-menu #layoutBar .lb-lay,html.secs #sx-menu #layoutBar #connLine,html.secs #sx-menu #layoutBar [data-lay="s"]{grid-column:1 / -1}
 .sx-mi{display:flex;align-items:center;gap:8px;width:100%;border:1px solid transparent;border-left:2px solid var(--border);background:none;padding:5px 8px;text-align:left;cursor:pointer;
   font-family:var(--term);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-shadow:inherit}
 .sx-mi:hover{color:var(--text);border-left-color:var(--green-dim)}
@@ -806,11 +753,40 @@ html.secs:not([data-sec="nav"]) #gc-root{display:none}
 html.secs{--sxi:clamp(21rem,31vw,27rem)}   /* +3rem, from the narrower rail */
 html.secs #gc-root{flex-direction:row;gap:var(--gap)}
 html.secs #gc-root #gc-mappanel{flex:1 1 0;min-width:0;margin:0}
-html.secs #gc-split{display:none}
 html.secs #gc-root #gc-navdata{flex:0 0 var(--sxi);max-height:none;height:100%;overflow:auto}
 /* the other sections: view frame, then the info panels stacked in the right column */
 html.secs .sx-sec{grid-column:2;grid-row:1;height:calc(100vh - 24px);flex-direction:row;gap:var(--gap);min-width:0}
-html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.secs[data-sec="chron"] #sx-chron,html.secs[data-sec="fate"] #sx-fate{display:flex}
+html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.secs[data-sec="chron"] #sx-chron,html.secs[data-sec="fate"] #sx-fate,html.secs[data-sec="trade"] #sx-trade{display:flex}
+/* trade: barter only. the docked view (station.html in a frame), the port's list, what it wants, the system's worlds */
+.tr-frame{position:relative;aspect-ratio:16/10;min-height:200px;background:var(--bg);border:1px solid var(--border);overflow:hidden}
+.tr-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.tr-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--dim);text-align:center;padding:8px}
+.tr-empty[hidden]{display:none}
+.tr-empty b{font-weight:normal;color:var(--green);letter-spacing:.16em;text-transform:uppercase}
+.tr-strip{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin-top:8px;font-size:var(--fs-s);color:var(--dim)}
+.tr-strip .tr-sp{margin-left:auto}
+.tr-strip .gc-btn{font-family:var(--term);text-shadow:inherit}
+.tr-strip .gc-btn.tr-salv{border-style:dashed}
+.tr-strip .gc-btn[aria-pressed="true"]{border-color:var(--green);background:rgba(57,255,107,.1);color:var(--hi)}
+.tr-sub{font-size:var(--fs-s);color:var(--dim);margin:-4px 0 6px}
+.tr-gt{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:var(--fs-s);color:var(--green);letter-spacing:.16em;text-transform:uppercase}
+.tr-gt::before,.tr-gt::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border))}
+.tr-gt::after{background:linear-gradient(90deg,var(--border),transparent)}
+.tr-of{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid rgba(15,77,31,.6);padding:2px 0}
+.tr-of .tr-t{flex:none;width:3.2rem;color:var(--dim);font-size:var(--fs-s)}
+.tr-of .tr-q{margin-left:auto;color:var(--dim);font-size:var(--fs-s);white-space:nowrap}
+.tr-of .tr-q.tr-plenty{color:var(--green)}
+.tr-of.tr-wonder .tr-g{color:var(--hi)}
+.tr-note,.tr-want{font-size:var(--fs-s);color:var(--dim)}
+.tr-want{color:var(--text)}
+.tr-wl{font-size:var(--fs-s)}
+.tr-wl div{display:flex;gap:6px;padding:1px 0;color:var(--dim)}
+.tr-wl b{font-weight:normal;flex:none;width:4.2rem;color:var(--green-dim)}
+.tr-wl div.tr-p b{color:var(--green)}
+.tr-wl div.tr-on{color:var(--hi)}
+.tr-wl i{font-style:normal;margin-left:auto;color:var(--green)}
+html.secs #sx-trade .sx-view>.panel{overflow:hidden}
+html.secs #sx-trade .tr-frame{flex:1 1 0;aspect-ratio:auto}
 .sx-view{flex:1 1 0;min-width:0;display:flex}
 .sx-info{flex:0 0 var(--sxi);min-width:0;display:flex;flex-direction:column;gap:var(--gap);overflow:auto}
 .sx-view>.panel,.sx-info>.panel{margin:0;min-width:0}
@@ -1005,13 +981,9 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
     </div>
   </div>
 </div>
-<!-- layout switch: desktop only (>= 1100 px), pinned to the top -->
-<div id="layoutBar" role="group" aria-label="page layout">
-  <span id="lbLead"></span>   <!-- desktop: the gm's warp button and (2 columns) the title and connection line are moved in here by the layout script -->
-  <span class="gc-dim gc-sm lb-lay">layout //</span>
-  <button class="gc-btn" type="button" data-lay="s" aria-pressed="true">sections</button>
-  <button class="gc-btn" type="button" data-lay="2" aria-pressed="false">2 columns</button>
-  <button class="gc-btn" type="button" data-lay="1" aria-pressed="false">1 column</button>
+<!-- header strip: desktop only (>= 1100 px), the top of the sections menu -->
+<div id="layoutBar" role="group" aria-label="page header">
+  <span id="lbLead"></span>   <!-- desktop: the title and connection line are moved in here by the layout script -->
 </div>
 <div class="wrap">
 <h1>Augur Report</h1>
@@ -1027,8 +999,6 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div id="gc-nav">
         <div class="gc-view">
           <button class="gc-ib" id="gc-bTop" type="button" aria-pressed="false" title="top-down view" aria-label="top-down view"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="11.5" rx="6" ry="2.5"/><path d="M8 2v6M5.5 5.5L8 8l2.5-2.5"/></svg></button>
-          <button class="gc-ib" id="gc-bReset" type="button" title="galaxy view" aria-label="galaxy view"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gc-ico-thin" d="M9.6 8A2.2 2.2 0 0 1 8 10.8A3.4 3.4 0 0 1 4 8A4.6 4.6 0 0 1 8 2.8A5.6 5.6 0 0 1 13.2 5M6.4 8A2.2 2.2 0 0 1 8 5.2A3.4 3.4 0 0 1 12 8A4.6 4.6 0 0 1 8 13.2A5.6 5.6 0 0 1 2.8 11"/><circle class="gc-ico-fill" cx="8" cy="8" r="1.5"/></svg></button>
-          <button class="gc-ib" id="gc-bSys" type="button" title="ship's system" aria-label="ship's system" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="gc-ico-thin" cx="8" cy="8" r="3.6"/><circle class="gc-ico-thin" cx="8" cy="8" r="6.4"/><circle class="gc-ico-fill" cx="8" cy="8" r="1.6"/><circle class="gc-ico-fill" cx="10.55" cy="5.45" r="1.2"/><circle class="gc-ico-fill" cx="3.5" cy="12.5" r="1.3"/></svg></button>
           <button class="gc-ib" id="gc-bDrag" type="button" aria-pressed="false" title="drag: turn // tap for pan" aria-label="drag: turn // tap for pan"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gc-ico-turn" d="M3.5 9.5a5 3 0 1 0 2-5.2M5.5 2.3v2.2H3.3"/><path class="gc-ico-pan" d="M8 1.5v13M1.5 8h13M8 1.5l-2 2M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button>
           <button class="gc-ib" id="gc-bPush" type="button" title="push view to all" aria-label="push view to all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.4 7.4h1.2v1.2H7.4zM5.4 5.2a4 4 0 0 0 0 5.6M10.6 5.2a4 4 0 0 1 0 5.6M3.2 3a7 7 0 0 0 0 10M12.8 3a7 7 0 0 1 0 10"/></svg></button>
         </div>
@@ -1358,6 +1328,16 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 </div>
 </section>
 
+<section class="group" id="tradeGroup">
+<h2 class="group-title"><span>Trade</span></h2>
+<div class="panel tr-dockp"><h2 id="trDockT">Docked View</h2>
+<div class="tr-frame" id="trDock"><iframe id="trFrame" title="docked view"></iframe><div class="tr-empty" id="trEmpty"></div></div>
+<div class="tr-strip" id="trPorts"></div></div>
+<div class="panel"><h2 id="trName">port</h2><div class="tr-sub" id="trSub"></div><div id="trOffers"></div></div>
+<div class="panel"><h2>They Want</h2><div class="tr-want" id="trWants">--</div></div>
+<div class="panel"><h2 id="trSys">system</h2><div class="tr-wl" id="trWorlds"></div></div>
+</section>
+
 <button id="logoutBtn" class="logout-inline" onclick="logout()">log out</button></div>
 </div>
 
@@ -1368,7 +1348,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 // ====== EDIT THESE BEFORE DEPLOYING ======
 const PARTY_PASSCODE = "imperator"; // general passcode, rolls recorded with no roller
 const GM_PASSCODE = "terra";        // GM passcode, rolls recorded as "GM"
-// any crew member's surname (last word of their name) also works as a passcode —
+// any crew member's surname (last word of their name) also works as a passcode â€”
 // signing in that way records rolls under that crew member's name. See identityForPasscode().
 const firebaseConfig = {
   apiKey: "AIzaSyC8_a7nJyGvXuR9GxWpcNPwBfbTuvACGAA",
@@ -1477,7 +1457,7 @@ function tryUnlock(){
 const v = document.getElementById('passInput').value;
 const staticMatch = identityForPasscode(v, null);
 if(staticMatch){ completeUnlock(staticMatch); return; }
-// not a static passcode — check it against current crew surnames
+// not a static passcode â€” check it against current crew surnames
 db.ref('crew').once('value').then(snap=>{
   const identity = identityForPasscode(v, snap.val());
   if(identity) completeUnlock(identity);
@@ -2104,7 +2084,7 @@ addedComponents().forEach(c=>{
   const row = document.createElement('div'); row.className = 'comp-row'; fillCompRow(row, c); box.appendChild(row);
   const d = document.createElement('div'); d.className = 'drw'; d.id = 'cdrw-' + c.id; d.hidden = true;
   const where = document.createElement('span'); where.className = 'ro-n dim'; where.textContent = '// ' + compLoc(c.at);
-  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'remove ' + c.type);
+  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = 'Ã—'; del.setAttribute('aria-label', 'remove ' + c.type);
   del.onclick = ()=>{ roOpen.delete('c:' + c.id); c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id); };   // a feature not yet moved lives in /upgrades
   d.appendChild(where); d.appendChild(del); box.appendChild(d);
 });
@@ -2135,7 +2115,7 @@ db.ref('location').update({[LOC_KEYS[el.id]]: el.value});
 
 // ---- render safety ----
 // Only text-entry controls should block a re-render (so nobody's typing gets wiped).
-// A focused BUTTON — e.g. the × you just clicked — must not.
+// A focused BUTTON â€” e.g. the Ã— you just clicked â€” must not.
 function isTypingIn(container){
 const a = document.activeElement;
 return !!(a && container.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
@@ -2207,7 +2187,7 @@ if(f.width) inp.style.maxWidth = f.width;
 inp.onchange = ()=> db.ref(`${path}/${id}`).update({[f.key]: f.type==='number' ? +inp.value : inp.value});
 row.appendChild(inp);
 });
-const del = document.createElement('button'); del.className='del'; del.textContent='×';
+const del = document.createElement('button'); del.className='del'; del.textContent='Ã—';
 del.onclick = ()=> dbRemove(`${path}/${id}`);
 row.appendChild(del);
 if(onRow) onRow(row, id, item, del);
@@ -2401,12 +2381,12 @@ document.body.classList.add('shake');
 setTimeout(()=>document.body.classList.remove('shake'), 550);
 }
 
-// short, fragmentary ghosts of words — never full sentences
-const WARP_FRAGMENTS = ['VOID','FLESH','HUNGER','STIR','BEYOND','ETERN‡L','NEVER',
+// short, fragmentary ghosts of words â€” never full sentences
+const WARP_FRAGMENTS = ['VOID','FLESH','HUNGER','STIR','BEYOND','ETERNâ€¡L','NEVER',
 'WATCHING','COLD','SILENT','NAME','TEETH','HOLLOW','FALL','GATE','DEVOUR','DRIFT',
 'STATIC','LOST','BLIND','CHAINS','DREAM','CHOIR','UNMAKE','SCREAM'];
 
-const GLITCH_CHARS = '!@#$%^&*~`|/\\<>01234567890§†‡Δ◊¥≠∞×Ω¶¿';
+const GLITCH_CHARS = '!@#$%^&*~`|/\\<>01234567890Â§â€ â€¡Î”â—ŠÂ¥â‰ âˆžÃ—Î©Â¶Â¿';
 
 function randBetween(min,max){ return min + Math.random()*(max-min); }
 
@@ -2440,7 +2420,7 @@ const parts = [];
 for(let i=0;i<n;i++){
   parts.push(corrupt(WARP_FRAGMENTS[Math.floor(Math.random()*WARP_FRAGMENTS.length)], 0.26));
 }
-const sep = [' // ',' ',' Δ ',' _ ',' ~ '][Math.floor(Math.random()*5)];
+const sep = [' // ',' ',' Î” ',' _ ',' ~ '][Math.floor(Math.random()*5)];
 return parts.join(sep);
 }
 
@@ -2469,7 +2449,7 @@ void el.offsetWidth;
 el.classList.add('show');
 }
 
-// triggerWarpEvent drives everything from a single irregular tick loop —
+// triggerWarpEvent drives everything from a single irregular tick loop â€”
 // no CSS transitions/easing anywhere, so the whole thing reads as organic
 // and stochastic rather than a smooth programmed fade.
 function triggerWarpEvent(){
@@ -2500,7 +2480,7 @@ function appendStreamLine(){
 
 function scheduleNextLine(){
   if(!streamActive) return;
-  // irregular bursts and pauses — "prints in glitchy fits and starts"
+  // irregular bursts and pauses â€” "prints in glitchy fits and starts"
   const gap = Math.random() < 0.3 ? randBetween(15,70) : randBetween(160,620);
   streamTimeoutId = setTimeout(()=>{
     appendStreamLine();
@@ -2548,17 +2528,17 @@ function tick(){
   let intensity;
 
   if(elapsed < rampMs){
-    // phase 1 — ramping noise/scanlines/static, jittery not linear
+    // phase 1 â€” ramping noise/scanlines/static, jittery not linear
     const base = elapsed / rampMs;
     const jitter = (Math.random()-0.5) * 0.2;
     const spike = Math.random() < 0.1 ? randBetween(0.1,0.3) : 0;
     intensity = Math.min(1, Math.max(0, base*base + jitter + spike));
   } else if(elapsed < rampMs + textMs){
-    // phase 2 — text prints in fits, static/scanlines held near max
+    // phase 2 â€” text prints in fits, static/scanlines held near max
     if(!textPhaseStarted){ textPhaseStarted = true; startTextPhase(); }
     intensity = 0.8 + Math.random()*0.2;
   } else if(elapsed < totalMs){
-    // phase 3 (abrupt cut, once) then phase 4 — gradual + glitchy stepped decay
+    // phase 3 (abrupt cut, once) then phase 4 â€” gradual + glitchy stepped decay
     if(streamActive) cutTextPhase();
     const d = (elapsed - rampMs - textMs) / decayMs;
     const base = 1 - d;
@@ -2579,7 +2559,7 @@ tick();
 }
 
 function sampleExponential(meanMs){
-// inverse-CDF sampling for an exponential distribution — this is what makes
+// inverse-CDF sampling for an exponential distribution â€” this is what makes
 // the event arrivals a genuine Poisson process (memoryless, mean = meanMs)
 return -meanMs * Math.log(1 - Math.random());
 }
@@ -2699,7 +2679,7 @@ entries.forEach(([id, c])=>{
 
   const del = document.createElement('button');
   del.className = 'del';
-  del.textContent = '×';
+  del.textContent = 'Ã—';
   del.onclick = ()=>{
     if(confirm('Delete clock "' + (c.label || 'untitled') + '"?')) dbRemove('clocks/'+id);
   };
@@ -2760,7 +2740,7 @@ function renderCrew(){
     nm.onchange = ()=> db.ref('crew/' + id).update({ desc: nm.value });
     const q = dosEl('input'); q.type = 'number'; q.value = c.qty != null ? c.qty : 1; q.style.maxWidth = '55px'; q.setAttribute('aria-label', 'number aboard');
     q.onchange = ()=> db.ref('crew/' + id).update({ qty: +q.value });
-    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
+    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
     x.onclick = ()=>{ dbRemove('crew/' + id); dbRemove('dossier/' + id); };   // the dossier goes with its crew member
     ed.appendChild(nm); ed.appendChild(q); ed.appendChild(x);
     d.appendChild(ed);
@@ -2842,7 +2822,7 @@ function renderDossier(){
     r.appendChild(dosEl('span', 'n', zname[d.zone]));
     const sb = dosEl('button', 'gc-btn sev', INJ_SEV[sev - 1]); sb.type = 'button'; sb.title = 'severity: tap to change';
     sb.onclick = e=>{ e.stopPropagation(); db.ref(base).update({ sev: sev % 3 + 1 }); };
-    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'healed'; x.setAttribute('aria-label', 'heal ' + zname[d.zone] + ' wound');
+    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.title = 'healed'; x.setAttribute('aria-label', 'heal ' + zname[d.zone] + ' wound');
     x.onclick = e=>{ e.stopPropagation(); dbRemove(base); };
     r.appendChild(sb); r.appendChild(x);
     r.onclick = ()=>{ if(window.CrewView) CrewView.pick(d.zone); };
@@ -2869,7 +2849,7 @@ function renderDossier(){
     r.appendChild(dosEl('span', 'dt', n.date || ''));
     r.appendChild(dosEl('span', 'tx', n.text || ''));
     r.appendChild(dosEl('span', 'by', n.by ? '// ' + n.by : ''));
-    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'delete entry';
+    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.title = 'delete entry';
     x.onclick = ()=> dbRemove('dossier/' + dosId + '/log/' + nid);
     r.appendChild(x);
     list.appendChild(r);
@@ -2907,7 +2887,7 @@ function renderDossier(){
     const none = dosEl('option', '', '-'); none.value = ''; sel.insertBefore(none, sel.firstChild);
     sel.value = DIE_OPTIONS.includes(n.quality) ? n.quality : '';
     sel.onchange = ()=> db.ref(base).update({ quality: sel.value || null });
-    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
     row.appendChild(x);
     nl.appendChild(row);
   });
@@ -2932,7 +2912,7 @@ function renderDossier(){
     const q = dosEl('input'); q.type = 'number'; q.value = it.qty != null ? it.qty : 1; q.placeholder = 'qty'; q.style.maxWidth = '55px';
     q.onchange = ()=> db.ref(base).update({ qty: +q.value });
     row.appendChild(q);
-    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
     row.appendChild(x);
     inv.appendChild(row);
   });
@@ -4421,6 +4401,7 @@ el.appendChild(d);
   function saveShip(silent) {
     try { window.localStorage.setItem(STORE, JSON.stringify(ship)); } catch (e) { /* ignore */ }
     if (!silent && typeof api.onShipChange === 'function') { try { api.onShipChange({ name: ship.name, at: ship.at, body: ship.body, star: ship.star, e: ship.e, n: ship.n, u: ship.u }); } catch (e) { /* ignore */ } }
+    try { window.dispatchEvent(new Event('gc-ship')); } catch (e) { /* ignore */ }   // the trade section follows the ship (this device's moves and synced ones)
   }
 
   // ---------------- markers ----------------
@@ -4566,11 +4547,6 @@ el.appendChild(d);
   function status(t) { $('gc-status').textContent = t || HINT; }
   function select(id) { selected = id; if (id) zoomPt = null; items.forEach(function (it) { if (it.id) it.el.classList.toggle('gc-sel', it.id === id); }); }
   function flyTo(p, radius) { goal.target.copy(p); goal.radius = Math.min(cur.radius, radius); clampGoal(); }
-  function resetView() {
-    zoomPt = null;
-    if (tier !== 0) goGalaxy(fitR);   // from a local group or a system: back out to the galaxy
-    goal.target.set(0, 0, 0); goal.radius = fitR; goal.theta = Math.round(cur.theta / (Math.PI * 2)) * Math.PI * 2; goal.phi = 0.92; setTop(false);
-  }
 
   // the system in the "selected system" panel: a star picked in a local group, else the place picked, else (in system view) the system being viewed
   function sysPanelStar() { return selStar || (tier === 2 && sysCtx && !sysCtx.star.place ? sysCtx.star : null); }
@@ -4579,7 +4555,6 @@ el.appendChild(d);
     return selected && byId[selected] ? byId[selected] : null;
   }
   function refreshTarget() {
-    $('gc-bSys').disabled = !shipSystem();   // ship's system button: only while the ship is in a charted system
     sysControls(null);
     refreshObject();
     var s = sysPanelStar(), pl = s ? null : sysPanelPlace();
@@ -4853,8 +4828,6 @@ el.appendChild(d);
   guides.visible = false; domMesh.visible = false; eyeZone.visible = false; setGroup('fw', false); setDim();
   setGroup('guides', false); setGroup('dom', false); setGroup('hw', false); setGroup('a', false); setGroup('o', false);
   setPlaceGroup('a', true);   // systems: campaign is on by default (user)
-  $('gc-bReset').addEventListener('click', resetView);
-  $('gc-bSys').addEventListener('click', function () { if (shipSystem()) flyShip(); });
 
   // ---------------- overlay: ruler, leaders, marks ----------------
   var v3 = new THREE.Vector3(), placed = [], CARD = { 0: 'NORTH', 90: 'EAST', 180: 'SOUTH', 270: 'WEST' };
@@ -5333,6 +5306,91 @@ el.appendChild(d);
     if (R() < (S.feat === 'ruined empire' ? 0.4 : 0.14)) put({ name: nm(function () { return pick(R, STATN) + ' ' + word(R); }), type: 'void station', moons: [], note: 'derelict // ' + pick(R, DERELICT) + (R() < 0.4 ? ' // salvage: ' + (R() < 0.5 ? 'dark age cache' : 'xenos relics') : '') });
     if (R() < (S.feat === 'ill-omened' ? 0.35 : 0.1)) put({ name: nm(function () { return 'the ' + pick(R, GRAVEN); }), type: 'debris field', moons: [], note: 'starship graveyard // ' + pick(R, GRAVEYARD) });
   }
+  // ---- trade: what a system's ports have to spare, by barter. reads only each body's type and note, so it works on every star (canon, generated
+  // or gm-edited) without changing any of them; its own random stream per system. sparse on purpose: most systems have no port, ports spare little.
+  // salvage (old night ruins, dark age caches, xenos ruins, wrecks) is found, not traded. goods are tier 4 (invented) on stars of inequity's categories ----
+  var TPORT = { 'hive world': 0.3, 'forge world': 0.3, 'civilised world': 0.12, 'fortress world': 0.08, 'war world': 0.04, 'agri-world': 0.08, 'mining world': 0.08, 'pleasure world': 0.08,
+    'shrine world': 0.04, 'cemetery world': 0.02, 'knight world': 0.04, 'penal world': 0.03, 'feudal world': 0.01, 'ocean world': 0.02, 'desert world': 0.01, 'gas giant': 0.01, 'ringed giant': 0.02,
+    'asteroid belt': 0.01, 'ice belt': 0.01, 'void station': 0.3 };
+  var TBOOST = /cold trade port|orbital docks|fuel skimming|cloud-mining|rings mined|shipbreakers|helium harvest|comet harvesters|belt miners|refit yard|navigator house|pirate haven|ork held|exodite|grain fleets/;
+  var TSHUT = /quarantine|sealed by custodian|vox silent|derelict|unknown species|hrud warrens|khrave|aeldari claim|overrun|do not|purged|no guards below orbit|no settlement survives|engulfed by a warp storm/;
+  var TSALV = /old night ruins|dark age (vault|cache)|xenos ruins|ruins: [a-z ]+|salvage: [a-z ]+|wreck of a crusade fleet|starship graveyard|orbital docks derelict|cities intact|iron men graveyard|necrontyr ruins/;
+  var TG = {
+    forge: [['tech', 'lasguns|bolt rounds|void armour plate|menial servitors|gun servitors|machine parts|augmetic limbs|cogitator cores|plasma coils|auspex arrays|lascutters|macrocannon shells'], ['fuel', 'refined promethium']],
+    hive: [['goods', 'munitions|textiles|tools|rebreathers|ration bricks|recaf'], ['crew', 'hands for hire|hive-gang muscle'], ['tech', 'vox sets|las-cells']],
+    civ: [['goods', 'fine goods|medicae stocks|textiles|tools|amasec|recaf'], ['crew', 'hands for hire|a chirurgeon'], ['tech', 'vox sets']],
+    fortress: [['tech', 'munitions|las-cells|flak armour|torpedoes, a pair|void-shield parts'], ['crew', 'veteran armsmen']],
+    agri: [['goods', 'grain|livestock|ration bricks|fresh water|seed stock|fruit'], ['crew', 'farmhands']],
+    mining: [['goods', 'blasting charges|drill heads'], ['fuel', 'crude promethium'], ['crew', 'hardened miners']],
+    feudal: [['goods', 'beast hides|grain|timber|tallow|hand-forged blades|draught beasts'], ['crew', 'raw recruits']],
+    ocean: [['goods', 'fish|pearl shell|whale oil|fresh water']],
+    shrine: [['goods', 'illuminated texts|incense|relic copies'], ['crew', 'pilgrims seeking passage']],
+    knight: [['tech', 'forged plate|munitions|las-cells'], ['crew', 'squires, landless']],
+    pleasure: [['goods', 'amasec|vintages|silks|narcotics'], ['crew', 'entertainers']],
+    penal: [['crew', 'convict labour|penal legionaries'], ['goods', 'ore, rough']],
+    gas: [['fuel', 'refined promethium|plasma fuel|deuterium']],
+    belt: [['goods', 'ore, rough|ice'], ['fuel', 'crude promethium'], ['crew', 'void-born hands']],
+    station: [['goods', 'off-world goods|second-hand ship parts|contraband'], ['fuel', 'refined promethium'], ['crew', 'hands for hire|a navigator, unhoused'], ['tech', 'navigator charts|astropathic relay, one message']],
+    pirate: [['goods', 'stolen cargo|contraband|ship parts, stripped'], ['tech', 'weapons, no questions'], ['crew', 'pressed crew']],
+    ork: [['goods', 'scrap|captured lasguns|ork-built shells|squig hides'], ['tech', 'a big gun, mostly working']],
+    eldar: [['goods', 'wraithbone trinkets|star charts, cryptic']]
+  };
+  var TWANT = { forge: 'raw metals|radioactives|archeotech|servitor stock', hive: 'food|water|raw materials', civ: 'food|luxuries|raw materials', fortress: 'food|munitions|hands', agri: 'machine parts|tools|munitions',
+    mining: 'food|water|tools|medicae stocks', feudal: 'tools|weapons|medicae stocks', ocean: 'machine parts|metals', shrine: 'relics|passage for pilgrims', knight: 'machine parts|raw metals', pleasure: 'luxuries|xenos curios',
+    penal: 'food|guards', gas: 'machine parts|food', belt: 'food|air|machine parts', station: 'fuel|news|anything off-world', pirate: 'anything|your ship (watch them)', ork: 'guns|a fight', eldar: 'for you to leave' };
+  var TWONDER = LST('grav-plates, self-levelling|las-lance, still charged|suspensor field|archeotech auspex|stc fragment, partial|void-shield projector, unknown pattern|medicae regenerator|power cells that never drain|plasma core, pre-strife|null-field generator|cogitator, too clever (forbidden)|hololith of a lost world');
+  var TXREL = LST('xenos relics, purpose unknown|crystal shards that hum|bone-smooth artefacts|living metal shard (forbidden)');
+  var TWRECK = LST('macrocannon, salvageable|plasma drive parts|void armour plate|torpedoes, unspent|cogitator with its logs|machine spirit, sullen|geller field coils');
+  // the station model each kind of port shows (station.html): pregen names, or kit sizes (op 0 waystation, 1 port, 2 naval yard)
+  var TMODEL = { forge: [{ pre: 'shore dock' }, { op: 2 }, { pre: 'repair yard' }], hive: [{ op: 2 }, { pre: 'orbital city' }, { op: 1 }], civ: [{ op: 1 }, { pre: 'imperator station' }, { op: 0 }],
+    fortress: [{ pre: 'star fortress' }, { pre: 'imperator station' }], agri: [{ op: 0 }, { pre: 'ring dock' }], mining: [{ pre: 'mining outpost' }, { pre: 'asteroid outpost' }], feudal: [{ op: 0 }, { pre: 'ring dock' }],
+    ocean: [{ op: 0 }, { pre: 'ring dock' }], shrine: [{ op: 0 }, { pre: 'imperator station' }], knight: [{ op: 0 }, { pre: 'imperator station' }], pleasure: [{ op: 1 }, { pre: 'ring dock' }], penal: [{ pre: 'armed asteroid station' }],
+    gas: [{ pre: 'ring dock' }, { pre: 'listening post' }], belt: [{ pre: 'asteroid outpost' }, { pre: 'mining outpost' }], station: [{ pre: 'listening post' }, { op: 0 }, { pre: 'repair yard' }, { pre: 'armed asteroid station' }],
+    pirate: [{ pre: 'armed asteroid station' }, { pre: 'corrupted hub' }], ork: [{ pre: 'ork rok' }, { pre: 'ork scrap fort' }, { pre: 'ork great rok' }], eldar: [{ pre: 'craftworld spire' }, { pre: 'spindle city' }] };
+  var TKIND = { 'forge world': 'forge', 'hive world': 'hive', 'civilised world': 'civ', 'fortress world': 'fortress', 'war world': 'fortress', 'agri-world': 'agri', 'mining world': 'mining', 'desert world': 'mining',
+    'feudal world': 'feudal', 'ocean world': 'ocean', 'shrine world': 'shrine', 'cemetery world': 'shrine', 'knight world': 'knight', 'pleasure world': 'pleasure', 'penal world': 'penal', 'gas giant': 'gas', 'ringed giant': 'gas',
+    'ice giant': 'gas', 'asteroid belt': 'belt', 'ice belt': 'belt', 'void station': 'station', 'xenos world': 'ork', 'maiden world': 'eldar' };
+  var TRANK = ['forge', 'hive', 'fortress', 'civ', 'station', 'pirate', 'ork', 'eldar', 'pleasure', 'agri', 'mining', 'knight', 'shrine', 'penal', 'gas', 'belt', 'ocean', 'feudal'];
+  var TQTY = ['a little', 6, 'some', 3, 'plenty', 1];
+  function tradeKind(b) {
+    var n = b.note || '';
+    if (/pirate haven/.test(n)) return 'pirate'; if (/ork held/.test(n)) return 'ork'; if (/exodite/.test(n)) return 'eldar';
+    return TKIND[b.type] || null;
+  }
+  function tradeOf(key, d) {
+    var R = mkRnd(hashStr('trade:' + key)), ports = [], salv = [];
+    d.bodies.forEach(function (b, bi) {
+      var n = b.note || '', k = tradeKind(b), p = (k === 'ork' || k === 'eldar') ? 0.15 : (TPORT[b.type] || 0);
+      p *= 0.75; if (TBOOST.test(n)) p += 0.25;
+      if (TSHUT.test(n)) p = 0;
+      if (k && R() < p) ports.push({ b: b, bi: bi, k: k });
+      if (TSALV.test(n) && R() < 0.3) salv.push({ b: b, bi: bi, n: n });
+    });
+    ports.sort(function (a, c) { return TRANK.indexOf(a.k) - TRANK.indexOf(c.k); }); ports = ports.slice(0, 2);   // two at most: the biggest operations
+    var out = ports.map(function (p) {
+      var b = p.b, n = b.note || '', offers = [], y = (n.match(/yields ([^/]+)/) || [])[1];
+      if (y) y.split(', ').forEach(function (g) { g = g.trim(); if (g && !/cache|ruins/.test(g) && R() < 0.7) offers.push({ t: 'goods', g: g }); });   // a world sells what it yields first
+      var pools = TG[p.k] || [], m = 1 + Math.floor(R() * R() * 3.2);
+      while (m-- > 0 && pools.length) { var pl = pick(R, pools), g = pick(R, LST(pl[1])); if (!offers.some(function (o) { return o.g === g; })) offers.push({ t: pl[0], g: g }); }
+      if (/famine|blight|tithe overdue|worked out/.test(n)) offers = offers.slice(0, 1);
+      offers = offers.slice(0, 4);
+      offers.forEach(function (o, i) { o.q = wpick(R, TQTY); if (o.q === 'plenty' && i > 0) o.q = 'some'; });
+      if (R() < 0.12) offers = [];   // sometimes nothing to spare at all
+      var mdl = TMODEL[p.k] || [{ op: 0 }], model = mdl[/hive|forge|fortress/.test(p.k) ? 0 : Math.floor(R() * mdl.length)], seed = Math.floor(R() * 0xffffff);
+      var suf = p.k === 'hive' || p.k === 'forge' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : (p.k === 'belt' || p.k === 'gas' ? 'camp|rig' : 'downport|orbital|station')));
+      var name = p.k === 'station' || p.k === 'pirate' ? b.name : b.name.replace(/^the /, '') + ' ' + pick(R, LST(suf));
+      var wants = LST(TWANT[p.k] || 'nothing'), w = [pick(R, wants)]; if (R() < 0.4) { var w2 = pick(R, wants); if (w2 !== w[0]) w.push(w2); }
+      return { body: b.name, type: b.type, kind: p.k, name: name, offers: offers, wants: w, model: model.pre ? { pre: model.pre } : { op: model.op, seed: seed.toString(16) } };
+    });
+    var sv = salv.slice(0, 1).map(function (s) {
+      var n = s.n, items = [], m = R() < 0.35 ? 0 : 1 + (R() < 0.3 ? 1 : 0), what = (n.match(TSALV) || [''])[0];
+      var pool = /xenos|ruins: (?!old night)|necrontyr/.test(what) ? TXREL : (/wreck|graveyard|derelict/.test(what) ? TWRECK : TWONDER);
+      while (m-- > 0) { var g = pick(R, pool); if (items.indexOf(g) < 0) items.push(g); }
+      return { body: s.b.name, type: s.b.type, what: what, items: items, berth: s.b.type === 'void station' || s.b.type === 'debris field' || s.b.type === 'space hulk' };
+    });
+    return { ports: out, salvage: sv };
+  }
+
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
   // heresy canon: orks, hrud, aeldari, khrave, dark eldar, rangdan. read back from 40k (tier 2): necrontyr, slaugth, tarellians. none of the 41st-millennium races
@@ -6189,6 +6247,7 @@ el.appendChild(d);
   // ---- generate / configure / erase ----
   function afterSystemChange(s) {
     rebuildPins();   // also relabels local stars (a renamed record renames its added markers too)
+    try { window.dispatchEvent(new Event('gc-ship')); } catch (e) { /* ignore */ }   // an edited record can change what the ship's ports spare
     if (tier === 2 && sysCtx && s && sysCtx.key === s.key) {
       var def = sysDef(s.key);
       if (!def) { goLocal(focus, 40, sysCtx.star.p); sysCtx = null; return; }
@@ -6856,6 +6915,14 @@ el.appendChild(d);
     setShip(e, n, u, at, !moved, typeof o.body === 'string' ? o.body : null, typeof o.star === 'string' ? o.star.slice(0, 80) : null);   // a moved ship is published once, so every device agrees
   };
   api.flyTo = function (id) { if (byId[id]) openPlace(id, true); };
+  // the trade section: the ship's system, its worlds and what its ports spare (null in transit). the page decides who may see what
+  api.tradeHere = function () {
+    var ss = shipSystem(), d = ss ? sysDef(ss.key) : null;
+    if (!d) return null;
+    var t = tradeOf(ss.key, d);
+    return { key: ss.key, star: d.star, at: ship.body, bodies: d.bodies.map(function (b) { return { name: b.name, type: b.type }; }), ports: t.ports, salvage: t.salvage };
+  };
+  api.tradeTest = function (key) { var d = sysDef(key); return d ? tradeOf(key, d) : null; };   // testing: any system by key
   api.tier = function () { return tier; };   // 0 galaxy / 1 local group / 2 system
   api.goTier = function (i) { if (i !== tier) { var b = $('gc-bT' + i); if (b) b.click(); } };   // the scale buttons' own logic (selection, else the ship)
   api.vizState = function () { return viz ? viz.state() : null; };
@@ -7133,13 +7200,14 @@ el.appendChild(d);
 })();
 </script>
 <script>
-/* PAGE LAYOUT // desktop (>= 1100 px) gets the layout strip: "2 columns" (html.wide2: navigation pinned left, the rest right) or
-   "1 column" (today's page). remembered per device (vt_layout). phones and the full-page map view (?map=1) are never changed. */
+/* PAGE LAYOUT // desktop (>= 1100 px) always gets the sections layout (html.wide html.wide2 html.secs); phones and narrow windows
+   keep the single column. the full-page map view (?map=1) is never changed. the "2 columns" layout and the layout switch were
+   removed (user, 2026-12-18): html.wide2 stays as the base rules the sections layout builds on */
 (function () {
   'use strict';
   var html = document.documentElement, mq = window.matchMedia ? window.matchMedia('(min-width: 1100px)') : null;
-  function pref() { var v = safeStorageGet('vt_layout'); return v === '1' || v === '2' ? v : 's'; }   // default: sections
-  // 2 columns: the map panel's control rows float over the chart's top-left (#gc-float), as in the map view; put back on leaving
+  ['vt_layout', 'vt_cols', 'vt_split'].forEach(function (k) { safeStorageRemove(k); });   // the old layout choice and divider sizes
+  // the map panel's control rows float over the chart's top-left (#gc-float), as in the map view; put back on leaving
   var mp = document.getElementById('gc-mappanel'), order = null, fl = null;
   function floatOn() {
     if (fl || !mp) return;
@@ -7153,118 +7221,27 @@ el.appendChild(d);
     order.forEach(function (el) { mp.appendChild(el); });   // original order: title, date, chart, scale, overlays, systems, key, status, index
     fl.parentNode.removeChild(fl); fl = null; order = null;
   }
-  // the strip's left end: the gm's warp button on desktop; in 2 columns also the title and connection line.
-  // each is put back exactly where it came from (homes are taken once, before anything moves)
+  // the header strip (#layoutBar): the title and connection line, moved in on desktop. each is put back exactly where it came
+  // from (homes are taken once, before anything moves)
   var lead = document.getElementById('lbLead'), t1 = document.querySelector('.wrap>h1');
   if (t1 && !t1.id) t1.id = 'pageTitle';
-  var LEAD = ['warpTestBtn', 'pageTitle', 'connLine'], homes = {};
+  var LEAD = ['pageTitle', 'connLine'], homes = {};
   LEAD.forEach(function (id) { var el = document.getElementById(id); if (el) homes[id] = { parent: el.parentNode, next: el.nextSibling }; });
   function home(id) { var el = document.getElementById(id), h = homes[id]; if (el && h && (el.parentNode !== h.parent || el.nextSibling !== h.next)) h.parent.insertBefore(el, h.next); }
   function setLead(ids) {   // ids that belong in the strip, in strip order
     LEAD.slice().reverse().forEach(function (id) { if (ids.indexOf(id) < 0) home(id); });   // back home: last first, so each "next" is in place
     ids.forEach(function (id) { var el = document.getElementById(id); if (el && lead) lead.appendChild(el); });
   }
-  // 2 columns: the strip itself becomes the left column's header line (first in .wrap); the warp button goes under log out
+  // on desktop the strip goes first in .wrap, where the sections menu takes it in
   var bar = document.getElementById('layoutBar'), barHome = bar ? { parent: bar.parentNode, next: bar.nextSibling } : null, wrap = document.querySelector('.wrap');
   function placeBar(inWrap) {
     if (!bar || !wrap) return;
     if (inWrap) { if (bar.parentNode !== wrap) wrap.insertBefore(bar, wrap.firstChild); }
     else if (bar.parentNode !== barHome.parent) barHome.parent.insertBefore(bar, barHome.next);
   }
-  function placeWarp() { var w = document.getElementById('warpTestBtn'), lo = document.getElementById('logoutBtn'); if (w && lo) lo.parentNode.insertBefore(w, lo.nextSibling); }
-  // the dice bar is only shown in 2 columns, where it sits under the header line in the left column: it lives in .wrap for good
+  // the dice bar is only shown on desktop: it lives in .wrap for good, and the sections menu takes it in
   (function () { var dl = document.getElementById('dkLine'); if (dl && wrap) wrap.appendChild(dl); })();
-  // 2 columns: the left column is its own scroll area (#gc-left), so its scrollbar sits on the left, by the column divider, and the
-  // page itself does not scroll. its pieces are gathered in order, and handed back to .wrap when leaving
-  var leftCol = null;
-  function leftIds() { var s = Array.prototype.slice.call(wrap.querySelectorAll(':scope > section.group:not(#gc-root), #gc-left > section.group')); return [document.getElementById('layoutBar'), document.getElementById('dkLine')].concat(s, [document.getElementById('logoutBtn'), document.getElementById('warpTestBtn')]); }
-  function leftOn() {
-    if (!wrap) return;
-    if (!leftCol) { leftCol = document.createElement('div'); leftCol.id = 'gc-left'; }
-    if (leftCol.parentNode !== wrap) wrap.insertBefore(leftCol, document.getElementById('gc-root'));
-    leftIds().forEach(function (el) { if (el) leftCol.appendChild(el); });
-  }
-  function leftOff() {
-    if (!leftCol || !leftCol.parentNode) return;
-    while (leftCol.firstChild) wrap.appendChild(leftCol.firstChild);   // same order as before: sections, log out (bar and warp button are homed after)
-    leftCol.parentNode.removeChild(leftCol);
-  }
-  // column divider (2 columns): drag to resize the columns. the left column's share of the page width is stored (vt_cols, 0..1) and
-  // re-applied on resize; the left column keeps at least 420px and the map column at least 500px. none stored = 40 / 60
-  var vsplit = null, LEFT_MIN = 420, RIGHT_MIN = 500;
-  if (wrap) {
-    vsplit = document.createElement('div'); vsplit.id = 'gc-vsplit'; vsplit.tabIndex = 0;
-    vsplit.setAttribute('role', 'separator'); vsplit.setAttribute('aria-orientation', 'vertical'); vsplit.setAttribute('aria-label', 'resize the columns');
-    vsplit.title = 'drag to resize // double-click: reset';
-    wrap.appendChild(vsplit);
-  }
-  function colShare() { var v = parseFloat(safeStorageGet('vt_cols')); return v > 0 && v < 1 ? v : 0; }
-  function setCols(px, keep) {   // px: left column width, or 0 = back to 40 / 60
-    if (!px) { html.style.removeProperty('--lw'); if (keep) safeStorageRemove('vt_cols'); return; }
-    var total = wrap.clientWidth, w = Math.max(LEFT_MIN, Math.min(total - 18 - RIGHT_MIN, px));
-    html.style.setProperty('--lw', Math.round(w) + 'px');
-    if (keep) safeStorageSet('vt_cols', (w / total).toFixed(4));
-  }
-  function applyCols() { if (!html.classList.contains('wide2')) { setCols(0); return; } var s = colShare(); if (s) setCols(s * wrap.clientWidth); else setCols(0); }
-  if (vsplit) {
-    var dragX = null;
-    vsplit.addEventListener('pointerdown', function (ev) { ev.preventDefault(); dragX = ev.clientX; vsplit.classList.add('gc-drag'); try { vsplit.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } });
-    vsplit.addEventListener('pointermove', function (ev) { if (dragX === null) return; setCols(ev.clientX - wrap.getBoundingClientRect().left - 9, true); });
-    function endCols() { dragX = null; vsplit.classList.remove('gc-drag'); }
-    vsplit.addEventListener('pointerup', endCols); vsplit.addEventListener('pointercancel', endCols);
-    vsplit.addEventListener('dblclick', function () { setCols(0, true); });
-    vsplit.addEventListener('keydown', function (ev) {
-      var step = ev.shiftKey ? 80 : 20, cur = (document.getElementById('gc-left') || wrap).getBoundingClientRect().width;
-      if (ev.key === 'ArrowLeft') { ev.preventDefault(); setCols(cur - step, true); }
-      else if (ev.key === 'ArrowRight') { ev.preventDefault(); setCols(cur + step, true); }
-      else if (ev.key === 'Home' || ev.key === 'Enter') { ev.preventDefault(); setCols(0, true); }
-    });
-    window.addEventListener('resize', applyCols);
-  }
-  // the dice bar is exactly as tall as the left column's header line (both have an 8 px gap under them), so "[ - voidship status ]"
-  // and "[ - navigation ]" sit level; it follows the header when it grows (the connection-lost line)
-  function syncHead() { if (bar) html.style.setProperty('--hdrH', html.classList.contains('wide2') ? bar.getBoundingClientRect().height + 'px' : 'auto'); }   // exact (fractional) height, so the two titles match to the pixel
-  if (bar && window.ResizeObserver) new ResizeObserver(syncHead).observe(bar);
-  // draggable divider between the map and navigation data (2 columns). the split is stored as navigation data's share of the column
-  // (vt_split, 0..1), so it holds across window sizes. none stored: navigation data sizes to its content (max 32vh)
-  var root = document.getElementById('gc-root'), nav = document.getElementById('gc-navdata'), split = null, MAP_MIN = 240, NAV_MIN = 70;
-  if (root && nav) {
-    split = document.createElement('div'); split.id = 'gc-split'; split.tabIndex = 0;
-    split.setAttribute('role', 'separator'); split.setAttribute('aria-orientation', 'horizontal'); split.setAttribute('aria-label', 'resize map and navigation data');
-    split.title = 'drag to resize // double-click: reset';
-    root.insertBefore(split, nav);
-  }
-  function share() { var v = parseFloat(safeStorageGet('vt_split')); return v > 0 && v < 1 ? v : 0; }
-  function setNav(px, keep) {   // px: navigation data height, or 0 = back to content-sized
-    if (!nav) return;
-    if (!px) { nav.style.flex = ''; html.classList.remove('gc-sized'); if (keep) safeStorageRemove('vt_split'); return; }
-    var total = root.clientHeight, h = Math.max(NAV_MIN, Math.min(total - MAP_MIN, px));
-    nav.style.flex = '0 0 ' + Math.round(h) + 'px'; html.classList.add('gc-sized');
-    if (keep) safeStorageSet('vt_split', (h / total).toFixed(4));
-  }
-  function applySplit() { if (!html.classList.contains('wide2') || html.classList.contains('secs')) { setNav(0); return; } /* sections: navigation data is a side column, no divider */ var s = share(); if (s) setNav(s * root.clientHeight); else setNav(0); }
-  if (split) {
-    var dragY = null;
-    split.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault(); dragY = ev.clientY; split.classList.add('gc-drag');
-      try { split.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-    });
-    split.addEventListener('pointermove', function (ev) {
-      if (dragY === null) return;
-      setNav(nav.getBoundingClientRect().bottom - ev.clientY - split.offsetHeight / 2, true);   // divider follows the pointer
-    });
-    function end() { dragY = null; split.classList.remove('gc-drag'); }
-    split.addEventListener('pointerup', end); split.addEventListener('pointercancel', end);
-    split.addEventListener('dblclick', function () { setNav(0, true); });
-    split.addEventListener('keydown', function (ev) {
-      var step = ev.shiftKey ? 80 : 20, cur = nav.getBoundingClientRect().height;
-      if (ev.key === 'ArrowUp') { ev.preventDefault(); setNav(cur + step, true); }
-      else if (ev.key === 'ArrowDown') { ev.preventDefault(); setNav(cur - step, true); }
-      else if (ev.key === 'Home' || ev.key === 'Enter') { ev.preventDefault(); setNav(0, true); }
-    });
-    window.addEventListener('resize', applySplit);
-  }
-  // 2 columns: the page has no scrollbar, but focus and scrollIntoView can still scroll it, pushing the header line and the
+  // desktop: the page has no scrollbar, but focus and scrollIntoView can still scroll it, pushing the header line and the
   // navigation title off the top with no way back. undo any such scroll at once
   function pinTop(e) {
     if (!html.classList.contains('wide2')) return;
@@ -7277,7 +7254,7 @@ el.appendChild(d);
   // sections (html.secs): a menu rail picks one section, which fills the rest of the screen: view frame on top, info panels tiled
   // beneath. navigation is #gc-root as in 2 columns; the others get #sx-<key> frames. every moved element leaves a comment marker
   // and goes back to it on leaving (secOff), before anything else is homed. the open section is per device (vt_sec)
-  var SX = [['nav', 'navigation'], ['ship', 'voidship'], ['crew', 'crew'], ['chron', 'chronicle'], ['fate', 'fate']], sxMoved = [], sxEls = [];
+  var SX = [['nav', 'navigation'], ['ship', 'voidship'], ['crew', 'crew'], ['chron', 'chronicle'], ['fate', 'fate'], ['trade', 'trade']], sxMoved = [], sxEls = [];
   function sxPref() { var s = safeStorageGet('vt_sec'); return SX.some(function (x) { return x[0] === s; }) ? s : 'nav'; }
   function park(el, into) { if (!el || !el.parentNode) return; var c = document.createComment('sx'); el.parentNode.insertBefore(c, el); sxMoved.push([el, c]); into.appendChild(el); }
   function pnl(id) { var e = document.getElementById(id); return e ? e.closest('.panel') : null; }
@@ -7291,7 +7268,6 @@ el.appendChild(d);
     html.setAttribute('data-sec', k); safeStorageSet('vt_sec', k);
     Array.prototype.forEach.call(document.querySelectorAll('#sx-menu .sx-mi:not(.sx-sub)'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sx') === k ? 'true' : 'false'); });
     sxTier();
-    if (k === 'nav') applySplit();
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignore */ }   // the starmap and the ship wireframe re-measure
   }
   // navigation's three scales (galaxy / local group / system) sit under it in the menu, in place of the map's scale buttons.
@@ -7326,6 +7302,7 @@ el.appendChild(d);
     f.i.appendChild(dos);
     f = frame('sx-chron'); park(pnl('logList'), f.v); park(pnl('clockList'), f.i);
     f = frame('sx-fate'); park(pnl('diceResult'), f.v); park(pnl('rollHistory'), f.i);
+    f = frame('sx-trade'); park(pnl('trDock'), f.v); park(pnl('trOffers'), f.i); park(pnl('trWants'), f.i); park(pnl('trWorlds'), f.i);
     html.classList.add('secs');
     if (typeof renderCrew === 'function') renderCrew();   // the open member's dossier goes to the info frame
     showSec(sxPref());
@@ -7339,28 +7316,106 @@ el.appendChild(d);
     sxEls.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); sxEls = [];
     if (typeof renderCrew === 'function') renderCrew();
   }
-  function apply() {
-    var wide = !!(mq && mq.matches) && !html.classList.contains('map-mode'), p = pref();
-    var two = wide && (p === '2' || p === 's'), sx = wide && p === 's';   // sections builds on the 2-column rules
-    if (!sx) secOff();   // first: everything it moved goes back to where it was taken from
+  function apply() {   // desktop: sections. narrower (or the map view): the single column
+    var wide = !!(mq && mq.matches) && !html.classList.contains('map-mode');
+    if (!wide) secOff();   // first: everything it moved goes back to where it was taken from
     html.classList.toggle('wide', wide);
-    html.classList.toggle('wide2', two);
-    if (two) floatOn(); else floatOff();
-    // strip contents: 1 column on desktop = warp button (pinned strip, as before); 2 columns = title and connection line (header line)
-    if (!two || sx) leftOff();   // hand the left column's pieces back first, so everything below finds its home
-    setLead(!wide ? [] : (two ? ['pageTitle', 'connLine'] : ['warpTestBtn']));
-    placeBar(two);
-    if (two && !sx) { placeWarp(); leftOn(); }
-    if (sx) secOn();
-    syncHead(); applyCols();
-    applySplit();
-    Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lay') === p ? 'true' : 'false'); });
+    html.classList.toggle('wide2', wide);
+    if (wide) floatOn(); else floatOff();
+    setLead(wide ? ['pageTitle', 'connLine'] : []);
+    placeBar(wide);
+    if (wide) secOn();
   }
-  Array.prototype.forEach.call(document.querySelectorAll('#layoutBar [data-lay]'), function (b) {
-    b.addEventListener('click', function () { safeStorageSet('vt_layout', b.getAttribute('data-lay')); apply(); });
-  });
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply); }
   apply();
+})();
+</script>
+<script>
+/* TRADE // barter only: what the ports in the ship's system have to spare. players see a port's list only while the ship orbits its world
+   (ship.body), and find salvage only by going there; the gm sees everything. like the passcode gate, a table convenience, not security.
+   the docked view is station.html in a frame, loaded the first time the panel is on screen */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var fr = $('trFrame'), dock = $('trDock'), empty = $('trEmpty');
+  if (!fr || !dock) return;
+  var sel = null, sent = '', ready = false, loaded = false, last = null;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function isGM() { return typeof currentUser !== 'undefined' && !!currentUser && currentUser.type === 'gm'; }
+  function frameTo(m) {   // m: { pre } or { op, seed, view }, or null for none
+    var k = m ? JSON.stringify(m) : '';
+    fr.style.visibility = m ? 'visible' : 'hidden';
+    if (!m || !loaded || !ready || k === sent) return;
+    sent = k; try { fr.contentWindow.postMessage(m, location.origin); } catch (e) { /* ignore */ }
+  }
+  function load() { if (loaded) return; loaded = true; fr.src = 'station.html'; }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || e.source !== fr.contentWindow || !e.data || !e.data.stationReady) return;
+    ready = true; sent = ''; render();
+  });
+  fr.addEventListener('load', function () { ready = false; sent = ''; });   // moving the panel reloads the frame: wait for it again
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { load(); render(); } }).observe(dock);
+  else load();
+
+  function render() {
+    var T = window.GalChart && GalChart.tradeHere ? GalChart.tradeHere() : null, gm = isGM();
+    var name = $('trName'), sub = $('trSub'), of = $('trOffers'), wa = $('trWants'), wl = $('trWorlds'), st = $('trPorts');
+    if (!T) {
+      empty.hidden = false; empty.innerHTML = '<b>in transit</b>// no port in reach'; frameTo(null);
+      name.textContent = 'no port'; sub.textContent = '// the ship is between systems'; of.innerHTML = '<div class="tr-note">// nowhere to trade. press on.</div>';
+      wa.textContent = '--'; $('trSys').textContent = 'system'; wl.innerHTML = '<div>// in transit</div>'; st.innerHTML = ''; return;
+    }
+    // what this viewer may see: every port by name (a station shows from orbit); salvage only where the ship is, unless gm
+    var all = T.ports.map(function (p) { return { p: p, body: p.body }; }).concat(T.salvage.filter(function (s) { return gm || s.body === T.at; }).map(function (s) { return { s: s, body: s.body }; }));
+    if (last !== T.key + '|' + T.at) { sel = null; last = T.key + '|' + T.at; }   // the ship moved: show what is where it is now
+    var i = all.findIndex(function (a) { return a.body === sel; });
+    if (i < 0) i = all.findIndex(function (a) { return a.body === T.at; });
+    if (i < 0) i = 0;
+    var it = all[i]; sel = it ? it.body : null;
+    var here = !!it && it.body === T.at, hidden = !!it && !here && !gm;
+    st.innerHTML = '';
+    all.forEach(function (a, k) {
+      if (k === 0 && a.p) st.insertAdjacentHTML('beforeend', '<span>port //</span>');
+      if (a.s && (k === 0 || all[k - 1].p)) st.insertAdjacentHTML('beforeend', '<span>salvage //</span>');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'gc-btn' + (a.s ? ' tr-salv' : ''); b.textContent = a.p ? a.p.name : a.s.body;
+      b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+      b.addEventListener('click', function () { sel = a.body; render(); }); st.appendChild(b);
+    });
+    st.insertAdjacentHTML('beforeend', '<span class="tr-sp">' + esc(T.star) + (all.length ? '' : ' // no port') + '</span>');
+    $('trSys').textContent = T.star + ' system';
+    wl.innerHTML = T.bodies.map(function (b) {
+      var isP = T.ports.some(function (p) { return p.body === b.name; }), isS = T.salvage.some(function (s) { return s.body === b.name; }) && (gm || b.name === T.at);
+      return '<div class="' + (isP ? 'tr-p' : '') + (it && it.body === b.name ? ' tr-on' : '') + '"><b>' + (isP ? 'port' : (isS ? 'salvage' : '--')) + '</b><span>' + esc(b.name) + ' // ' + esc(b.type) + '</span><i>' + (b.name === T.at ? '&lt; ship' : '') + '</i></div>';
+    }).join('');
+    if (!it) {
+      empty.hidden = false; empty.innerHTML = '<b>no port</b>// nothing here trades with outsiders'; frameTo(null);
+      name.textContent = 'no port'; sub.textContent = '// ' + T.star + ' system'; of.innerHTML = '<div class="tr-note">// nowhere to trade. press on.</div>'; wa.textContent = '--';
+      return;
+    }
+    if (it.p) {
+      var p = it.p, m = p.model.pre ? { pre: p.model.pre } : { op: p.model.op, seed: p.model.seed, view: here ? 'berth' : 'station' };
+      empty.hidden = true; frameTo(m);
+      name.textContent = p.name; sub.textContent = '// ' + p.type + ' // ' + p.body + (here ? ' // in orbit' : '');
+      if (hidden) { of.innerHTML = '<div class="tr-gt">for barter</div><div class="tr-note">// unknown. make orbit of ' + esc(p.body) + ' to see what they spare</div>'; wa.textContent = 'unknown'; return; }
+      of.innerHTML = '<div class="tr-gt">for barter</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party sees this in orbit of ' + esc(p.body) + '</div>' : '') +
+        (p.offers.length ? p.offers.map(function (o) { return '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
+      wa.textContent = p.wants.join(', ');
+    } else {
+      var s = it.s;
+      if (s.berth) { empty.hidden = true; frameTo({ pre: 'corrupted hub' }); }
+      else { empty.hidden = false; empty.innerHTML = '<b>ground site</b>// no berth. shuttles only<br>// ' + esc(s.body) + ': ' + esc(s.what); frameTo(null); }
+      name.textContent = s.body; sub.textContent = '// salvage // ' + s.what;
+      of.innerHTML = '<div class="tr-gt">salvage</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party finds this in orbit of ' + esc(s.body) + '</div>' : '') +
+        (s.items.length ? s.items.map(function (g) { return '<div class="tr-of tr-wonder"><span class="tr-t">' + (/xenos|crystal|bone|living/.test(g) ? 'xenos' : 'wonder') + '</span><span class="tr-g">' + esc(g) + '</span><span class="tr-q">if you can take it</span></div>'; }).join('') : '<div class="tr-note">// picked clean</div>');
+      wa.textContent = 'no one to barter with';
+    }
+  }
+  var rt = null;
+  function soon() { clearTimeout(rt); rt = setTimeout(render, 120); }
+  window.addEventListener('gc-ship', soon);
+  window.addEventListener('resize', soon);   // also fired when a section opens
+  window.TradeView = { render: render };
+  soon();
 })();
 </script>
 <script>

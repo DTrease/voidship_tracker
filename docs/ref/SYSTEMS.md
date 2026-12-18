@@ -71,12 +71,14 @@ About 40% of solid worlds get one: a canyon, caverns, a crater, a peak or range,
 
 ## The planet viewer (index.html, `viz.build`)
 
-When a world is selected, its wireframe shows:
+Worlds, gas giants and their moons are drawn as holograms in the ship schematic's style: a dark solid body, a tight glowing rim, scan lines about 5px apart, a bright outline and the occasional glitch bar (more often when the hull is damaged; none with reduced motion). Land is a shade brighter than the sea, with relief contours; gas giants are banded. Worlds with air (all giants; rocky worlds unless airless, dead, barren or tomb) get a faint rim halo and a slow dashed envelope (halo only on ringed giants). Stars (and binary companions) are holo too: a lit body with slowly churning granulation cells, a hot rim, the corona spikes and dashed envelope as before; a black hole is a dark sphere showing only its rim. Asteroids, ice and debris fields and shattered worlds are lumpy holo rocks (debris wreckage stays as line boxes). Only stations and hulks stay wireframe. The look was tried first in `docs/mockups/planet-holo.html`.
+
+When a world is selected, the viewer shows:
 - **Surface features:** up to four. The survey's own landmark, ruins, dark age vault or warp storm comes first. Then 0-3 more are drawn at random, from features typical of the world type plus impact basins, canyons, mountain ranges, volcanoes and rifts. Gas giants get great storms, storm bands or dark vortices. They're spread round the globe and labelled.
-- **Coastlines:** for worlds with open water (ocean, jungle, agri, hive, civilised, feudal, death and similar, unless airless or burning). A bright coast and a dim shallows line are traced from a seeded noise field. Ocean worlds get about 5% land (islands); the others get 30-50%. The grid is dimmed on these worlds so the continents read.
+- **Coastlines:** for worlds with open water (ocean, jungle, agri, hive, civilised, feudal, death and similar, unless airless or burning). Seas and a bright coastline come from a seeded wave field in the shader. Ocean worlds get about 5% land (islands); the others get 30-50%.
 - **Ice caps:** large on frozen worlds and ice worlds, smaller on cold ones, sometimes thin on temperate ones, and bigger where the note mentions a glacier.
 
-Lore worlds keep their known features and get no invented coastlines. Eta Crucis keeps the old single-feature roll and no coastlines, so it looks exactly as before. All of this is drawn on every device from a seed; nothing is stored.
+Lore worlds keep their known features and get no invented coastlines. Eta Crucis keeps the old single-feature roll and no coastlines; only its drawing style changed to the hologram (the user's choice, 2026-12-17). All of this is drawn on every device from a seed; nothing is stored.
 
 ## Not used yet
 

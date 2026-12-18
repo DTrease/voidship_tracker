@@ -2,3 +2,6 @@
 
 # copyrighted rulebooks and source PDFs (local only)
 sources/
+
+# raw station STL archives (local only; originals unzipped to sources/stations)
+models/space_station_stls/

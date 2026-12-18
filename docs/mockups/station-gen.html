@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station Generator Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=block" rel="stylesheet">
+<style>
+:root{--bg:#020a04;--panel:#031107;--panel2:#041709;--border:#0f4d1f;--green:#39ff6b;--green-dim:#1e8f3a;--text:#8fffab;--dim:#3f8a52;--hi:#c2ffd1;--term:'VT323','VT323 Dots',monospace;--gap:10px}
+*{box-sizing:border-box;scrollbar-color:var(--green-dim) var(--panel);scrollbar-width:thin}
+html{font-size:117%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--term);padding:12px;text-shadow:1px 0 1.6px rgba(57,255,107,.35),-.8px 0 1.6px rgba(57,255,107,.18)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:15;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 1px,rgba(0,255,64,.05) 2px,rgba(0,0,0,0) 3px)}
+::selection{background:rgba(57,255,107,.28);color:var(--hi)}
+.note{color:var(--dim);font-size:.75rem;border:1px dashed var(--border);padding:8px 10px;margin:0 0 10px;max-width:1280px}
+.note span{color:var(--green)}
+.btn{font-family:var(--term);background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:.15rem .45rem;min-height:1.65rem;font-size:.75rem;letter-spacing:.04em;text-shadow:inherit;cursor:pointer}
+.btn.on{border-color:var(--green);background:rgba(57,255,107,.1);color:var(--hi)}
+.btn.add{border-style:dashed}
+.wrap{display:flex;gap:var(--gap);max-width:1280px;height:720px}
+.view{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
+.dock{position:relative;flex:1 1 0;min-height:0;background:var(--bg);border:1px solid var(--border);overflow:hidden}
+.dock canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab}
+.dock svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dock .ft{position:absolute;right:6px;bottom:4px;font-size:.75rem;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.dock .ld{position:absolute;left:8px;top:6px;font-size:.75rem;color:var(--dim)}
+.strip{display:flex;gap:.35rem;align-items:center;font-size:.75rem;color:var(--dim);flex:none;flex-wrap:wrap}
+.strip .sp{margin-left:auto}
+.info{flex:0 0 22rem;display:flex;flex-direction:column;gap:var(--gap)}
+.panel{background:var(--panel);border:1px solid var(--border);padding:8px 10px;box-shadow:inset 0 0 14px rgba(57,255,107,.04)}
+.pt{margin:0 0 6px;font-size:1rem;color:var(--green);letter-spacing:.12em;text-transform:uppercase;font-weight:normal;text-shadow:0 0 5px rgba(57,255,107,.6)}
+.pt::before{content:'> '}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:.75rem}
+.kv span{color:var(--dim)} .kv i{font-style:normal;color:var(--text)}
+.arms{font-size:.75rem}
+.arms div{display:flex;gap:8px;border-bottom:1px solid rgba(15,77,31,.6);padding:2px 0}
+.arms b{font-weight:normal;color:var(--dim);width:3.4rem;flex:none}
+.catp{max-width:1280px;margin-top:var(--gap)}
+.catrow{margin-top:6px}
+.gt{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:.75rem;color:var(--green);letter-spacing:.16em;text-transform:uppercase}
+.gt::before,.gt::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border))}
+.gt::after{background:linear-gradient(90deg,var(--border),transparent)}
+.cat{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.tile{display:flex;flex-direction:column;gap:2px;padding:3px;border:1px solid var(--border);background:var(--panel2);cursor:pointer;font-family:var(--term);color:var(--text);font-size:.75rem;text-align:left;text-shadow:inherit}
+.tile img{width:100%;display:block}
+.tile .sd{color:var(--dim)}
+.tile:hover{border-color:var(--green-dim)}
+.tile.on{border-color:var(--green);background:rgba(57,255,107,.1);color:var(--hi)}
+.dimt{color:var(--dim);font-size:.75rem}
+/* embed mode (?embed): just the dock view, for other mockups to frame */
+html.embed body{padding:0;overflow:hidden}
+html.embed .note,html.embed .strip,html.embed .info,html.embed .catp{display:none}
+html.embed .wrap{height:100vh;max-width:none}
+html.embed .dock{border:none}
+</style>
+<script>if (/[?&]embed/.test(location.search)) document.documentElement.classList.add('embed');</script>
+</head>
+<body>
+<div class="note">mockup // imperial stations <span>assembled at random from the modular kit</span> (butlerjr), your sword docked at a frigate berth, all to one scale (1 mm of the print = about 30 m). pick an operation size and reroll. drag to turn. local only: the kit parts load from the gitignored sources folder.</div>
+<div class="wrap">
+  <div class="view">
+    <div class="dock" id="dock"><svg id="ink"></svg><div class="ld" id="ld">// loading kit</div><div class="ft" id="ft"></div></div>
+    <div class="strip">operation // <button class="btn" data-k="0" type="button">waystation</button><button class="btn on" data-k="1" type="button">port</button><button class="btn" data-k="2" type="button">naval yard</button>
+      <span style="margin-left:10px">view //</span><button class="btn on" data-f="0" type="button">station</button><button class="btn" data-f="1" type="button">berth</button>
+      <span class="sp" id="seed"></span><button class="btn" id="prev" type="button">&lt; prev</button><button class="btn" id="next" type="button">next &gt;</button><button class="btn add" id="reroll" type="button">reroll</button></div>
+  </div>
+  <div class="info">
+    <div class="panel"><h2 class="pt" id="nm">station</h2>
+      <div class="kv" id="kv"></div></div>
+    <div class="panel"><h2 class="pt" id="armsT">arms</h2><div class="arms" id="arms"></div></div>
+  </div>
+</div>
+<div class="panel catp">
+  <div class="strip"><h2 class="pt" style="margin:0">catalogue</h2><span>// the pregens, then every station the generator makes for these seeds. click one to inspect it; arrow keys step through</span><span class="sp" id="batch"></span><button class="btn add" id="more" type="button">new batch</button></div>
+  <div id="cat"><div class="dimt">// drawing stations</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async function () {
+  'use strict';
+  var BASE = '../../sources/stations/_kit/';
+  var box = document.getElementById('dock'), ink = document.getElementById('ink');
+  var rdr = new THREE.WebGLRenderer({ antialias: true }); rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); rdr.setClearColor(0x020a04, 1);
+  box.insertBefore(rdr.domElement, box.firstChild);
+  var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+  var U = { uStep: { value: 1 }, uThick: { value: 0.3 }, uBar: { value: new THREE.Vector3() } };
+  var VS = 'uniform vec3 uBar; varying vec3 vN; varying float vY; void main(){ vN = normalize(normalMatrix * normal); vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vec4 mv = viewMatrix * w; if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+  var FS = 'uniform float uStep; uniform float uDim; uniform float uLit; varying vec3 vN; varying float vY;\n' +
+    'void main(){ vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82), BG = vec3(0.008, 0.04, 0.016);\n' +
+    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;\n' +
+    '  float fres = pow(1.0 - abs(n.z), 2.4), lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
+    '  float f = vY / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
+    '  vec3 c = G * (0.035 + 0.9 * fres + 0.1 * lam) + G * line * (0.06 + 0.24 * lam);\n' +
+    '  c = mix(c, HI * (0.3 + 0.7 * max(fres, lam * 0.4)), uLit);\n' +
+    '  gl_FragColor = vec4(BG + c * uDim, 1.0); }';
+  var VSO = 'uniform vec3 uBar; uniform float uThick; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vec4 mv = viewMatrix * w; mv.xyz += normalize(normalMatrix * normal) * uThick; if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+  var FSO = 'uniform float uDim; uniform float uLit; void main(){ gl_FragColor = vec4(mix(vec3(0.224, 1.0, 0.42) * 0.9, vec3(0.76, 1.0, 0.82), uLit) * uDim, 1.0); }';
+  function mats(dim, lit) {
+    var u = { uStep: U.uStep, uThick: U.uThick, uBar: U.uBar, uDim: { value: dim }, uLit: { value: lit } };
+    return [new THREE.ShaderMaterial({ uniforms: u, vertexShader: VSO, fragmentShader: FSO, side: THREE.BackSide }),
+            new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, extensions: { derivatives: true } })];
+  }
+  var MS = mats(0.85, 0), MSHIP = mats(1, 0.3);
+  function parse(buf, norm) {
+    var dv = new DataView(buf), nv = dv.getUint32(4, true), nt = dv.getUint32(8, true), lo = [], hi = [], i;
+    for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(12 + i * 4, true); hi[i] = dv.getFloat32(24 + i * 4, true); }
+    var q = new Uint16Array(buf, 36, nv * 3), pos = new Float32Array(nv * 3);
+    for (i = 0; i < nv * 3; i++) { var a = i % 3; pos[i] = lo[a] + q[i] / 65535 * (hi[a] - lo[a]); }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    var w32 = dv.getUint32(0, true) === 0x32334D56, io = 36 + nv * 6; if (w32 && io % 4) io += 2;   // 'VM32': 32-bit indices (models of many parts)
+    g.setIndex(new THREE.BufferAttribute(w32 ? new Uint32Array(buf, io, nt * 3) : new Uint16Array(buf, io, nt * 3), 1)); g.computeVertexNormals();
+    return { g: g, lo: lo, hi: hi };
+  }
+  function solid(par, g, m) { var grp = new THREE.Group(); (m || MS).forEach(function (mm, i) { var o = new THREE.Mesh(g, mm); o.renderOrder = i; grp.add(o); }); par.add(grp); return grp; }
+
+  // ---------- load the kit and the ship ----------
+  var KIT = await (await fetch(BASE + 'kit.json')).json(), GEO = {};
+  await Promise.all(Object.keys(KIT).map(async function (id) { GEO[id] = parse(await (await fetch(BASE + id + '.bin')).arrayBuffer()).g; }));
+  // the sword: ship.mesh.bin is in its own units (x length, y beam, z up); scaled to 50 mm, a frigate berth's length
+  var SHIP = parse(await (await fetch('../../ship.mesh.bin')).arrayBuffer()), sL = SHIP.hi[0] - SHIP.lo[0], sK = 50 / sL;
+  SHIP.g.translate(-(SHIP.lo[0] + SHIP.hi[0]) / 2, -(SHIP.lo[1] + SHIP.hi[1]) / 2, -(SHIP.lo[2] + SHIP.hi[2]) / 2); SHIP.g.scale(sK, sK, sK);
+  var shipBeam = (SHIP.hi[1] - SHIP.lo[1]) * sK;
+
+  // ---------- the pregens: whole station models, each sized to the scale proposed for it (km, its longest side) ----------
+  // previews from the station survey (sources/stations/_preview). sizes and uses are proposals (tier 4); credits from each zip's licence
+  var PB = '../../sources/stations/_preview/';
+  var PRE = [
+    { bin: 'combo__imperator.bin', name: 'imperator station', km: 3, from: 'imperial // modhail', use: 'port, naval anchorage', lic: 'no licence file' },
+    { f: /Assembled\.stl/, name: 'star fortress', km: 5, from: 'imperial // mkhand industries', use: 'highport, naval bastion', lic: 'no licence file' },
+    { f: /smallstation2/, rot: [90, 0, 0], name: 'asteroid outpost', km: 0.8, from: 'imperial // ogemo1', use: 'frontier outpost, mining', lic: 'cc by-nd' },
+    { f: /ArmedLargeStation/, rot: [90, 0, 0], name: 'armed asteroid station', km: 1.2, from: 'imperial // ogemo1', use: 'armed outpost, frontier port', lic: 'cc by-nd' },
+    { bin: 'bfg__mining.bin', name: 'mining outpost', km: 1, from: 'imperial // bfg terrain', use: 'mining claim, frontier outpost', lic: 'no licence text' },
+    { bin: 'bfg__listening.bin', name: 'listening post', km: 1.4, from: 'imperial // bfg terrain', use: 'picket, astropathic relay, border watch', lic: 'no licence text' },
+    { bin: 'bfg__repair_yard.bin', rot: [0, 0, 35.5], name: 'repair yard', km: 3.5, from: 'imperial // bfg terrain', use: 'refit and repair, naval tender', lic: 'no licence text' },
+    { bin: 'bfg__repair_ring.bin', name: 'ring dock', km: 2, from: 'imperial // bfg terrain', use: 'docking ring, pylons for moored ships', lic: 'no licence text' },
+    { bin: 'combo__shoredock.bin', name: 'shore dock', km: 8, from: 'imperial // butlerjr', use: 'highport, shipyard', lic: 'no licence file' },
+    { f: /Jupitercity/, name: 'orbital city', km: 16, from: 'imperial // jimjimjimmyjim', use: 'hive orbital, sector capital', lic: 'cc by' },
+    { f: /NurgleCorruptionOrbit/, name: 'corrupted hub', km: 3, from: 'imperial (fallen) // jimjimjimmyjim', use: 'tainted or derelict station', lic: 'cc by' },
+    { f: /ST_Ork_SpaceStation/, name: 'ork scrap fort', km: 3, from: 'crude xenos // jimjimjimmyjim', use: 'ork station, pirate den', lic: 'cc by' },
+    { f: /\\rok1\.stl/, name: 'ork rok', km: 2, from: 'crude xenos // jimjimjimmyjim', use: 'rok fortress', lic: 'cc by' },
+    { f: /m_rok1/, name: 'ork rok, armed', km: 2.5, from: 'crude xenos // jimjimjimmyjim', use: 'rok fortress', lic: 'cc by' },
+    { f: /\\rok2\.stl/, name: 'ork great rok', km: 4, from: 'crude xenos // jimjimjimmyjim', use: 'rok fortress, warlord seat', lic: 'cc by' },
+    { f: /zener/, name: 'pylon station', km: 4, from: 'exotic xenos // hneirk', use: 'xenos station, research', lic: 'cc by-nc-sa' },
+    { f: /Centauri_Base/, name: 'pyramid outpost', km: 2, from: 'xenos // badhaircut', use: 'xenos outpost', lic: 'no licence file' },
+    { f: /Orbital_City/, name: 'spindle city', km: 3, from: 'sleek xenos // quenton3212', use: 'xenos city, waystation', lic: 'cc by-nc' },
+    { bin: 'mx__spacecity.bin', name: 'craftworld spire', km: 3, from: 'sleek xenos // mortani_', use: 'eldar haven, exodite or corsair hold', lic: 'cc by' },
+    { bin: 'bfg__webway.bin', name: 'webway gate', km: 6, from: 'sleek xenos // bfg terrain', use: 'eldar gate, ruin, forbidden route', lic: 'no licence text' }
+  ];
+  var MAN = await (await fetch(PB + 'manifest.json')).json();
+  PRE.forEach(function (p) { if (p.bin) return; var r = MAN.find(function (m) { return m.bin && p.f.test(m.file); }); p.bin = r ? r.bin : null; });
+  PRE = PRE.filter(function (p) { return p.bin; });
+  // rot: turn a model upright (the asteroid stations came as y-up OBJ files); bounds are re-read after turning
+  function orient(m, r) {
+    if (r) { m.g.rotateX(r[0] * Math.PI / 180); m.g.rotateY(r[1] * Math.PI / 180); m.g.rotateZ(r[2] * Math.PI / 180); }
+    m.g.computeBoundingBox(); m.lo = m.g.boundingBox.min.toArray(); m.hi = m.g.boundingBox.max.toArray(); return m;
+  }
+  await Promise.all(PRE.map(async function (p) { p.geo = orient(parse(await (await fetch(PB + p.bin)).arrayBuffer()), p.rot); }));
+  function assemblePre(p, parent, hd) {
+    while (parent.children.length) parent.remove(parent.children[0]);
+    var G = (hd && p.hd) || p.geo, d = [G.hi[0] - G.lo[0], G.hi[1] - G.lo[1], G.hi[2] - G.lo[2]], k = (p.km / 0.03) / Math.max(d[0], d[1], d[2]);
+    var grp = solid(parent, G.g); grp.scale.setScalar(k);
+    grp.position.set(-(G.lo[0] + G.hi[0]) / 2 * k, -(G.lo[1] + G.hi[1]) / 2 * k, -(G.lo[2] + G.hi[2]) / 2 * k);
+    var hx = d[0] * k / 2, hy = d[1] * k / 2, hz = d[2] * k / 2;
+    // the sword holds station off one side, for scale (no berths marked on the pregens yet)
+    var sy = -(hy + shipBeam + 25), sh = solid(parent, SHIP.g, MSHIP); sh.position.set(0, sy, 0);
+    // centre the pair (station and ship), not the station alone
+    var cy = -sy / 2; grp.position.y += cy; sh.position.y += cy;
+    return { anchors: [[p.name, new THREE.Vector3(0, cy, hz * 0.8)], ['sword class // for scale', new THREE.Vector3(0, sy + cy, 0)]], far: Math.max(hx, (hy - sy) / 2 + 30, hz, Math.hypot(hx, hy) * 0.85) };
+  }
+  function buildPre(p) {
+    var r = assemblePre(p, root, true); anchors = r.anchors; span = r.far;
+    document.getElementById('nm').textContent = p.name;
+    document.getElementById('kv').innerHTML = '<span>origin</span><i>' + p.from + '</i><span>size</span><i>about ' + p.km + ' km</i><span>suits</span><i>' + p.use + '</i><span>licence</span><i>' + p.lic + '</i>';
+    document.getElementById('armsT').textContent = 'notes';
+    document.getElementById('arms').innerHTML = '<div><b>berths</b><span>not marked yet</span></div><div><b>scale</b><span>sword beside it, 1.6 km</span></div>';
+    document.getElementById('ft').textContent = 'dock ref pre-' + (seed + 1) + ' // ' + p.name + ' // to scale';
+    document.getElementById('seed').textContent = 'pregen // ' + (seed + 1) + ' of ' + PRE.length;
+  }
+  document.getElementById('ld').textContent = '';
+
+  // ---------- the generator ----------
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function pick(R, a) { return a[Math.floor(R() * a.length)]; }
+  var OPS = [   // arms, basic sections before the docks, dock pieces per arm, docks to pick from, ends
+    { name: 'waystation', arms: [1, 2], lead: [1, 2], docks: [1], from: ['f1', 'f2'], ends: ['eB', 'eF'] },
+    { name: 'port', arms: [3, 4], lead: [1, 2], docks: [1, 1, 2], from: ['f1', 'f2', 'c1', 'cf'], ends: ['eB', 'eF', 'eC'] },
+    { name: 'naval yard', arms: [5, 6], lead: [1, 3], docks: [1, 2, 2], from: ['c2', 'cf', 'c1', 'f2'], ends: ['eC', 'eG', 'eC', 'eB'] }
+  ];
+  var SOCK = { 1: [[0]], 2: [[0, 3], [0, 2]], 3: [[0, 2, 4], [0, 1, 3]], 4: [[0, 1, 3, 4], [0, 2, 3, 5]], 5: [[0, 1, 2, 3, 4]], 6: [[0, 1, 2, 3, 4, 5]] };
+  var DN = { f1: 'frigate dock', f2: 'double frigate dock', c1: 'cruiser dock', c2: 'double cruiser dock', cf: 'cruiser + frigate dock' };
+  var EN = { eB: 'plain cap', eF: 'frigate spire', eC: 'cruiser spire', eG: 'gloriana spire' };
+  var NAMES = ['vesk', 'orbis kaldor', 'carthon', 'mycifur', 'sarnath', 'thule', 'herat', 'baal secundus', 'pelagon', 'ostra'];
+  function generate(op, seed) {
+    var R = rng(seed), O = OPS[op], n = O.arms[0] + Math.floor(R() * (O.arms[1] - O.arms[0] + 1)), socks = pick(R, SOCK[n]), rot = Math.floor(R() * 6);
+    var plan = { hubRot: rot, arms: [], name: pick(R, NAMES) };
+    socks.forEach(function (s) {
+      var pieces = [], lead = O.lead[0] + Math.floor(R() * (O.lead[1] - O.lead[0] + 1)), nd = pick(R, O.docks), i;
+      for (i = 0; i < lead; i++) pieces.push('arm');
+      for (i = 0; i < nd; i++) { pieces.push(pick(R, O.from)); if (i < nd - 1 && R() < 0.5) pieces.push('arm'); }
+      pieces.push(pick(R, O.ends));
+      plan.arms.push({ sock: (s + rot) % 6, pieces: pieces });
+    });
+    // the voidship's berth: the first frigate-sized dock found (a cruiser dock takes a frigate too)
+    plan.arms.some(function (a, ai) { var k = a.pieces.findIndex(function (p) { return p[0] === 'f' || p === 'cf'; }); if (k < 0) k = a.pieces.findIndex(function (p) { return p[0] === 'c' && p[1] !== undefined && KIT[p].kind === 'dock'; }); if (k >= 0) { plan.berth = [ai, k]; return true; } return false; });
+    return plan;
+  }
+
+  // ---------- assemble (kit units = mm, stl axes: z up), then turn the whole thing to three's y-up ----------
+  var root = new THREE.Group(); root.rotation.x = -Math.PI / 2; sc.add(root);
+  var anchors = [], span = 100;
+  // builds the station into a group (stl axes); returns its label anchors, reach and arm rows. used for the main view and the thumbnails
+  function assemble(plan, parent, hd) {
+    while (parent.children.length) parent.remove(parent.children[0]);
+    var anchors = [];
+    var H = KIT.hub, hc = H.c;
+    var hub = solid(parent, (hd && HDK.hub) || GEO.hub); hub.position.set(-hc[0], -hc[1], -hc[2] + 0);   // hub centred on the origin, socket height at z 0
+    anchors.push(['hub', new THREE.Vector3(0, 0, 18)]);
+    var far = 50, rows = [];
+    plan.arms.forEach(function (a, ai) {
+      var th = a.sock * Math.PI / 3, arm = new THREE.Group(); arm.rotation.z = th; parent.add(arm);
+      var s = H.r, desc = [];
+      a.pieces.forEach(function (pid, pi) {
+        var m = KIT[pid], g = solid(arm, (hd && HDK[pid]) || GEO[pid]);
+        g.position.set(s - m.x0 - m.a, -m.yc, -m.zc);   // the piece's arm core starts where the last one ended
+        if (m.kind === 'dock') desc.push(DN[pid]); if (m.kind === 'end') desc.push(EN[pid]);
+        if (plan.berth && plan.berth[0] === ai && plan.berth[1] === pi) {
+          // the sword lies along the gantry, its keel level with the arm, bow outward
+          var side = Math.abs(m.side[0]) > Math.abs(m.side[1]) ? -1 : 1, y = side * (Math.max(Math.abs(m.side[0]), Math.abs(m.side[1])) + shipBeam / 2 + 0.5);
+          var sh = solid(arm, SHIP.g, MSHIP); sh.position.set(s + m.step / 2, y, 0);
+          var c = new THREE.Vector3(s + m.step / 2, y, 0); anchors.push(['berth // sword class', arm.localToWorld(c.clone()), arm, c]);
+          var hl = new THREE.Vector3(s + m.step / 2 - 20, y * 0.45, 0); anchors.push([DN[pid], null, arm, hl]);
+        }
+        s += m.step;
+      });
+      far = Math.max(far, s);
+      rows.push('<div><b>arm ' + (ai + 1) + '</b><span>' + (a.pieces.filter(function (p) { return p === 'arm'; }).length) + ' sections // ' + desc.join(' // ') + '</span></div>');
+      if (ai === plan.arms.length - 1 || ai === 0) { var e = new THREE.Vector3(s - 10, 0, 6); anchors.push([ai === 0 ? EN[a.pieces[a.pieces.length - 1]] : 'arm ' + (ai + 1), null, arm, e]); }
+    });
+    var docks = plan.arms.reduce(function (n, a) { return n + a.pieces.filter(function (p) { return KIT[p].kind === 'dock'; }).length; }, 0);
+    return { anchors: anchors, far: far, rows: rows, docks: docks };
+  }
+  function build(plan) {
+    var r = assemble(plan, root, true), rows = r.rows, docks = r.docks, km = (r.far * 2 * 0.03).toFixed(1);
+    anchors = r.anchors; span = r.far;
+    document.getElementById('armsT').textContent = 'arms';
+    document.getElementById('nm').textContent = plan.name + ' station';
+    document.getElementById('kv').innerHTML = '<span>operation</span><i>' + OPS[op].name + '</i><span>arms</span><i>' + plan.arms.length + ' of 6 sockets</i><span>docks</span><i>' + docks + '</i><span>span</span><i>about ' + km + ' km</i><span>berth</span><i>' + (plan.berth ? 'frigate berth, arm ' + (plan.berth[0] + 1) : 'none free') + '</i>';
+    document.getElementById('arms').innerHTML = rows.join('');
+    document.getElementById('ft').textContent = 'dock ref kit-' + seed.toString(16) + ' // ' + OPS[op].name + ' // to scale';
+    document.getElementById('seed').textContent = 'seed // ' + seed.toString(16);
+  }
+  var op = 1, seed = 0x5eed01;
+  // ---------- detail: the big view swaps in detailed meshes (sources/.../hd/) as they load; thumbnails keep the light ones ----------
+  var HDK = {}, hdBusy = {}, HDKB = BASE + 'hd/', HDPB = PB + 'hd/';
+  function loadBin(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(parse); }
+  function ensureHD() {
+    var want = [];
+    if (op === 3) {
+      var p = PRE[seed];
+      if (!p.hd && !hdBusy[p.bin]) { hdBusy[p.bin] = 1; want.push(loadBin(HDPB + p.bin.replace(/\//g, '__')).then(function (m) { p.hd = orient(m, p.rot); }, function () {})); }
+    } else {
+      var ids = { hub: 1 }; generate(op, seed).arms.forEach(function (a) { a.pieces.forEach(function (id) { ids[id] = 1; }); });
+      Object.keys(ids).forEach(function (id) { if (!HDK[id] && !hdBusy[id]) { hdBusy[id] = 1; want.push(loadBin(HDKB + id + '.bin').then(function (m) { HDK[id] = m.g; }, function () {})); } });
+    }
+    if (!want.length) return;
+    var o = op, s = seed, ld = document.getElementById('ld'); ld.textContent = '// loading detail';
+    Promise.all(want).then(function () { ld.textContent = ''; if (op === o && seed === s) go(); });
+  }
+  function go() {   // op 3: a pregen, seed = its index
+    if (op === 3) buildPre(PRE[seed]); else build(generate(op, seed));
+    ensureHD();
+    document.querySelectorAll('[data-k]').forEach(function (x) { x.classList.toggle('on', +x.dataset.k === op); });
+    document.querySelectorAll('.cat .tile').forEach(function (t) { t.classList.toggle('on', +t.dataset.op === op && +t.dataset.seed === seed); });
+  }
+  document.querySelectorAll('[data-k]').forEach(function (b) { b.addEventListener('click', function () { op = +b.dataset.k; go(); }); });
+  document.getElementById('reroll').addEventListener('click', function () { if (op === 3) op = 1; seed = (Math.random() * 0xffffff) | 0; go(); });
+
+  // ---------- catalogue: a batch of stations per operation size, drawn as thumbnails; click one to inspect it ----------
+  var TS = 220, trd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); trd.setSize(TS, TS); trd.setClearColor(0x020a04, 1);
+  var tsc = new THREE.Scene(), troot = new THREE.Group(); troot.rotation.x = -Math.PI / 2; tsc.add(troot);
+  var tcam = new THREE.PerspectiveCamera(30, 1, 1, 5000), PER = 8, batch = 0, list = [];
+  function seedFor(o, i) { return ((batch * 977 + o * 131 + i * 7919 + 1) * 2654435761 >>> 8) & 0xffffff; }
+  function thumb(o, s) {
+    var plan = o === 3 ? null : generate(o, s), r = o === 3 ? assemblePre(PRE[s], troot) : assemble(plan, troot), d = r.far * (o === 3 ? 3.2 : 3.5);
+    tcam.position.set(d * Math.sin(0.6) * Math.cos(0.75), d * Math.sin(0.75), d * Math.cos(0.6) * Math.cos(0.75)); tcam.lookAt(0, 0, 0);
+    var vis = 2 * d * Math.tan(15 * Math.PI / 180); U.uStep.value = vis / TS * 4; U.uThick.value = vis / TS * 0.9; U.uBar.value.set(0, 0, 0);
+    tsc.updateMatrixWorld(); trd.render(tsc, tcam);
+    return { img: trd.domElement.toDataURL(), plan: plan, r: r };
+  }
+  async function catalogue() {
+    var el = document.getElementById('cat'); el.innerHTML = ''; list = [];
+    document.getElementById('batch').textContent = 'batch // ' + (batch + 1);
+    // the pregens first: the same every batch
+    var prow = document.createElement('div'); prow.className = 'catrow';
+    prow.innerHTML = '<div class="gt">[ pregens ]</div>'; var pg = document.createElement('div'); pg.className = 'cat'; prow.appendChild(pg); el.appendChild(prow);
+    for (var j = 0; j < PRE.length; j++) {
+      var pt = thumb(3, j), ptile = document.createElement('button');
+      ptile.type = 'button'; ptile.className = 'tile'; ptile.dataset.op = 3; ptile.dataset.seed = j;
+      ptile.innerHTML = '<img alt="" src="' + pt.img + '"><span>' + PRE[j].name + ' // ' + PRE[j].km + ' km</span><span class="sd">' + PRE[j].from + '</span>';
+      ptile.addEventListener('click', (function (j2) { return function () { op = 3; seed = j2; go(); box.scrollIntoView({ block: 'nearest' }); }; })(j));
+      pg.appendChild(ptile); list.push([3, j]);
+      await new Promise(function (res) { setTimeout(res, 0); });
+    }
+    for (var o = 0; o < OPS.length; o++) {
+      var row = document.createElement('div'); row.className = 'catrow';
+      row.innerHTML = '<div class="gt">[ ' + OPS[o].name + ' ]</div>'; var g = document.createElement('div'); g.className = 'cat'; row.appendChild(g); el.appendChild(row);
+      for (var i = 0; i < PER; i++) {
+        var s = seedFor(o, i), t = thumb(o, s), tile = document.createElement('button');
+        tile.type = 'button'; tile.className = 'tile'; tile.dataset.op = o; tile.dataset.seed = s;
+        tile.innerHTML = '<img alt="" src="' + t.img + '"><span>' + t.plan.name + ' // ' + t.plan.arms.length + (t.plan.arms.length === 1 ? ' arm' : ' arms') + ' // ' + t.r.docks + (t.r.docks === 1 ? ' dock' : ' docks') + '</span><span class="sd">' + s.toString(16) + '</span>';
+        tile.addEventListener('click', (function (o2, s2) { return function () { op = o2; seed = s2; go(); box.scrollIntoView({ block: 'nearest' }); }; })(o, s));
+        g.appendChild(tile); list.push([o, s]);
+        await new Promise(function (res) { setTimeout(res, 0); });   // keep the page responsive while drawing
+      }
+    }
+    while (troot.children.length) troot.remove(troot.children[0]);
+    go();
+  }
+  function step(d) {
+    var i = list.findIndex(function (x) { return x[0] === op && x[1] === seed; });
+    i = i < 0 ? 0 : (i + d + list.length) % list.length; op = list[i][0]; seed = list[i][1]; go();
+  }
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.getElementById('more').addEventListener('click', function () { batch++; catalogue(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+
+  // ---------- labels: outside the object, leader lines ending in small arrowheads ----------
+  var tmp = new THREE.Vector3();
+  function labels() {
+    var out = '', used = [];
+    anchors.forEach(function (a, i) {
+      if (a[2]) tmp.copy(a[3]).applyMatrix4(a[2].matrixWorld); else tmp.copy(a[1]).applyMatrix4(root.matrixWorld);
+      tmp.project(cam); if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) return;
+      var x = (tmp.x * 0.5 + 0.5) * W, y = (0.5 - tmp.y * 0.5) * H, left = x < W * 0.5, tw = a[0].length * 8 + 12;
+      var lx = left ? Math.max(tw, x - 90) : Math.min(W - tw, x + 90), ly = Math.max(26, Math.min(H - 26, y + (i % 2 ? 48 : -48)));
+      var x0 = left ? lx - tw : lx, x1 = left ? lx : lx + tw, hit = true, n = 0;
+      while (hit && n++ < 12) { hit = used.some(function (u) { return Math.abs(u[2] - ly) < 20 && x0 < u[1] && x1 > u[0]; }); if (hit) ly += 22; }
+      used.push([x0, x1, ly]);
+      var dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      out += '<line x1="' + lx.toFixed(1) + '" y1="' + ly.toFixed(1) + '" x2="' + (x - ux * 3).toFixed(1) + '" y2="' + (y - uy * 3).toFixed(1) + '" stroke="#1e8f3a" stroke-width=".75"/>' +
+        '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l' + (-ux * 6 - uy * 3).toFixed(1) + ' ' + (-uy * 6 + ux * 3).toFixed(1) + 'l' + (uy * 6).toFixed(1) + ' ' + (-ux * 6).toFixed(1) + 'z" fill="#39ff6b"/>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly - 3).toFixed(1) + '" text-anchor="' + (left ? 'end' : 'start') + '" font-family="VT323" font-size="14" letter-spacing=".06em" fill="#39ff6b">' + a[0].toUpperCase() + '</text>';
+    });
+    ink.innerHTML = out;
+  }
+
+  // ---------- run ----------
+  var focus = 0, fc = new THREE.Vector3(), rr = 300;
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { document.querySelectorAll('[data-f]').forEach(function (x) { x.classList.toggle('on', x === b); }); focus = +b.dataset.f; }); });
+  var W = 0, H = 0, yaw = 0.6, pitch = 0.55, drag = null, idle = 0, last = performance.now(), nextBar = 3, barT = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var w = box.clientWidth, h = box.clientHeight;
+    if (w && h && (w !== W || h !== H)) { W = w; H = h; rdr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (!drag) { if (idle > 0) idle -= dt; else yaw += dt * 0.04; }
+    var bt = null; anchors.forEach(function (a) { if (a[0].indexOf('berth') === 0) bt = a[3].clone().applyMatrix4(a[2].matrixWorld); });
+    var want = focus && bt ? bt : new THREE.Vector3(), wr = focus && bt ? 95 : span * 2.3, k = 1 - Math.exp(-dt * 4);
+    fc.lerp(want, k); rr += (wr - rr) * k;
+    var r = rr;
+    cam.position.set(fc.x + r * Math.sin(yaw) * Math.cos(pitch), fc.y + r * Math.sin(pitch), fc.z + r * Math.cos(yaw) * Math.cos(pitch)); cam.lookAt(fc);
+    var vis = 2 * r * Math.tan(15 * Math.PI / 180); U.uStep.value = vis / H * 5; U.uThick.value = vis / H * 1.1;
+    nextBar -= dt; if (nextBar <= 0) { U.uBar.value.set((Math.random() - 0.5) * vis * 0.8, vis * 0.012, (Math.random() < 0.5 ? -1 : 1) * vis * 0.02); barT = 0.12; nextBar = 4 + Math.random() * 7; }
+    if (barT > 0) { barT -= dt; if (barT <= 0) U.uBar.value.set(0, 0, 0); }
+    sc.updateMatrixWorld(); rdr.render(sc, cam); labels();
+  }
+  var cv = rdr.domElement;
+  cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } });
+  cv.addEventListener('pointermove', function (e) { if (!drag) return; yaw = drag.yaw - (e.clientX - drag.x) * 0.008; pitch = Math.max(-1.3, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.006)); });
+  cv.addEventListener('pointerup', function () { drag = null; idle = 3; });
+  window.StationGen = { view: function (y, p, f) { yaw = y; pitch = p; idle = 999; if (f !== undefined) document.querySelector('[data-f="' + f + '"]').click(); }, set: function (o, s) { op = o; seed = s; go(); } };
+  // embed: ?embed&pre=<pregen name> or ?embed&op=0..2&seed=<hex>&view=berth; a parent page can also postMessage { pre | op, seed, view }
+  function show(q) {
+    if (q.pre) { var i = PRE.findIndex(function (p) { return p.name === q.pre; }); if (i >= 0) { op = 3; seed = i; } }
+    else if (q.op !== undefined) { op = +q.op; seed = typeof q.seed === 'string' ? parseInt(q.seed, 16) : (+q.seed || 1); }
+    var f = q.view === 'berth' && op < 3 ? 1 : 0; document.querySelectorAll('[data-f]').forEach(function (x) { x.classList.toggle('on', +x.dataset.f === f); }); focus = f;
+    go();
+  }
+  if (document.documentElement.classList.contains('embed')) {
+    var QS = new URLSearchParams(location.search), q0 = {}; QS.forEach(function (v, k) { q0[k] = v; });
+    show(q0); requestAnimationFrame(frame);
+    window.addEventListener('message', function (e) { if (e.data && typeof e.data === 'object' && (e.data.pre || e.data.op !== undefined)) show(e.data); });
+    if (window.parent !== window) window.parent.postMessage({ sgReady: 1 }, '*');   // tell the framing page it can send a station now
+  } else { go(); requestAnimationFrame(frame); catalogue(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station View</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=block" rel="stylesheet">
+<style>
+/* the trade section's docked view, framed by index.html. ?pre=<station name> or ?op=0..2&seed=<hex>&view=berth|station; the parent can also postMessage the same */
+html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'VT323','VT323 Dots',monospace}
+#dock{position:absolute;inset:0}
+#dock canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#dock svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ft{position:absolute;right:6px;bottom:4px;font-size:.88rem;color:#3f8a52;letter-spacing:.06em;text-transform:uppercase;text-shadow:1px 0 1.6px rgba(57,255,107,.35)}
+.ld{position:absolute;left:8px;top:6px;font-size:.88rem;color:#3f8a52;text-shadow:1px 0 1.6px rgba(57,255,107,.35)}
+</style>
+</head>
+<body>
+<div id="dock"><svg id="ink"></svg><div class="ld" id="ld">// loading</div><div class="ft" id="ft"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async function () {
+  'use strict';
+  var MB = 'models/stations/', KB = MB + 'kit/';
+  var box = document.getElementById('dock'), ink = document.getElementById('ink'), ld = document.getElementById('ld');
+  var rdr = new THREE.WebGLRenderer({ antialias: true }); rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); rdr.setClearColor(0x020a04, 1);
+  box.insertBefore(rdr.domElement, box.firstChild);
+  var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+  // the ship schematic's hologram: dark body, glowing rim, scan lines, bright outline, the odd glitch bar
+  var U = { uStep: { value: 1 }, uThick: { value: 0.3 }, uBar: { value: new THREE.Vector3() } };
+  var VS = 'uniform vec3 uBar; varying vec3 vN; varying float vY; void main(){ vN = normalize(normalMatrix * normal); vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vec4 mv = viewMatrix * w; if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+  var FS = 'uniform float uStep; uniform float uDim; uniform float uLit; varying vec3 vN; varying float vY;\n' +
+    'void main(){ vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82), BG = vec3(0.008, 0.04, 0.016);\n' +
+    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;\n' +
+    '  float fres = pow(1.0 - abs(n.z), 2.4), lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
+    '  float f = vY / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
+    '  vec3 c = G * (0.035 + 0.9 * fres + 0.1 * lam) + G * line * (0.06 + 0.24 * lam);\n' +
+    '  c = mix(c, HI * (0.3 + 0.7 * max(fres, lam * 0.4)), uLit);\n' +
+    '  gl_FragColor = vec4(BG + c * uDim, 1.0); }';
+  var VSO = 'uniform vec3 uBar; uniform float uThick; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vec4 mv = viewMatrix * w; mv.xyz += normalize(normalMatrix * normal) * uThick; if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
+  var FSO = 'uniform float uDim; uniform float uLit; void main(){ gl_FragColor = vec4(mix(vec3(0.224, 1.0, 0.42) * 0.9, vec3(0.76, 1.0, 0.82), uLit) * uDim, 1.0); }';
+  function mats(dim, lit) {
+    var u = { uStep: U.uStep, uThick: U.uThick, uBar: U.uBar, uDim: { value: dim }, uLit: { value: lit } };
+    return [new THREE.ShaderMaterial({ uniforms: u, vertexShader: VSO, fragmentShader: FSO, side: THREE.BackSide }),
+            new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, extensions: { derivatives: true } })];
+  }
+  var MS = mats(0.85, 0), MSHIP = mats(1, 0.3);
+  function parse(buf) {
+    var dv = new DataView(buf), nv = dv.getUint32(4, true), nt = dv.getUint32(8, true), lo = [], hi = [], i;
+    for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(12 + i * 4, true); hi[i] = dv.getFloat32(24 + i * 4, true); }
+    var q = new Uint16Array(buf, 36, nv * 3), pos = new Float32Array(nv * 3);
+    for (i = 0; i < nv * 3; i++) { var a = i % 3; pos[i] = lo[a] + q[i] / 65535 * (hi[a] - lo[a]); }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    var w32 = dv.getUint32(0, true) === 0x32334D56, io = 36 + nv * 6; if (w32 && io % 4) io += 2;   // 'VM32': 32-bit indices
+    g.setIndex(new THREE.BufferAttribute(w32 ? new Uint32Array(buf, io, nt * 3) : new Uint16Array(buf, io, nt * 3), 1)); g.computeVertexNormals();
+    return { g: g, lo: lo, hi: hi };
+  }
+  function loadBin(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(parse); }
+  function solid(par, g, m) { var grp = new THREE.Group(); (m || MS).forEach(function (mm, i) { var o = new THREE.Mesh(g, mm); o.renderOrder = i; grp.add(o); }); par.add(grp); return grp; }
+
+  // the sword (ship.mesh.bin: x length, y beam, z up), scaled to 50 mm of print, about 1.6 km
+  var SHIP = await loadBin('ship.mesh.bin'), sK = 50 / (SHIP.hi[0] - SHIP.lo[0]);
+  SHIP.g.translate(-(SHIP.lo[0] + SHIP.hi[0]) / 2, -(SHIP.lo[1] + SHIP.hi[1]) / 2, -(SHIP.lo[2] + SHIP.hi[2]) / 2); SHIP.g.scale(sK, sK, sK);
+  var shipBeam = (SHIP.hi[1] - SHIP.lo[1]) * sK;
+
+  // ---------- the pregens: whole station models, sized by their longest side (km; 1 mm of print = 30 m). sizes are invented (tier 4) ----------
+  var PRE = {
+    'imperator station': { km: 3 }, 'star fortress': { km: 5 }, 'asteroid outpost': { km: 0.8, rot: [90, 0, 0] }, 'armed asteroid station': { km: 1.2, rot: [90, 0, 0] },
+    'mining outpost': { km: 1 }, 'listening post': { km: 1.4 }, 'repair yard': { km: 3.5, rot: [0, 0, 35.5] }, 'ring dock': { km: 2 }, 'shore dock': { km: 8 },
+    'orbital city': { km: 16 }, 'corrupted hub': { km: 3 }, 'ork scrap fort': { km: 3 }, 'ork rok': { km: 2 }, 'ork rok, armed': { km: 2.5 }, 'ork great rok': { km: 4 },
+    'pylon station': { km: 4 }, 'pyramid outpost': { km: 2 }, 'spindle city': { km: 3 }, 'craftworld spire': { km: 3 }, 'webway gate': { km: 6 }
+  };
+  function slug(n) { return n.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function orient(m, r) {
+    if (r && !m.turned) { m.turned = 1; m.g.rotateX(r[0] * Math.PI / 180); m.g.rotateY(r[1] * Math.PI / 180); m.g.rotateZ(r[2] * Math.PI / 180); }
+    m.g.computeBoundingBox(); m.lo = m.g.boundingBox.min.toArray(); m.hi = m.g.boundingBox.max.toArray(); return m;
+  }
+  var root = new THREE.Group(); root.rotation.x = -Math.PI / 2; sc.add(root);
+  var anchors = [], span = 100;
+  function assemblePre(name, p, G) {
+    while (root.children.length) root.remove(root.children[0]);
+    var d = [G.hi[0] - G.lo[0], G.hi[1] - G.lo[1], G.hi[2] - G.lo[2]], k = (p.km / 0.03) / Math.max(d[0], d[1], d[2]);
+    var grp = solid(root, G.g); grp.scale.setScalar(k);
+    grp.position.set(-(G.lo[0] + G.hi[0]) / 2 * k, -(G.lo[1] + G.hi[1]) / 2 * k, -(G.lo[2] + G.hi[2]) / 2 * k);
+    var hx = d[0] * k / 2, hy = d[1] * k / 2, hz = d[2] * k / 2;
+    var sy = -(hy + shipBeam + 25), sh = solid(root, SHIP.g, MSHIP); sh.position.set(0, sy, 0);   // the sword holds station off one side
+    var cy = -sy / 2; grp.position.y += cy; sh.position.y += cy;
+    anchors = [[name, new THREE.Vector3(0, cy, hz * 0.8)], ['sword class // to scale', new THREE.Vector3(0, sy + cy, 0)]];
+    span = Math.max(hx, (hy - sy) / 2 + 30, hz, Math.hypot(hx, hy) * 0.85);
+  }
+
+  // ---------- the kit generator (butlerjr's modular imperial station), loaded only when a kit station is asked for ----------
+  var KIT = null, GEO = {}, HDK = {};
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function pick(R, a) { return a[Math.floor(R() * a.length)]; }
+  var OPS = [
+    { name: 'waystation', arms: [1, 2], lead: [1, 2], docks: [1], from: ['f1', 'f2'], ends: ['eB', 'eF'] },
+    { name: 'port', arms: [3, 4], lead: [1, 2], docks: [1, 1, 2], from: ['f1', 'f2', 'c1', 'cf'], ends: ['eB', 'eF', 'eC'] },
+    { name: 'naval yard', arms: [5, 6], lead: [1, 3], docks: [1, 2, 2], from: ['c2', 'cf', 'c1', 'f2'], ends: ['eC', 'eG', 'eC', 'eB'] }
+  ];
+  var SOCK = { 1: [[0]], 2: [[0, 3], [0, 2]], 3: [[0, 2, 4], [0, 1, 3]], 4: [[0, 1, 3, 4], [0, 2, 3, 5]], 5: [[0, 1, 2, 3, 4]], 6: [[0, 1, 2, 3, 4, 5]] };
+  var DN = { f1: 'frigate dock', f2: 'double frigate dock', c1: 'cruiser dock', c2: 'double cruiser dock', cf: 'cruiser + frigate dock' };
+  var EN = { eB: 'plain cap', eF: 'frigate spire', eC: 'cruiser spire', eG: 'gloriana spire' };
+  function generate(op, seed) {
+    var R = rng(seed), O = OPS[op], n = O.arms[0] + Math.floor(R() * (O.arms[1] - O.arms[0] + 1)), socks = pick(R, SOCK[n]), rot = Math.floor(R() * 6);
+    var plan = { arms: [] };
+    socks.forEach(function (s) {
+      var pieces = [], lead = O.lead[0] + Math.floor(R() * (O.lead[1] - O.lead[0] + 1)), nd = pick(R, O.docks), i;
+      for (i = 0; i < lead; i++) pieces.push('arm');
+      for (i = 0; i < nd; i++) { pieces.push(pick(R, O.from)); if (i < nd - 1 && R() < 0.5) pieces.push('arm'); }
+      pieces.push(pick(R, O.ends));
+      plan.arms.push({ sock: (s + rot) % 6, pieces: pieces });
+    });
+    plan.arms.some(function (a, ai) { var k = a.pieces.findIndex(function (p) { return p[0] === 'f' || p === 'cf'; }); if (k < 0) k = a.pieces.findIndex(function (p) { return p[0] === 'c' && p[1] !== undefined && KIT[p].kind === 'dock'; }); if (k >= 0) { plan.berth = [ai, k]; return true; } return false; });
+    return plan;
+  }
+  function assemble(plan) {
+    while (root.children.length) root.remove(root.children[0]);
+    anchors = [];
+    var H = KIT.hub, hc = H.c, hub = solid(root, HDK.hub || GEO.hub); hub.position.set(-hc[0], -hc[1], -hc[2]);
+    anchors.push(['hub', new THREE.Vector3(0, 0, 18)]);
+    var far = 50;
+    plan.arms.forEach(function (a, ai) {
+      var arm = new THREE.Group(); arm.rotation.z = a.sock * Math.PI / 3; root.add(arm);
+      var s = H.r;
+      a.pieces.forEach(function (pid, pi) {
+        var m = KIT[pid], g = solid(arm, HDK[pid] || GEO[pid]);
+        g.position.set(s - m.x0 - m.a, -m.yc, -m.zc);
+        if (plan.berth && plan.berth[0] === ai && plan.berth[1] === pi) {
+          var side = Math.abs(m.side[0]) > Math.abs(m.side[1]) ? -1 : 1, y = side * (Math.max(Math.abs(m.side[0]), Math.abs(m.side[1])) + shipBeam / 2 + 0.5);
+          var sh = solid(arm, SHIP.g, MSHIP); sh.position.set(s + m.step / 2, y, 0);
+          anchors.push(['berth // sword class', null, arm, new THREE.Vector3(s + m.step / 2, y, 0)]);
+          anchors.push([DN[pid], null, arm, new THREE.Vector3(s + m.step / 2 - 20, y * 0.45, 0)]);
+        }
+        s += m.step;
+      });
+      far = Math.max(far, s);
+      if (ai === 0) anchors.push([EN[a.pieces[a.pieces.length - 1]], null, arm, new THREE.Vector3(s - 10, 0, 6)]);
+    });
+    span = far;
+  }
+
+  // ---------- show a station: light meshes first, detailed ones swapped in as they arrive ----------
+  var want = null, focus = 0, cache = {};
+  function get(url) { return cache[url] || (cache[url] = loadBin(url)); }
+  async function show(q) {
+    var token = want = {};
+    focus = q.view === 'berth' && q.pre === undefined ? 1 : 0;
+    ld.textContent = '// loading';
+    try {
+      if (q.pre !== undefined) {
+        var p = PRE[q.pre]; if (!p) { ld.textContent = '// no such station'; return; }
+        var lt = await get(MB + slug(q.pre) + '.bin'); if (token !== want) return;
+        assemblePre(q.pre, p, orient(lt, p.rot));   // a cached mesh is only turned once
+        document.getElementById('ft').textContent = 'dock ref ' + slug(q.pre) + ' // ' + q.pre + ' // to scale';
+        ld.textContent = '// loading detail';
+        var hd = await get(MB + 'hd/' + slug(q.pre) + '.bin'); if (token !== want) return;
+        assemblePre(q.pre, p, orient(hd, p.rot));
+      } else {
+        var op = Math.max(0, Math.min(2, +q.op || 0)), seed = typeof q.seed === 'string' ? parseInt(q.seed, 16) : (+q.seed || 1);
+        if (!KIT) { KIT = await (await fetch(KB + 'kit.json')).json(); await Promise.all(Object.keys(KIT).map(async function (id) { GEO[id] = (await get(KB + id + '.bin')).g; })); }
+        if (token !== want) return;
+        var plan = generate(op, seed); assemble(plan);
+        document.getElementById('ft').textContent = 'dock ref kit-' + seed.toString(16) + ' // ' + OPS[op].name + ' // to scale';
+        ld.textContent = '// loading detail';
+        var ids = { hub: 1 }; plan.arms.forEach(function (a) { a.pieces.forEach(function (id) { ids[id] = 1; }); });
+        await Promise.all(Object.keys(ids).map(async function (id) { if (!HDK[id]) HDK[id] = (await get(KB + 'hd/' + id + '.bin')).g; }));
+        if (token !== want) return;
+        assemble(plan);
+      }
+      ld.textContent = '';
+    } catch (e) { if (token === want) ld.textContent = '// signal lost'; }
+  }
+
+  // ---------- labels: outside the object, leader lines ending in small arrowheads ----------
+  var tmp = new THREE.Vector3(), W = 0, H = 0;
+  function labels() {
+    var out = '', used = [];
+    anchors.forEach(function (a, i) {
+      if (a[2]) tmp.copy(a[3]).applyMatrix4(a[2].matrixWorld); else tmp.copy(a[1]).applyMatrix4(root.matrixWorld);
+      tmp.project(cam); if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) return;
+      var x = (tmp.x * 0.5 + 0.5) * W, y = (0.5 - tmp.y * 0.5) * H, left = x < W * 0.5, tw = a[0].length * 8 + 12;
+      var lx = left ? Math.max(tw, x - 90) : Math.min(W - tw, x + 90), ly = Math.max(26, Math.min(H - 26, y + (i % 2 ? 48 : -48)));
+      var x0 = left ? lx - tw : lx, x1 = left ? lx : lx + tw, hit = true, n = 0;
+      while (hit && n++ < 12) { hit = used.some(function (u) { return Math.abs(u[2] - ly) < 20 && x0 < u[1] && x1 > u[0]; }); if (hit) ly += 22; }
+      used.push([x0, x1, ly]);
+      var dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      out += '<line x1="' + lx.toFixed(1) + '" y1="' + ly.toFixed(1) + '" x2="' + (x - ux * 3).toFixed(1) + '" y2="' + (y - uy * 3).toFixed(1) + '" stroke="#1e8f3a" stroke-width=".75"/>' +
+        '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l' + (-ux * 6 - uy * 3).toFixed(1) + ' ' + (-uy * 6 + ux * 3).toFixed(1) + 'l' + (uy * 6).toFixed(1) + ' ' + (-ux * 6).toFixed(1) + 'z" fill="#39ff6b"/>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly - 3).toFixed(1) + '" text-anchor="' + (left ? 'end' : 'start') + '" font-family="VT323" font-size="14" letter-spacing=".06em" fill="#39ff6b">' + a[0].toUpperCase() + '</text>';
+    });
+    ink.innerHTML = out;
+  }
+
+  // ---------- run: slow turn, drag to look, berth view flies in to the ship ----------
+  var fc = new THREE.Vector3(), rr = 300, yaw = 0.6, pitch = 0.55, drag = null, idle = 0, last = performance.now(), nextBar = 3, barT = 0;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    if (w !== W || h !== H) { W = w; H = h; rdr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (!drag && !still) { if (idle > 0) idle -= dt; else yaw += dt * 0.04; }
+    var bt = null; anchors.forEach(function (a) { if (a[0].indexOf('berth') === 0) bt = a[3].clone().applyMatrix4(a[2].matrixWorld); });
+    var wantP = focus && bt ? bt : new THREE.Vector3(), wr = focus && bt ? 95 : span * 2.3, k = 1 - Math.exp(-dt * 4);
+    fc.lerp(wantP, k); rr += (wr - rr) * k;
+    cam.position.set(fc.x + rr * Math.sin(yaw) * Math.cos(pitch), fc.y + rr * Math.sin(pitch), fc.z + rr * Math.cos(yaw) * Math.cos(pitch)); cam.lookAt(fc);
+    var vis = 2 * rr * Math.tan(15 * Math.PI / 180); U.uStep.value = vis / H * 5; U.uThick.value = vis / H * 1.1;
+    if (!still) {
+      nextBar -= dt; if (nextBar <= 0) { U.uBar.value.set((Math.random() - 0.5) * vis * 0.8, vis * 0.012, (Math.random() < 0.5 ? -1 : 1) * vis * 0.02); barT = 0.12; nextBar = 4 + Math.random() * 7; }
+      if (barT > 0) { barT -= dt; if (barT <= 0) U.uBar.value.set(0, 0, 0); }
+    }
+    sc.updateMatrixWorld(); rdr.render(sc, cam); labels();
+  }
+  var cv = rdr.domElement;
+  cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } });
+  cv.addEventListener('pointermove', function (e) { if (!drag) return; yaw = drag.yaw - (e.clientX - drag.x) * 0.008; pitch = Math.max(-1.3, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.006)); });
+  cv.addEventListener('pointerup', function () { drag = null; idle = 3; });
+  cv.addEventListener('pointercancel', function () { drag = null; });
+
+  var QS = new URLSearchParams(location.search), q0 = {}; QS.forEach(function (v, k) { q0[k] = v; });
+  requestAnimationFrame(frame);
+  if (q0.pre !== undefined || q0.op !== undefined) show(q0); else ld.textContent = '';
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin) return;   // only the tracker on the same site may steer it
+    var d = e.data; if (d && typeof d === 'object' && (typeof d.pre === 'string' || d.op !== undefined)) show(d);
+  });
+  if (window.parent !== window) window.parent.postMessage({ stationReady: 1 }, location.origin);
+})();
+</script>
+</body>
+</html>
