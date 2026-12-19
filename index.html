@@ -3789,23 +3789,32 @@ el.appendChild(d);
     // zones: [zone, x0, x1, z0, z1] in the STL's mm, first match wins, the rest torso. at: label points [x, z].
     // right arm (viewer's left) raised with a pistol; left hand (viewer's right) holds a blade low
     hammerstorm: { url: 'models/crew/hammerstorm.mesh.bin',
-      zones: [['rarm', -14, -4.2, 10.5, 30], ['larm', 6.2, 14, 3.5, 13], ['larm', 4, 14, 8, 16], ['head', -5, 3.8, 19.3, 30], ['rleg', -14, 0, -1, 8], ['lleg', 0, 6.2, -1, 8]],
+      // head first: the whole skull and braids above 19.3, the beard below (front only); the gun arm stops short of the backpack (y 2.5)
+      zones: [['head', -5.2, 4, 19.3, 30], ['head', -4.8, 2.5, 17, 19.3, -12, -0.5], ['head', -4.8, 0.6, 14.5, 17, -12, -0.5], ['rarm', -14, -4.2, 12.5, 30, -12, 2.5],
+        ['larm', 6.2, 14, 3.5, 13], ['larm', 4, 14, 8, 16], ['larm', 4.5, 14, 4, 8], ['rleg', -14, 0, -1, 7.6, -10, 7.2], ['lleg', 0, 6.2, -1, 7.6, -10, 7.2]],
       at: { head: [-0.5, 22.5], torso: [-1, 13], rarm: [-9.5, 16], larm: [6.5, 11], rleg: [-6, 4], lleg: [3.5, 4] } },
     // dusty cummings handerstorm, mkiii despoiler: 35 mm mini (mm, z up, facing -y; sits off the origin, so x and y run from about 296 and -248)
     // baked with  tools/bake_mesh.py <stl> models/crew/handerstorm.mesh.bin 30000, then the legs lengthened 1.3x in the file itself
     // (below 15.5 mm, eased over 13-18 mm; user: the mini's proportions were off for a human), so its heights here are the stretched ones (39.9 mm tall)
     // right arm (viewer's left) thrust forward with a pistol; left arm (viewer's right) swings a sword out wide; backpack behind the head (torso)
     handerstorm: { url: 'models/crew/handerstorm.mesh.bin?v=2',
-      zones: [['head', 304, 312, 29.7, 38, -232, -223.5], ['rarm', 290, 305, 21.7, 36], ['larm', 319, 345, 11.8, 36], ['larm', 312, 345, 21.7, 36], ['rleg', 290, 308.5, -2, 20], ['lleg', 308.5, 330, -2, 20]],
+      // the helmet's back reaches y -222.5; the gun arm and pad stop short of the backpack (y -221.5) except far out (x < 299.5); the sword hand sits beside the thigh
+      zones: [['head', 303.5, 313, 28.8, 38, -233, -222.5], ['rarm', 290, 305, 21.7, 36, -250, -221.5], ['rarm', 290, 299.5, 21.7, 36], ['larm', 317.5, 345, 11.8, 36], ['larm', 316.5, 345, 15, 36],
+        ['larm', 312, 345, 21.7, 36], ['rleg', 290, 308.5, -2, 20], ['lleg', 308.5, 330, -2, 20]],
       at: { head: [308, 33.2], torso: [308, 24.7], rarm: [300, 27.7], larm: [321, 19.4], rleg: [303, 9.2], lleg: [314, 9.2] } },
     // keanu, space ogre: 41 mm mini (mm, z up, facing -y). baked with  tools/bake_mesh.py <stl> models/crew/keanu.mesh.bin 30000
     // left arm (viewer's right) thrust forward and out with a big pistol; right arm (viewer's left) hangs at the side; hump behind the head counts as torso
     keanu: { url: 'models/crew/keanu.mesh.bin',
-      zones: [['head', -5.5, 1.5, 33.5, 42, -9, -0.5], ['larm', 4, 25, 26, 42], ['rarm', -14, -7, 15, 36], ['rleg', -13, 1.5, -1, 14.5], ['lleg', 1.5, 13, -1, 14.5]],
+      // the skull runs back to y 1.8 (the hump starts behind it); the gun arm stops short of the hump (y 1); the hanging fist ends above the hip pouches (z 17.5)
+      zones: [['head', -7.5, 1.5, 33, 42, -10, 1.8], ['larm', 3.5, 25, 27, 42, -21, 1], ['rarm', -14, -7, 17.5, 36], ['rleg', -13, 1.5, -1, 14.5], ['lleg', 1.5, 13, -1, 14.5]],
       at: { head: [-2, 37.5], torso: [-1, 24], rarm: [-10.5, 22], larm: [12, 31], rleg: [-7, 7], lleg: [7, 7] } },
-    // jude sparrow, rogue trader: 29 mm mini (mm, z up, facing -y; sits off the origin, x and y from about 128 and 115). baked with  tools/bake_mesh.py <stl> models/crew/sparrow.mesh.bin
-    // (5,250 triangles: kept whole)
-    sparrow: { url: 'models/crew/sparrow.mesh.bin' },
+    // jude sparrow, rogue trader: 29 mm mini (mm, z up; sits off the origin, x and y from about 127 and 118). the STL stood turned about 40 degrees,
+    // so it was turned to face -y about its centre before baking with  tools/bake_mesh.py <stl> models/crew/sparrow.mesh.bin  (5,250 triangles: kept whole)
+    // long coat: below the coat's opening (z 13.5) counts as legs; the high collar counts as head; hands hang at z 12-15.5
+    sparrow: { url: 'models/crew/sparrow.mesh.bin?v=2',
+      zones: [['head', 131.8, 137, 24.6, 30], ['rarm', 126, 130.6, 12, 15.5, 119, 123.5], ['larm', 139.6, 143, 12, 15.5, 119, 123.5], ['rarm', 126, 131.2, 15.5, 24.5], ['larm', 138.2, 143, 15.5, 24.5],
+        ['rleg', 126, 134.8, -1, 13.5], ['lleg', 134.8, 144, -1, 13.5]],
+      at: { head: [134.3, 27], torso: [134.5, 20.5], rarm: [129.8, 19], larm: [139.4, 19], rleg: [132.5, 6], lleg: [137, 6] } },
   };
   var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
   var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
