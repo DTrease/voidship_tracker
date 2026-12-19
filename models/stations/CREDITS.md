@@ -24,4 +24,6 @@ Sizes, names and uses are invented for the campaign (tier 4). The original files
 | webway gate | BFG terrain | licence file empty |
 | kit/ (modular Imperial station) | butlerjr | no licence file |
 
+The starmap's space hulk (`models/hulk.bin`) is the destroyed rogue trader from jimjimjimmyjim's "battlefleet gothic terrain dump 2" on Thingiverse (thing 4071579), CC BY.
+
 Under CC BY-ND, no modified versions may be shared, and these meshes are simplified. Before the repo is public, check the ND, NC and unlicensed entries.

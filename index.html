@@ -1057,7 +1057,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
           <option>agri-world</option><option>mining world</option><option>pleasure world</option><option>penal world</option><option>cemetery world</option><option>void station</option>
         </optgroup>
         <optgroup label="other">
-          <option>xenos world</option><option>maiden world</option><option>tomb world</option><option>daemon world</option><option>quarantined world</option><option>space hulk</option>
+          <option>xenos world</option><option>maiden world</option><option>daemon world</option><option>quarantined world</option>
           <option>ocean world</option><option>death world</option><option>shattered world</option><option>brown dwarf</option>
         </optgroup>
       </select>
@@ -5169,7 +5169,7 @@ el.appendChild(d);
     'asteroid belt', 2, 'debris field', 1, 'space hulk', 0.3, 'void station', 1, 'gas giant', 1.5];
   var OUTER = ['gas giant', 8, 'ice giant', 5, 'ringed giant', 3, 'ice world', 5, 'dead world', 3, 'rock world', 2, 'asteroid belt', 2, 'ice belt', 3, 'debris field', 1, 'mining world', 1.5, 'penal world', 0.7, 'void station', 1, 'brown dwarf', 0.5, 'space hulk', 0.5,
     'tomb world', 0.5, 'quarantined world', 0.5];
-  var TYPES = LST('rock world|dead world|desert world|ice world|ocean world|lava world|jungle world|death world|agri-world|hive world|forge world|feral world|feudal world|civilised world|mining world|shrine world|fortress world|penal world|knight world|cemetery world|pleasure world|war world|quarantined world|xenos world|tomb world|maiden world|daemon world|shattered world|void station|space hulk|gas giant|ice giant|ringed giant|brown dwarf|asteroid belt|debris field|ice belt');
+  var TYPES = LST('rock world|dead world|desert world|ice world|ocean world|lava world|jungle world|death world|agri-world|hive world|forge world|feral world|feudal world|civilised world|mining world|shrine world|fortress world|penal world|knight world|cemetery world|pleasure world|war world|quarantined world|xenos world|maiden world|daemon world|shattered world|void station|space hulk|gas giant|ice giant|ringed giant|brown dwarf|asteroid belt|debris field|ice belt');
   var POP = { 'hive world': [1, 90, 'billion'], 'civilised world': [0.2, 9, 'billion'], 'agri-world': [5, 900, 'million'], 'feral world': [1, 400, 'million'], 'feudal world': [5, 600, 'million'], 'forge world': [1, 40, 'billion'], 'mining world': [0.1, 80, 'million'],
     'shrine world': [10, 900, 'million'], 'fortress world': [20, 800, 'million'], 'penal world': [1, 60, 'million'], 'knight world': [5, 200, 'million'], 'pleasure world': [1, 90, 'million'], 'cemetery world': [1, 50, 'million'], 'void station': [2, 400, 'thousand'],
     'death world': [0.01, 20, 'million'], 'ocean world': [1, 300, 'million'], 'jungle world': [0.1, 90, 'million'], 'desert world': [0.1, 60, 'million'] };
@@ -5225,9 +5225,10 @@ el.appendChild(d);
   // thousand of them (40k lore read back to 30k: tier 2). so most worlds are empty and useless. after the type roll, each notable type is kept
   // only at its KEEP chance; the rest become barren worlds for their orbit, with a fresh note. habitable but wild worlds mostly lose their
   // people. void stations mostly stand derelict. rates are invented to fit that (tier 4); records, canon worlds and eta crucis are untouched ----
+  // tomb worlds keep at 0: the necrontyr sleep through the heresy (user), so none is ever found
   var KEEP = { 'forge world': 0.025, 'knight world': 0.02, 'hive world': 0.05, 'civilised world': 0.08, 'fortress world': 0.04, 'war world': 0.06, 'shrine world': 0.05,
     'agri-world': 0.08, 'mining world': 0.15, 'pleasure world': 0.04, 'penal world': 0.05, 'cemetery world': 0.06, 'feudal world': 0.08, 'feral world': 0.12,
-    'xenos world': 0.25, 'maiden world': 0.2, 'tomb world': 0.15, 'daemon world': 0.2, 'quarantined world': 0.15, 'space hulk': 0.3 };
+    'xenos world': 0.25, 'maiden world': 0.2, 'tomb world': 0, 'daemon world': 0.2, 'quarantined world': 0.15, 'space hulk': 0.3 };
   var EMPTY = /death world|jungle world|ocean world|desert world/;   // habitable or harsh but natural: kept, mostly without people
   var BARREN = [['dead world', 3, 'rock world', 3, 'lava world', 2, 'desert world', 1], ['dead world', 3, 'rock world', 3, 'desert world', 1, 'ice world', 1], ['ice world', 3, 'dead world', 2, 'rock world', 2]];
   function rarify(bodies, sd) {
@@ -5272,7 +5273,7 @@ el.appendChild(d);
   var SHAZ = ['radiation bursts // augers blinded inward', 3, 'solar flares', 3, 'dust cloud', 4, 'gravity riptide', 3, '', 20];
   var PIRATES = LST('renegade raiders|ork freebooters|aeldari corsairs|traitor reavers|void-clan raiders|deserters of a crusade fleet');
   var STARF = LST('a non-compliant human empire|an unknown xenos power|void-clans of old night|a lost colony with warp drives');
-  var RUINS = ['unknown xenos', 4, 'aeldari', 2, 'ork', 1, 'khrave', 1, 'hrud', 1, 'necrontyr', 0.5, 'old night human', 2];
+  var RUINS = ['unknown xenos', 4, 'aeldari', 2, 'ork', 1, 'khrave', 1, 'hrud', 1, 'unknown xenos', 0.5, 'old night human', 2];   // the necrontyr sleep in 30k: their old share reads unknown, so every roll lands as before
   var DERELICT = LST('stc defence station, guns cold|stc monitor station, augers still turning|hollowed ork rok|aeldari orrery, bone-smooth halls|aeldari gate, framing empty void|xenos defence station|xenos listening post|old night hab, airless|explorator outpost, abandoned');
   var GRAVEYARD = LST('routed invasion fleet|two fleets, mutually destroyed|lost explorers, hulls intact|plundered convoy, holds empty|skirmish wreckage|hulks of no common origin');
   var GRAVEN = LST('boneyard|drift|processional|iron shoal|admiral\'s folly|quiet fleet|rust tide|wake of the dead|last muster');
@@ -5446,10 +5447,10 @@ el.appendChild(d);
 
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
-  // heresy canon: orks, hrud, aeldari, khrave, dark eldar, rangdan. read back from 40k (tier 2): necrontyr, slaugth, tarellians. none of the 41st-millennium races
+  // heresy canon: orks, hrud, aeldari, khrave, dark eldar, rangdan. read back from 40k (tier 2): slaugth, tarellians. no necrontyr: they sleep in 30k (their old share reads unknown xenos). none of the 41st-millennium races
   var XHAB = /civilised|hive|agri|feral|feudal|death|jungle|ocean|desert|shrine|knight|fortress|pleasure|cemetery|penal|war world|forge|quarantined/,
       XLOW = /giant|dwarf|belt|debris|station|hulk|shattered/, XNONE = /xenos world|tomb world|maiden world|daemon world/;
-  var XSP = ['ork', 38, 'unknown xenos', 14, 'hrud', 12, 'aeldari', 10, 'khrave', 6, 'dark eldar', 5, 'necrontyr', 5, 'rangdan', 4, 'slaugth', 3, 'tarellian', 3];
+  var XSP = ['ork', 38, 'unknown xenos', 14, 'hrud', 12, 'aeldari', 10, 'khrave', 6, 'dark eldar', 5, 'unknown xenos', 5, 'rangdan', 4, 'slaugth', 3, 'tarellian', 3];
   var XSP_HALO = ['ork', 15].concat(XSP.slice(2));   // the halo stars: a broader mix
   var XSEV = ['traces', 50, 'infestation', 35, 'overrun', 15];
   function xenoRoll(bodies, sd, ctx) {
@@ -6523,12 +6524,12 @@ el.appendChild(d);
     // ---- hologram bodies (worlds, giants, moons): the ship schematic's holo surface. dark body, tight glowing rim, scan lines, a back-face outline, glitch bars.
     // land, coast and relief contours come from a seeded wave field in the shader; ice caps by latitude; gas giants get bands. ----
     var HV = 'uniform vec3 uBar; varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); if (abs(mv.y - uBar.x) < uBar.y) mv.x += uBar.z; gl_Position = projectionMatrix * mv; }';
-    var HF = 'uniform vec4 uW[20]; uniform vec2 uWp[20]; uniform float uThr; uniform float uWet; uniform float uCap; uniform float uGas; uniform float uStar; uniform float uT; uniform float uStep; uniform float uRelief; uniform float uDim;\n' +
+    var HF = 'uniform vec4 uW[20]; uniform vec2 uWp[20]; uniform float uThr; uniform float uWet; uniform float uCap; uniform float uGas; uniform float uStar; uniform float uT; uniform float uStep; uniform float uRelief; uniform float uDim; uniform float uRimP;\n' +
       'varying vec3 vN; varying vec3 vP;\n' +
       'float field(vec3 p){ float t = 0.0; for (int k = 0; k < 20; k++) t += uWp[k].y * sin(dot(p, uW[k].xyz) * uW[k].w + uWp[k].x); return t; }\n' +
       'void main(){\n' +
       '  vec3 G = vec3(0.224, 1.0, 0.42), HI = vec3(0.76, 1.0, 0.82), BG = vec3(0.008, 0.04, 0.016);\n' +
-      '  vec3 n = normalize(vN); float fres = pow(1.0 - abs(n.z), 3.6), lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
+      '  vec3 n = normalize(vN); float fres = pow(1.0 - abs(n.z), uRimP), lam = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);\n' +
       '  vec3 p = normalize(vP);\n' +
       '  float f = vP.y / uStep, line = 1.0 - smoothstep(0.0, fwidth(f) * 1.3, 0.5 - abs(fract(f) - 0.5));\n' +
       '  float h = field(p) - uThr;\n' +
@@ -6565,11 +6566,64 @@ el.appendChild(d);
     var BAR = new THREE.Vector3(), holoU = [], nextBar = 4, barT = 0, hseed = 0;
     // o: { gas, star, dim, relief, s (scale the body is drawn at, so scan lines and outline stay the same on screen), seg, f (a radius multiplier for lumpy bodies) }.
     // returns { u, f } to set land and ice later.
-    function holo(par, R, o) {
-      var w = [], wp = [], i, d, j, uni, sg = o.seg || 96;
+    function holoUni(R, o, w, wp) {
+      var i, d, j;
       for (i = 0; i < 20; i++) { d = U(Math.asin(R() * 2 - 1), R() * TAU); j = 2 + R() * 9; w.push(new THREE.Vector4(d[0], d[1], d[2], j)); wp.push(new THREE.Vector2(R() * TAU, Math.pow(j, -0.6))); }
-      uni = { uW: { value: w }, uWp: { value: wp }, uThr: { value: 0 }, uWet: { value: 0 }, uCap: { value: 0 }, uGas: { value: o.gas ? 1 : 0 }, uStar: { value: o.star ? 1 : 0 }, uT: { value: 0 },
-        uStep: { value: 0.045 }, uRelief: { value: o.relief || 0.3 }, uDim: { value: o.dim || 1 }, uBar: { value: BAR }, uThick: { value: 0.014 } };
+      return { uW: { value: w }, uWp: { value: wp }, uThr: { value: 0 }, uWet: { value: 0 }, uCap: { value: 0 }, uGas: { value: o.gas ? 1 : 0 }, uStar: { value: o.star ? 1 : 0 }, uT: { value: 0 },
+        uStep: { value: 0.045 }, uRelief: { value: o.relief || 0.3 }, uDim: { value: o.dim || 1 }, uBar: { value: BAR }, uThick: { value: o.thick || 0.014 }, uRimP: { value: o.rimP || 3.6 } };   // rimP: a busy mesh needs a tighter rim or it glows all over
+    }
+    // a space hulk: the destroyed rogue trader wreck (models/hulk.bin, from jimjimjimmyjim's bfg terrain dump 2, cc by) as a holo surface.
+    // loaded once and kept; until it arrives the body is empty. longest side along x, spanning -1.25..1.25
+    // models: baked meshes ('VM01' / 'VM32'), fetched once each and kept. o.long: longest side to x (the hulk). o.rot: degrees about the STL's x, y, z
+    // first (as station.html turns them), then z-up to the viewer's y-up. centred, longest side spanning -o.span..o.span. until it arrives the body is empty
+    var MODELS = {};
+    function holoModel(par, R, url, o) {
+      function put(g) {
+        var uni = holoUni(R, { relief: 99, dim: 1, rimP: 5 }, [], []),
+            surf = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: HV, fragmentShader: HF, extensions: { derivatives: true } })));
+        surf.frustumCulled = false; par.add(surf); holoU.push({ u: uni, s: o.s || 1 });   // no back-face outline: on a mesh this busy it shows through every crevice
+      }
+      var m = MODELS[url];
+      if (m && m.g) { put(m.g); return; }
+      if (m && m.bad) return;
+      var at = sc; if (!m) m = MODELS[url] = { wait: [] };
+      m.wait.push(function () { if (sc === at) put(m.g); });
+      if (m.wait.length > 1 || !window.fetch) return;
+      fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+        var dv = new DataView(buf), tag = dv.getUint32(0, true), w32 = tag === 0x32334D56, nv = dv.getUint32(4, true), nt = dv.getUint32(8, true), lo = [], hi = [], i, k, a, io;
+        if (!w32 && tag !== 0x31304D56) throw 0;
+        for (i = 0; i < 3; i++) { lo[i] = dv.getFloat32(12 + i * 4, true); hi[i] = dv.getFloat32(24 + i * 4, true); }
+        var q = new Uint16Array(buf, 36, nv * 3), p = new Float32Array(nv * 3), ax = o.long ? [0, 1, 2].sort(function (x, y) { return (hi[y] - lo[y]) - (hi[x] - lo[x]); }) : null;
+        for (i = 0; i < nv; i++) for (k = 0; k < 3; k++) {   // long: longest side to x, the next to z, the shortest up
+          a = ax ? ax[[0, 2, 1][k]] : k; p[i * 3 + k] = lo[a] + q[i * 3 + a] / 65535 * (hi[a] - lo[a]);
+        }
+        io = 36 + nv * 6; if (w32 && io % 4) io += 2;
+        var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+        g.setIndex(new THREE.BufferAttribute(w32 ? new Uint32Array(buf, io, nt * 3) : new Uint16Array(buf, io, nt * 3), 1));
+        if (!o.long) { if (o.rot) { g.rotateX(o.rot[0] * DEG); g.rotateY(o.rot[1] * DEG); g.rotateZ(o.rot[2] * DEG); } g.rotateX(-HP); }
+        g.computeBoundingBox(); var bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), s = o.span / (Math.max(sz.x, sz.y, sz.z) / 2);
+        g.translate(-c.x, -c.y, -c.z); g.scale(s, s, s); g.computeVertexNormals();
+        m.g = g; m.wait.forEach(function (f) { f(); }); m.wait = [];
+      }).catch(function () { m.bad = 1; m.wait = []; });
+    }
+    function holoHulk(par, R) { holoModel(par, R, 'models/hulk.bin', { long: 1, span: 1.25 }); }   // a little longer than a world is wide: it is thin
+    // void stations: the trade section's station models. a port's own model if it has one, else one that fits the note, seeded per station
+    var VSTN = { 'imperator station': 0, 'star fortress': 0, 'asteroid outpost': [90, 0, 0], 'armed asteroid station': [90, 0, 0], 'mining outpost': 0, 'listening post': 0, 'repair yard': [0, 0, 35.5],
+      'ring dock': 0, 'shore dock': 0, 'orbital city': 0, 'corrupted hub': 0, 'ork scrap fort': 0, 'ork rok': 0, 'ork rok, armed': 0, 'ork great rok': 0, 'pylon station': 0,
+      'pyramid outpost': 0, 'spindle city': 0, 'craftworld spire': 0, 'webway gate': 0 };
+    function stationModel(s, R) {
+      var n = s.note || '', pre = null;
+      try { (tradeOf(s.sys, sysDef(s.sys)).ports || []).forEach(function (p) { if (p.body === s.name && p.model) pre = p.model.pre || 'imperator station'; }); } catch (e) { /* no record: fall through */ }
+      if (!pre) pre = pick(R, /ork/.test(n) ? ['ork scrap fort', 'ork rok, armed', 'ork great rok'] : (/aeldari|eldar/.test(n) ? ['craftworld spire', 'webway gate'] : (/warp|daemon|taint|corrupt/.test(n) ? ['corrupted hub']
+        : (/derelict/.test(n) ? ['star fortress', 'repair yard', 'listening post', 'imperator station', 'mining outpost'] : ['imperator station', 'listening post', 'repair yard', 'ring dock', 'armed asteroid station', 'mining outpost']))));
+      return pre;
+    }
+    function holoStation(par, R, pre, span, s) {
+      var r = VSTN[pre]; holoModel(par, R, 'models/stations/' + pre.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.bin', { rot: r || null, span: span || 1.1, s: s });
+    }
+    function holo(par, R, o) {
+      var w = [], wp = [], uni, sg = o.seg || 96;
+      uni = holoUni(R, o, w, wp);
       if (o.star) anim.push(function (now) { uni.uT.value = now; });
       var g = keep(new THREE.SphereGeometry(0.99, sg, Math.round(sg * 2 / 3)));
       if (o.f) {   // lumpy: push each vertex out along its direction, then re-light
@@ -6770,7 +6824,10 @@ el.appendChild(d);
       var gi = 0;
       list.forEach(function (mo, i) {
         var cls = mo.size !== undefined ? mo.size : (VMSIZE[mo.name] !== undefined && mo.src !== 'g' ? VMSIZE[mo.name] : (R() < 0.2 ? 0 : (R() < 0.6 ? 1 : 2))), g = new THREE.Group(), r = r0 + i * step;
-        if (/station|dock|platform/.test(mo.name)) { station(g, R, true); cls = 1; }
+        if (/station|dock|platform/.test(mo.name)) {   // an orbital station: a small station model (the wire one still rolls, unseen, to keep R's stream)
+          station(new THREE.Group(), R, true); cls = 1;
+          var RS = mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491); holoStation(g, RS, pick(RS, ['ring dock', 'listening post', 'repair yard', 'imperator station']), 1.6, 0.1 * k);   // 1.6: a little larger than a moon of its class, or it is a speck
+        }
         else holo(g, mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491), mo.src === 's' ? { star: 1, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 48 }   // a companion star, like its primary
           : { dim: 0.8, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 40 });   // a small holo moon; own stream, so the moon list rolls as before
         g.scale.setScalar([0.07, 0.1, 0.14, 0.18, 0.28][cls] * k); tiltG.add(g);
@@ -6806,8 +6863,10 @@ el.appendChild(d);
         holo(spinG, mkRnd(h ^ 0x1b873593), { f: lump(R, 0.07), relief: 0.22 }); rocks(spinG, R, 6, 1.2, 1.6, 0.05, 0.14, 0, false); occ = 0.9; ext = 1.75;
       } else if (form === 'cluster') {
         rocks(spinG, R, /ice/.test(t) ? 14 : 10, 0.95, 1.6, 0.08, 0.26, 0.45, /debris/.test(t)); tilt = 6 + tilt * 0.4; occ = 0.36; ext = 1.75; rate = 0.12;
-      } else if (form === 'station') { station(spinG, R, false); tilt = 12 + tilt * 0.5; ext = 1.45; }
-      else if (form === 'hulk') { hulk(spinG, R); tilt = 8 + tilt * 0.5; ext = 1.4; rate = 0.1; }
+      } else if (form === 'station') {   // the old wire station still rolls (unseen) so R's stream after it is unchanged
+        station(new THREE.Group(), R, false); holoStation(spinG, mkRnd(h ^ 0x1b873593), stationModel(s, mkRnd(h ^ 0x3c6ef372))); tilt = 12 + tilt * 0.5; ext = 1.45;
+      }
+      else if (form === 'hulk') { hulk(new THREE.Group(), R); holoHulk(spinG, mkRnd(h ^ 0x1b873593)); tilt = 8 + tilt * 0.5; ext = 1.4; rate = 0.1; }   // the old wire hulk still rolls (unseen) so R's stream after it is unchanged
       else {   // star: grid globe, a corona of radial spikes and a slow dashed envelope
         c = s.cls || ''; by = /hole/.test(c);
         sz = by ? 0.3 : (/neutron|pulsar/.test(c) ? 0.35 : (/white dwarf|brown dwarf/.test(c) ? 0.5 : (/dwarf/.test(c) ? 0.72 : (/giant/.test(c) ? 1 : 0.82))));
