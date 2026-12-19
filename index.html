@@ -7824,7 +7824,7 @@ el.appendChild(d);
     if (!m || !loaded || !ready || k === sent) return;
     sent = k; try { fr.contentWindow.postMessage(m, location.origin); } catch (e) { /* ignore */ }
   }
-  function load() { if (loaded) return; loaded = true; fr.src = 'station.html?v=2'; }   // bump v when station.html changes, or browsers keep the old copy
+  function load() { if (loaded) return; loaded = true; fr.src = 'station.html?v=3'; }   // bump v when station.html changes, or browsers keep the old copy
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== fr.contentWindow || !e.data || !e.data.stationReady) return;
     ready = true; sent = ''; render();

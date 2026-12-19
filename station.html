@@ -83,7 +83,7 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
     var grp = solid(root, G.g); grp.scale.setScalar(k);
     grp.position.set(-(G.lo[0] + G.hi[0]) / 2 * k, -(G.lo[1] + G.hi[1]) / 2 * k, -(G.lo[2] + G.hi[2]) / 2 * k);
     var hx = d[0] * k / 2, hy = d[1] * k / 2, hz = d[2] * k / 2;
-    if (away) { anchors = [[name, new THREE.Vector3(0, 0, hz * 0.8)]]; span = Math.max(hx, hy, hz, Math.hypot(hx, hy) * 0.85); return; }
+    if (away) { anchors = [[name, new THREE.Vector3(0, 0, hz * 0.8)]]; span = Math.hypot(hx, hy, hz) * 1.8; return; }   // the whole station in frame, with room for its label
     var sy = -(hy + shipBeam + 25), sh = solid(root, SHIP.g, MSHIP); sh.position.set(0, sy, 0);   // the sword holds station off one side
     var cy = -sy / 2; grp.position.y += cy; sh.position.y += cy;
     anchors = [[name, new THREE.Vector3(0, cy, hz * 0.8)], ['sword class // to scale', new THREE.Vector3(0, sy + cy, 0)]];
