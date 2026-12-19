@@ -133,7 +133,7 @@ h1,h2{font-family:var(--term);font-weight:400;margin:0;text-transform:uppercase}
 h1{font-size:1.9rem;color:var(--green);letter-spacing:.14em;text-align:center;
 text-shadow:0 0 4px var(--green),0 0 9px rgba(57,255,107,.45),
 1.1px 0 2px rgba(57,255,107,.4),-0.9px 0 2px rgba(57,255,107,.2);animation:jitter 9s infinite}
-h1::before{content:'â–“â–“ '} h1::after{content:' â–“â–“'}
+h1::before{content:'▓▓ '} h1::after{content:' ▓▓'}
 .sub{text-align:center;color:var(--dim);font-size:var(--fs-s);margin:4px 0 16px;letter-spacing:.05em}
 .wrap{max-width:640px;margin:0 auto;position:relative;z-index:1}
 .group{margin-bottom:var(--gap)}
@@ -1415,7 +1415,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 // ====== EDIT THESE BEFORE DEPLOYING ======
 const PARTY_PASSCODE = "imperator"; // general passcode, rolls recorded with no roller
 const GM_PASSCODE = "terra";        // GM passcode, rolls recorded as "GM"
-// any crew member's surname (last word of their name) also works as a passcode â€”
+// any crew member's surname (last word of their name) also works as a passcode —
 // signing in that way records rolls under that crew member's name. See identityForPasscode().
 const firebaseConfig = {
   apiKey: "AIzaSyC8_a7nJyGvXuR9GxWpcNPwBfbTuvACGAA",
@@ -1524,7 +1524,7 @@ function tryUnlock(){
 const v = document.getElementById('passInput').value;
 const staticMatch = identityForPasscode(v, null);
 if(staticMatch){ completeUnlock(staticMatch); return; }
-// not a static passcode â€” check it against current crew surnames
+// not a static passcode — check it against current crew surnames
 db.ref('crew').once('value').then(snap=>{
   const identity = identityForPasscode(v, snap.val());
   if(identity) completeUnlock(identity);
@@ -2162,7 +2162,7 @@ addedComponents().forEach(c=>{
   const row = document.createElement('div'); row.className = 'comp-row'; fillCompRow(row, c); box.appendChild(row);
   const d = document.createElement('div'); d.className = 'drw'; d.id = 'cdrw-' + c.id; d.hidden = true;
   const where = document.createElement('span'); where.className = 'ro-n dim'; where.textContent = '// ' + compLoc(c.at);
-  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = 'Ã—'; del.setAttribute('aria-label', 'remove ' + c.type);
+  const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'remove ' + c.type);
   del.onclick = ()=>{ roOpen.delete('c:' + c.id); c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id); };   // a feature not yet moved lives in /upgrades
   d.appendChild(where); d.appendChild(del); box.appendChild(d);
 });
@@ -2193,7 +2193,7 @@ db.ref('location').update({[LOC_KEYS[el.id]]: el.value});
 
 // ---- render safety ----
 // Only text-entry controls should block a re-render (so nobody's typing gets wiped).
-// A focused BUTTON â€” e.g. the Ã— you just clicked â€” must not.
+// A focused BUTTON — e.g. the × you just clicked — must not.
 function isTypingIn(container){
 const a = document.activeElement;
 return !!(a && container.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
@@ -2265,7 +2265,7 @@ if(f.width) inp.style.maxWidth = f.width;
 inp.onchange = ()=> db.ref(`${path}/${id}`).update({[f.key]: f.type==='number' ? +inp.value : inp.value});
 row.appendChild(inp);
 });
-const del = document.createElement('button'); del.className='del'; del.textContent='Ã—';
+const del = document.createElement('button'); del.className='del'; del.textContent='×';
 del.onclick = ()=> dbRemove(`${path}/${id}`);
 row.appendChild(del);
 if(onRow) onRow(row, id, item, del);
@@ -2459,12 +2459,12 @@ document.body.classList.add('shake');
 setTimeout(()=>document.body.classList.remove('shake'), 550);
 }
 
-// short, fragmentary ghosts of words â€” never full sentences
-const WARP_FRAGMENTS = ['VOID','FLESH','HUNGER','STIR','BEYOND','ETERNâ€¡L','NEVER',
+// short, fragmentary ghosts of words — never full sentences
+const WARP_FRAGMENTS = ['VOID','FLESH','HUNGER','STIR','BEYOND','ETERN‡L','NEVER',
 'WATCHING','COLD','SILENT','NAME','TEETH','HOLLOW','FALL','GATE','DEVOUR','DRIFT',
 'STATIC','LOST','BLIND','CHAINS','DREAM','CHOIR','UNMAKE','SCREAM'];
 
-const GLITCH_CHARS = '!@#$%^&*~`|/\\<>01234567890Â§â€ â€¡Î”â—ŠÂ¥â‰ âˆžÃ—Î©Â¶Â¿';
+const GLITCH_CHARS = '!@#$%^&*~`|/\\<>01234567890§†‡Δ◊¥≠∞×Ω¶¿';
 
 function randBetween(min,max){ return min + Math.random()*(max-min); }
 
@@ -2498,7 +2498,7 @@ const parts = [];
 for(let i=0;i<n;i++){
   parts.push(corrupt(WARP_FRAGMENTS[Math.floor(Math.random()*WARP_FRAGMENTS.length)], 0.26));
 }
-const sep = [' // ',' ',' Î” ',' _ ',' ~ '][Math.floor(Math.random()*5)];
+const sep = [' // ',' ',' Δ ',' _ ',' ~ '][Math.floor(Math.random()*5)];
 return parts.join(sep);
 }
 
@@ -2527,7 +2527,7 @@ void el.offsetWidth;
 el.classList.add('show');
 }
 
-// triggerWarpEvent drives everything from a single irregular tick loop â€”
+// triggerWarpEvent drives everything from a single irregular tick loop —
 // no CSS transitions/easing anywhere, so the whole thing reads as organic
 // and stochastic rather than a smooth programmed fade.
 function triggerWarpEvent(){
@@ -2558,7 +2558,7 @@ function appendStreamLine(){
 
 function scheduleNextLine(){
   if(!streamActive) return;
-  // irregular bursts and pauses â€” "prints in glitchy fits and starts"
+  // irregular bursts and pauses — "prints in glitchy fits and starts"
   const gap = Math.random() < 0.3 ? randBetween(15,70) : randBetween(160,620);
   streamTimeoutId = setTimeout(()=>{
     appendStreamLine();
@@ -2606,17 +2606,17 @@ function tick(){
   let intensity;
 
   if(elapsed < rampMs){
-    // phase 1 â€” ramping noise/scanlines/static, jittery not linear
+    // phase 1 — ramping noise/scanlines/static, jittery not linear
     const base = elapsed / rampMs;
     const jitter = (Math.random()-0.5) * 0.2;
     const spike = Math.random() < 0.1 ? randBetween(0.1,0.3) : 0;
     intensity = Math.min(1, Math.max(0, base*base + jitter + spike));
   } else if(elapsed < rampMs + textMs){
-    // phase 2 â€” text prints in fits, static/scanlines held near max
+    // phase 2 — text prints in fits, static/scanlines held near max
     if(!textPhaseStarted){ textPhaseStarted = true; startTextPhase(); }
     intensity = 0.8 + Math.random()*0.2;
   } else if(elapsed < totalMs){
-    // phase 3 (abrupt cut, once) then phase 4 â€” gradual + glitchy stepped decay
+    // phase 3 (abrupt cut, once) then phase 4 — gradual + glitchy stepped decay
     if(streamActive) cutTextPhase();
     const d = (elapsed - rampMs - textMs) / decayMs;
     const base = 1 - d;
@@ -2637,7 +2637,7 @@ tick();
 }
 
 function sampleExponential(meanMs){
-// inverse-CDF sampling for an exponential distribution â€” this is what makes
+// inverse-CDF sampling for an exponential distribution — this is what makes
 // the event arrivals a genuine Poisson process (memoryless, mean = meanMs)
 return -meanMs * Math.log(1 - Math.random());
 }
@@ -2757,7 +2757,7 @@ entries.forEach(([id, c])=>{
 
   const del = document.createElement('button');
   del.className = 'del';
-  del.textContent = 'Ã—';
+  del.textContent = '×';
   del.onclick = ()=>{
     if(confirm('Delete clock "' + (c.label || 'untitled') + '"?')) dbRemove('clocks/'+id);
   };
@@ -2818,7 +2818,7 @@ function renderCrew(){
     nm.onchange = ()=> db.ref('crew/' + id).update({ desc: nm.value });
     const q = dosEl('input'); q.type = 'number'; q.value = c.qty != null ? c.qty : 1; q.style.maxWidth = '55px'; q.setAttribute('aria-label', 'number aboard');
     q.onchange = ()=> db.ref('crew/' + id).update({ qty: +q.value });
-    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.setAttribute('aria-label', 'remove ' + (c.desc || 'crew'));
     x.onclick = ()=>{ dbRemove('crew/' + id); dbRemove('dossier/' + id); };   // the dossier goes with its crew member
     ed.appendChild(nm); ed.appendChild(q); ed.appendChild(x);
     d.appendChild(ed);
@@ -2900,7 +2900,7 @@ function renderDossier(){
     r.appendChild(dosEl('span', 'n', zname[d.zone]));
     const sb = dosEl('button', 'gc-btn sev', INJ_SEV[sev - 1]); sb.type = 'button'; sb.title = 'severity: tap to change';
     sb.onclick = e=>{ e.stopPropagation(); db.ref(base).update({ sev: sev % 3 + 1 }); };
-    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.title = 'healed'; x.setAttribute('aria-label', 'heal ' + zname[d.zone] + ' wound');
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'healed'; x.setAttribute('aria-label', 'heal ' + zname[d.zone] + ' wound');
     x.onclick = e=>{ e.stopPropagation(); dbRemove(base); };
     r.appendChild(sb); r.appendChild(x);
     r.onclick = ()=>{ if(window.CrewView) CrewView.pick(d.zone); };
@@ -2927,7 +2927,7 @@ function renderDossier(){
     r.appendChild(dosEl('span', 'dt', n.date || ''));
     r.appendChild(dosEl('span', 'tx', n.text || ''));
     r.appendChild(dosEl('span', 'by', n.by ? '// ' + n.by : ''));
-    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.title = 'delete entry';
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.title = 'delete entry';
     x.onclick = ()=> dbRemove('dossier/' + dosId + '/log/' + nid);
     r.appendChild(x);
     list.appendChild(r);
@@ -2965,7 +2965,7 @@ function renderDossier(){
     const none = dosEl('option', '', '-'); none.value = ''; sel.insertBefore(none, sel.firstChild);
     sel.value = DIE_OPTIONS.includes(n.quality) ? n.quality : '';
     sel.onchange = ()=> db.ref(base).update({ quality: sel.value || null });
-    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
     row.appendChild(x);
     nl.appendChild(row);
   });
@@ -2990,7 +2990,7 @@ function renderDossier(){
     const q = dosEl('input'); q.type = 'number'; q.value = it.qty != null ? it.qty : 1; q.placeholder = 'qty'; q.style.maxWidth = '55px';
     q.onchange = ()=> db.ref(base).update({ qty: +q.value });
     row.appendChild(q);
-    const x = dosEl('button', 'del', 'Ã—'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
+    const x = dosEl('button', 'del', '×'); x.type = 'button'; x.onclick = ()=> dbRemove(base);
     row.appendChild(x);
     inv.appendChild(row);
   });
