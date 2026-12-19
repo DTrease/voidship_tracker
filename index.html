@@ -7323,6 +7323,7 @@ el.appendChild(d);
   api.tradeTest = function (key) { var d = sysDef(key); return d ? tradeOf(key, d) : null; };   // testing: any system by key
   api.tier = function () { return tier; };   // 0 galaxy / 1 local group / 2 system
   api.refreshRole = function () { refreshTarget(); if (!gmNow()) { closeEdit(); closeOEdit(); } };   // signed in or out: the gm's record controls show or hide
+  api.galaxyHome = function () { if (tier !== 0) goGalaxy(); goal.target.set(0, 0, 0); goal.radius = 130; goal.phi = 0.92; };   // the whole galaxy, as the chart opens
   api.goTier = function (i) { if (i !== tier) { var b = $('gc-bT' + i); if (b) b.click(); } };   // the scale buttons' own logic (selection, else the ship)
   api.vizState = function () { return viz ? viz.state() : null; };
   api.vizTest = function (s) { if (viz) viz.show(s); return api.vizState(); };   // testing: draw any object, e.g. { sys: 'x#1', name: 'a', type: 'ocean world', moons: [], note: '...' }
@@ -7766,7 +7767,7 @@ el.appendChild(d);
       m.appendChild(b);
       if (x[0] === 'nav') SXT.forEach(function (nm, i) {
         var s = document.createElement('button'); s.type = 'button'; s.className = 'sx-mi sx-sub'; s.setAttribute('data-sx', 'nav'); s.setAttribute('data-tier', i); s.textContent = '- ' + nm;
-        s.addEventListener('click', function () { showSec('nav'); if (window.GalChart && GalChart.goTier) GalChart.goTier(i); sxTier(); });
+        s.addEventListener('click', function () { showSec('nav'); if (window.GalChart && i === 0 && GalChart.galaxyHome) GalChart.galaxyHome(); else if (window.GalChart && GalChart.goTier) GalChart.goTier(i); sxTier(); });
         m.appendChild(s);
       });
     });
