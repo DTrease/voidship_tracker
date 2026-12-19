@@ -99,3 +99,17 @@ The Imperium holds about a million worlds among hundreds of billions of stars, a
 - Void stations stay, but 80% stand derelict.
 - Not touched: GM records (saved systems), the listed worlds of canon systems, and Eta Crucis (`PINNED`). The generated filler worlds of canon systems are rarified too.
 - In about 4,200 systems around Rattigon: 29 forge worlds, 1 knight world, 25 hive worlds. A port appears in about 16% of systems.
+
+## Orbital stations and ports (decided 2026-12-19)
+
+Who has a station follows what lives there (the rule is the user's; the odds are tier 4):
+
+- **Always, a great station:** forge, hive, civilised, agri, fortress, knight and war worlds. At least a full port (never a waystation); every one is kept, with no cap.
+- **Always, a small station:** mining, shrine, pleasure and cemetery worlds. Penal worlds get a gaol station that only trades convict labour.
+- **Sometimes, a tithe station:** feudal (35%) and feral (25%) worlds, which have no spaceflight of their own.
+- **Fuel rigs and mining camps:** gas giants and belts only where the survey shows rigs or miners, and only reliably when the system has people to run them (otherwise 15%).
+- **Crewed void stations** trade 60% of the time; derelicts never (salvage only). Pirate havens always; ork and aeldari worlds 15%.
+- **Closed:** a quarantined, overrun, vox-silent or warp-stormed world keeps its station, but it doesn't answer (shown as closed in trade).
+- **Uninhabited worlds:** none, except the odd colony on a wild world.
+
+Measured over 20,000 generated systems: 28% have a port (0.4 per system); before, 16%. Each port is also drawn in orbit of its world in the planet viewer, with the same model its trade berth uses (kit-built ports show as the Imperator station there). Applies to Eta Crucis too (the user's choice): Cinder gained a station.
