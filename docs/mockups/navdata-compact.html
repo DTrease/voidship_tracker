@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation Data Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=block" rel="stylesheet">
+<style>
+:root{--bg:#020a04;--panel:#031107;--panel2:#041709;--border:#0f4d1f;--green:#39ff6b;--green-dim:#1e8f3a;--text:#8fffab;--dim:#3f8a52;--hi:#c2ffd1;--term:'VT323','VT323 Dots',monospace;--fs-s:.75rem;--gap:10px}
+*{box-sizing:border-box}
+html{font-size:117%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--term);padding:12px;text-transform:lowercase;text-shadow:1px 0 1.6px rgba(57,255,107,.35),-.8px 0 1.6px rgba(57,255,107,.18)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:15;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 1px,rgba(0,255,64,.05) 2px,rgba(0,0,0,0) 3px)}
+.note{color:var(--dim);font-size:.75rem;border:1px dashed var(--border);padding:8px 10px;margin:0 0 12px;max-width:1720px}
+.note span{color:var(--green)}
+.row{display:flex;gap:14px;align-items:flex-start;overflow-x:auto}
+.col{flex:none;width:409px}
+.cap{font-size:1rem;color:var(--green);letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px;text-shadow:0 0 5px rgba(57,255,107,.6)}
+.cap::before{content:'> '}
+.cap small{display:block;font-size:.75rem;color:var(--dim);letter-spacing:.04em;text-transform:none;margin-top:2px}
+.pnl{background:var(--panel);border:1px solid var(--border);box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 20px rgba(0,255,64,.03);padding:10px}
+.pt{margin:0 0 var(--gap);font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--green);text-shadow:0 0 5px rgba(57,255,107,.6)}
+.btn{font-family:var(--term);background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:.15rem .45rem;min-height:1.65rem;font-size:.75rem;letter-spacing:.04em;text-shadow:inherit;text-transform:lowercase}
+.btn.add{border-style:dashed;border-color:var(--green-dim)}
+.btn.on{border-color:var(--green);background:rgba(57,255,107,.1);color:var(--hi)}
+.ctl{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0}
+input{font-family:var(--term);background:var(--panel2);border:1px solid var(--border);color:var(--text);font-size:1rem;padding:.1rem .4rem;min-width:0;text-shadow:inherit}
+.dim{color:var(--dim)}
+.sm{font-size:.75rem}
+
+/* ---- the current panel ---- */
+.gt{display:flex;align-items:center;gap:.6rem;margin:.5rem 0 .3rem;font-size:1rem;letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
+.gt::before,.gt::after{content:"";flex:1;height:1px;background:var(--green-dim)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;margin:.4rem 0 0}
+.kv dt{color:var(--dim)} .kv dd{margin:0}
+.bods{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:.35rem 0 0}
+.bods small{color:var(--dim);font-size:inherit} .bods small::before{content:' // '}
+p{margin:.4rem 0}
+
+/* ---- the trade look: small type, hairline group titles, fixed label column ---- */
+.tg{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:var(--fs-s);color:var(--green);letter-spacing:.16em;text-transform:uppercase}
+.tg::before,.tg::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border))}
+.tg::after{background:linear-gradient(90deg,var(--border),transparent)}
+.tg:first-child{margin-top:0}
+.sub{font-size:var(--fs-s);color:var(--dim);margin:0 0 4px}
+.wl{font-size:var(--fs-s)}
+.wl div{display:flex;gap:6px;padding:1px 0;color:var(--dim)}
+.wl b{font-weight:normal;flex:none;width:4.2rem;color:var(--green-dim)}
+.wl span{color:var(--text)}
+.wl div.p b{color:var(--green)}
+.wl div.on{color:var(--hi)} .wl div.on span{color:var(--hi)}
+.wl i{font-style:normal;margin-left:auto;color:var(--green)}
+.of{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid rgba(15,77,31,.6);padding:2px 0;font-size:var(--fs-s)}
+.of .t{flex:none;width:4.2rem;color:var(--dim)}
+.of .q{margin-left:auto;color:var(--dim);white-space:nowrap}
+.desc{font-size:var(--fs-s);color:var(--dim);margin:2px 0 4px}
+.cbtn .btn{min-height:1.4rem;padding:0 .4rem}
+
+/* option b: pairs two to a row */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.two .of .t{width:3.6rem}
+/* option c: a single readout line and a body strip */
+.strip{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;font-size:var(--fs-s);color:var(--dim);margin:4px 0}
+.strip .btn{min-height:1.4rem;padding:0 .4rem}
+.line{font-size:var(--fs-s);color:var(--dim);margin:2px 0}
+.line b{font-weight:normal;color:var(--text)}
+.date{display:flex;align-items:center;gap:6px;font-size:var(--fs-s);color:var(--dim)}
+.date input{flex:1;font-size:.75rem;padding:0 .4rem;min-height:1.4rem}
+.viz{height:150px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:.75rem;margin:4px 0}
+.viz .g{width:84px;height:84px;border-radius:50%;border:1.6px solid var(--green);box-shadow:0 0 12px rgba(57,255,107,.35),inset 0 0 18px rgba(57,255,107,.12)}
+</style>
+</head>
+<body>
+<div class="note">navigation data, condensed // <span>current</span> beside three options in the trade view's style. same data in each: rattigon selected, mycifur picked as the object, ship on station. sample data only.</div>
+<div class="row">
+
+<!-- ================= current ================= -->
+<div class="col">
+<div class="cap">current<small>large headings, buttons for bodies, a key list</small></div>
+<div class="pnl">
+  <div class="pt">&gt; navigation data</div>
+  <div class="ctl" style="align-items:center"><span class="dim sm">date //</span><input value="6.122.008.M31" style="text-transform:none"></div>
+  <div class="gt">selected system: rattigon</div>
+  <div class="dim">// mining system</div>
+  <p>system with one inhabited planet, mycifur. star: rattigon.</p>
+  <div class="bods"><span class="dim">bodies //</span>
+    <button class="btn">rattigon i<small>rock world</small></button><button class="btn on">mycifur<small>mining world</small></button>
+    <button class="btn">asteroid belt<small>asteroid belt</small></button><button class="btn">tarnhelm<small>gas giant</small></button></div>
+  <dl class="kv"><dt>region</dt><dd>ultramar // ultima segmentum</dd><dt>allegiance</dt><dd>imperial</dd><dt>overlays</dt><dd>campaign</dd><dt>from ship</dt><dd>ship on station</dd></dl>
+  <div class="ctl"><button class="btn">view</button><button class="btn add">add to overlay</button></div>
+  <div class="gt">selected object</div>
+  <div class="dim">// mining world // mycifur</div>
+  <div class="viz"><div class="g"></div></div>
+  <p>pop 29 million // thin pure air, cold // yields rare dyes<br>station // mycifur orbital</p>
+  <dl class="kv"><dt>allegiance</dt><dd>imperial</dd></dl>
+  <div class="ctl"><button class="btn">view</button><button class="btn add">move ship here</button></div>
+  <div class="gt">voidship</div>
+  <div>on station // rattigon</div>
+  <div class="ctl"><button class="btn add">set position on chart</button><button class="btn">view ship</button><button class="btn add">jump planner</button></div>
+</div>
+</div>
+
+<!-- ================= option a: ledger ================= -->
+<div class="col">
+<div class="cap">a // ledger<small>the trade view's world list: a label column, one line each</small></div>
+<div class="pnl">
+  <div class="pt">&gt; navigation data</div>
+  <div class="date">date //<input value="6.122.008.M31" style="text-transform:none"></div>
+  <div class="tg">system // rattigon</div>
+  <div class="desc">mining system. one inhabited planet, mycifur.</div>
+  <div class="wl">
+    <div><b>region</b><span>ultramar // ultima segmentum</span></div>
+    <div><b>allegiance</b><span>imperial</span></div>
+    <div><b>overlays</b><span>campaign</span></div>
+    <div><b>from ship</b><span>ship on station</span></div>
+  </div>
+  <div class="tg">bodies</div>
+  <div class="wl">
+    <div><b>--</b><span>rattigon i // rock world</span></div>
+    <div class="p on"><b>port</b><span>mycifur // mining world</span><i>&lt; ship</i></div>
+    <div><b>--</b><span>asteroid belt // asteroid belt</span></div>
+    <div><b>--</b><span>tarnhelm // gas giant</span></div>
+  </div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">add to overlay</button></div>
+  <div class="tg">object // mycifur</div>
+  <div class="viz"><div class="g"></div></div>
+  <div class="wl">
+    <div><b>type</b><span>mining world</span></div>
+    <div><b>people</b><span>29 million</span></div>
+    <div><b>air</b><span>thin, pure // cold</span></div>
+    <div><b>yields</b><span>rare dyes</span></div>
+    <div class="p"><b>station</b><span>mycifur orbital</span></div>
+    <div><b>allegiance</b><span>imperial</span></div>
+  </div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">move ship here</button></div>
+  <div class="tg">voidship</div>
+  <div class="wl"><div><b>at</b><span>on station // rattigon</span></div></div>
+  <div class="ctl cbtn"><button class="btn add">set position</button><button class="btn">view ship</button><button class="btn add">jump planner</button></div>
+</div>
+</div>
+
+<!-- ================= option b: two-up ================= -->
+<div class="col">
+<div class="cap">b // readout<small>barter-style rows with hairlines, details two to a row</small></div>
+<div class="pnl">
+  <div class="pt">&gt; navigation data</div>
+  <div class="date">date //<input value="6.122.008.M31" style="text-transform:none"></div>
+  <div class="tg">system // rattigon</div>
+  <div class="sub">// mining system // one inhabited planet</div>
+  <div class="two">
+    <div class="of"><span class="t">region</span><span>ultramar</span></div>
+    <div class="of"><span class="t">allegiance</span><span>imperial</span></div>
+    <div class="of"><span class="t">overlays</span><span>campaign</span></div>
+    <div class="of"><span class="t">from ship</span><span>on station</span></div>
+  </div>
+  <div class="tg">bodies</div>
+  <div class="of"><span class="t">i</span><span>rattigon i</span><span class="q">rock world</span></div>
+  <div class="of" style="color:var(--hi)"><span class="t">ii</span><span>mycifur &lt; ship</span><span class="q" style="color:var(--green)">mining // port</span></div>
+  <div class="of"><span class="t">iii</span><span>asteroid belt</span><span class="q">belt</span></div>
+  <div class="of"><span class="t">iv</span><span>tarnhelm</span><span class="q">gas giant</span></div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">add to overlay</button></div>
+  <div class="tg">object // mycifur</div>
+  <div class="viz"><div class="g"></div></div>
+  <div class="two">
+    <div class="of"><span class="t">people</span><span>29 million</span></div>
+    <div class="of"><span class="t">allegiance</span><span>imperial</span></div>
+    <div class="of"><span class="t">air</span><span>thin, cold</span></div>
+    <div class="of"><span class="t">yields</span><span>rare dyes</span></div>
+  </div>
+  <div class="of"><span class="t">station</span><span>mycifur orbital</span><span class="q" style="color:var(--green)">port</span></div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">move ship here</button></div>
+  <div class="tg">voidship</div>
+  <div class="of"><span class="t">at</span><span>rattigon</span><span class="q">on station</span></div>
+  <div class="ctl cbtn"><button class="btn add">set position</button><button class="btn">view ship</button><button class="btn add">jump planner</button></div>
+</div>
+</div>
+
+<!-- ================= option c: dense ================= -->
+<div class="col">
+<div class="cap">c // dense<small>one readout line per section, bodies as a strip like the port strip</small></div>
+<div class="pnl">
+  <div class="pt">&gt; navigation data</div>
+  <div class="date">date //<input value="6.122.008.M31" style="text-transform:none"></div>
+  <div class="tg">system // rattigon</div>
+  <div class="line"><b>mining system</b> // ultramar, ultima segmentum // <b>imperial</b> // ship on station // overlay: campaign</div>
+  <div class="strip">bodies //<button class="btn">rattigon i</button><button class="btn on">mycifur</button><button class="btn">asteroid belt</button><button class="btn">tarnhelm</button></div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">add to overlay</button></div>
+  <div class="tg">object // mycifur</div>
+  <div class="viz"><div class="g"></div></div>
+  <div class="line"><b>mining world</b> // 29 million // thin pure air, cold // <b>imperial</b></div>
+  <div class="line">yields <b>rare dyes</b> // station <b>mycifur orbital</b></div>
+  <div class="ctl cbtn"><button class="btn">view</button><button class="btn add">move ship here</button></div>
+  <div class="tg">voidship</div>
+  <div class="line"><b>on station</b> // rattigon</div>
+  <div class="ctl cbtn"><button class="btn add">set position</button><button class="btn">view ship</button><button class="btn add">jump planner</button></div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

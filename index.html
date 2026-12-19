@@ -550,6 +550,31 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 #gc-dtext,#gc-otext{margin:.3rem 0 0}
 #gc-dtext:empty{display:none}
 .gc-bods{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:.35rem 0 0}
+/* navigation data in the trade view's ledger look (user's pick, option a): small type, fading hairline titles, a label column, one line each */
+#gc-navdata .gc-gtitle.gc-sec{font-size:.75rem;letter-spacing:.16em;gap:8px;margin:10px 0 4px}
+#gc-navdata .gc-gtitle.gc-sec::before{background:linear-gradient(90deg,transparent,var(--border))}
+#gc-navdata .gc-gtitle.gc-sec::after{background:linear-gradient(90deg,var(--border),transparent)}
+#gc-navdata .gc-sec span::before,#gc-navdata .gc-sec span::after{content:none}
+#gc-navdata .gc-date .gc-sm{color:var(--dim)}
+#gc-navdata .gc-date input{font-size:.75rem;min-height:1.4rem;padding:0 .4rem}
+#gc-dsub,#gc-osub,#gc-onone,#gc-dnone{font-size:.75rem}
+#gc-dtext,#gc-otext{font-size:.75rem;color:var(--dim);margin:2px 0 4px}
+#gc-otext:empty{display:none}
+#gc-navdata .gc-kv{grid-template-columns:4.2rem 1fr;gap:1px 6px;font-size:.75rem;margin:.3rem 0 0}
+#gc-navdata .gc-kv dt{color:var(--green-dim)}
+#gc-navdata .gc-kv dd{color:var(--text);min-width:0}
+#gc-navdata .gc-kv dt.gc-hot{color:var(--green)}
+#gc-navdata .gc-ctl .gc-btn{min-height:1.4rem;padding:0 .4rem}
+#gc-navdata .gc-bods{display:block;margin:.1rem 0 0}
+#gc-root .gc-lrow{display:flex;gap:6px;width:100%;background:none;border:0;padding:1px 0;font-size:.75rem;color:var(--dim);text-align:left;cursor:pointer}
+.gc-lrow b{font-weight:normal;flex:none;width:4.2rem;color:var(--green-dim)}
+.gc-lrow span{color:var(--text);min-width:0;overflow-wrap:anywhere}
+.gc-lrow.gc-port b{color:var(--green)}
+.gc-lrow i{font-style:normal;margin-left:auto;padding-left:6px;color:var(--green);white-space:nowrap}
+.gc-lrow:hover span,.gc-lrow:focus-visible span,.gc-lrow[aria-pressed="true"] span{color:var(--hi)}
+.gc-lrow[aria-pressed="true"]{background:rgba(57,255,107,.1);box-shadow:inset 2px 0 0 var(--green)}
+#gc-sstat{display:flex;gap:6px;font-size:.75rem}
+#gc-sstat::before{content:'at';flex:none;width:4.2rem;color:var(--green-dim)}
 .gc-bods .gc-btn small{color:var(--dim);font-size:inherit}
 .gc-bods .gc-btn small::before{content:' // '}
 .gc-fld{display:block;margin:.45rem 0 .2rem;color:var(--dim);font-size:.75rem;letter-spacing:.08em}
@@ -1117,18 +1142,18 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div class="gc-voyBtns"><button type="button" class="gc-btn" id="gc-voyApply">advance time</button><button type="button" class="gc-btn" id="gc-voyRoll">reroll</button><button type="button" class="gc-btn" id="gc-voySkip">skip</button></div>
     </div>
     <div aria-live="polite">
-    <h3 class="gc-gtitle gc-sec"><span id="gc-dtitle">selected system</span></h3>
+    <h3 class="gc-gtitle gc-sec"><span id="gc-dtitle">system</span></h3>
     <div id="gc-dnone" class="gc-dim">// nothing selected</div>
     <div id="gc-dbody" hidden>
       <div class="gc-dim" id="gc-dsub"></div>
       <p id="gc-dtext"></p>
-      <div class="gc-bods" id="gc-dbods" hidden></div>   <!-- the system's bodies: tap one to view it in system view -->
       <dl class="gc-kv">
         <dt>region</dt><dd id="gc-dreg"></dd>
         <dt class="gc-al">allegiance</dt><dd class="gc-al" id="gc-dall"></dd>
         <dt>overlays</dt><dd id="gc-dovl"></dd>
         <dt>from ship</dt><dd id="gc-dship"></dd>
       </dl>
+      <div class="gc-bods" id="gc-dbods" hidden></div>   <!-- the system's bodies, a ledger row each: tap one to view it in system view -->
       <div class="gc-ctl gc-acts">   <!-- one row; wraps only when it must (phones, or with the overlay dropdown open) -->
         <button class="gc-btn" id="gc-bFly" type="button">view</button>
         <button class="gc-btn gc-add" id="gc-bMove" type="button">move ship here</button>
@@ -1167,7 +1192,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
     </div>
 
     <div id="gc-opanel" aria-live="polite" hidden>
-    <h3 class="gc-gtitle gc-sec"><span id="gc-otitle">selected object</span></h3>
+    <h3 class="gc-gtitle gc-sec"><span id="gc-otitle">object</span></h3>
     <div id="gc-onone" class="gc-dim">// nothing selected</div>
     <div id="gc-obody" hidden>
       <div class="gc-dim" id="gc-osub"></div>
@@ -1176,7 +1201,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
         <div class="gc-dim gc-sm" id="gc-vmeta" hidden></div>
       </div>
       <p id="gc-otext"></p>
-      <dl class="gc-kv">
+      <dl class="gc-kv" id="gc-okv">   <!-- the object's details, read out of its note: one labelled line each -->
         <dt class="gc-al">allegiance</dt><dd class="gc-al" id="gc-oall"></dd>
       </dl>
       <div class="gc-ctl gc-one">
@@ -4615,7 +4640,7 @@ el.appendChild(d);
     $('gc-dnone').hidden = !!(s || pl); $('gc-dbody').hidden = !(s || pl);
     pinControls(s, pl);
     if (s) { starTarget(s); return; }
-    $('gc-dtitle').textContent = pl ? (SYS[pl.id] ? 'selected system: ' : 'selected location: ') + pl.name : 'selected system';
+    $('gc-dtitle').textContent = pl ? (SYS[pl.id] ? 'system // ' : 'location // ') + pl.name : 'system';
     if (!pl) return;
     $('gc-dsub').textContent = '// ' + pl.sub;
     $('gc-dtext').textContent = pl.text + (SYS[pl.id] ? ' star: ' + placeStar(pl.id) + '.' : '');
@@ -4634,23 +4659,54 @@ el.appendChild(d);
     var b = null; if (selBody) sysBodies.forEach(function (x) { if (!b && x.name === selBody) b = x; });
     var st = !b && selSysStar;
     $('gc-onone').hidden = !!(b || st); $('gc-obody').hidden = !(b || st);
-    if (!b && !st) { $('gc-otitle').textContent = 'selected object'; if (viz) viz.show(null); return; }
+    if (!b && !st) { $('gc-otitle').textContent = 'object'; objRows([]); if (viz) viz.show(null); return; }
     if (viz) viz.show(b ? { sys: sysCtx.key, name: b.name, type: b.type || '', moons: b.moons || [], note: b.note || '' } : { sys: sysCtx.key, name: sysCtx.def.star, type: 'star', cls: sysCtx.def.cls || '', star: true, moons: [] });
     var here = shipInSys() && (b ? ship.body === b.name : !ship.body);
     if (b) {
-      $('gc-otitle').textContent = 'selected object: ' + b.name;
-      $('gc-osub').textContent = '// orbit ' + b.orbit + ' // ' + b.type;
-      $('gc-otext').textContent = [b.note, b.moons.length ? 'in orbit: ' + b.moons.join(', ') : ''].filter(Boolean).join(' // ');
+      $('gc-otitle').textContent = 'object // ' + b.name;
+      $('gc-osub').textContent = '';
+      $('gc-otext').textContent = '';
+      var rows = [['type', b.type], ['orbit', String(b.orbit)]].concat(noteRows(b.note || ''));
+      var pn = {};
+      try { tradeOf(sysCtx.key, sysCtx.def).ports.forEach(function (p) { if (p.body === b.name) { pn[p.name] = 1; rows.push(['station', p.name + (p.closed ? ' // closed' : ''), !p.closed]); } }); } catch (e) { /* no record */ }
+      var mo = b.moons.filter(function (m) { return !pn[m]; });   // the port is listed once, as the station
+      if (mo.length) rows.push(['in orbit', mo.join(', ')]);
+      if (here) rows.push(['ship', 'in orbit', true]);
+      objRows(rows);
       showAlleg('gc-oall', bodyAlleg(sysCtx.key, b));
       $('gc-bOMove').hidden = here;
     } else {
       var n = sysCtx.def.bodies.length;
-      $('gc-otitle').textContent = 'selected object: ' + sysCtx.def.star;
-      $('gc-osub').textContent = '// central star // ' + (sysCtx.def.cls || 'star');
-      $('gc-otext').textContent = 'star of the ' + sysCtx.def.star + ' system, with ' + n + (n === 1 ? ' body' : ' bodies') + ' in orbit.';
+      $('gc-otitle').textContent = 'object // ' + sysCtx.def.star;
+      $('gc-osub').textContent = ''; $('gc-otext').textContent = '';
+      objRows([['type', 'central star'], ['class', sysCtx.def.cls || 'star'], ['orbiting', n + (n === 1 ? ' body' : ' bodies')]].concat(here ? [['ship', 'on station', true]] : []));
       showAlleg('gc-oall', null);
       $('gc-bOMove').hidden = true;
     }
+  }
+  // a body's note, read apart at its '//' marks into labelled lines. generated notes split cleanly; a gm's free text lands on 'notes'
+  function noteRows(note) {
+    var out = [], other = [], src = '';
+    note.split('//').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) {
+      if (/^auspex return$|^surveyed$/.test(x)) src = x;
+      else if (/^pop(ulation)?\b/.test(x) || /\b(million|billion|thousand)\b/.test(x) && x.length < 30) out.push(['people', x.replace(/^pop(ulation)?\s*/, '')]);
+      else if (/\bair\b|airless|atmosphere|vacuum/.test(x)) out.push(['air', x]);
+      else if (/^yields\s/.test(x)) out.push(['yields', x.slice(7)]);
+      else other.push(x);
+    });
+    if (other.length) out.push(['notes', other.join(' // ')]);
+    if (src) out.push(['survey', src]);
+    return out;
+  }
+  // the object's ledger: rows go in before the allegiance line, which showAlleg keeps
+  function objRows(rows) {
+    var dl = $('gc-okv'), al = dl.querySelector('dt.gc-al');
+    [].slice.call(dl.querySelectorAll('.gc-orow')).forEach(function (e) { dl.removeChild(e); });
+    rows.forEach(function (r) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.className = 'gc-orow' + (r[2] ? ' gc-hot' : ''); dd.className = 'gc-orow'; dt.textContent = r[0]; dd.textContent = r[1];
+      dl.insertBefore(dt, al); dl.insertBefore(dd, al);
+    });
   }
   // by default the selected system is the one the ship is in: on load, and whenever the ship moves, unless someone has since picked something
   // else. a generated star can only be picked once its local group is built (buildLocal calls this again). the camera does not move
@@ -5503,6 +5559,7 @@ el.appendChild(d);
       var suf = p.k === 'hive' || p.k === 'forge' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : (p.k === 'belt' || p.k === 'gas' ? 'camp|rig' :
         (p.k === 'feudal' ? 'tithe station' : (p.k === 'penal' ? 'gaol station|watch station' : (p.size === 2 ? 'highport|orbital|station' : 'station|orbital|dock'))))));   // all in orbit: the station the ship docks at
       var name = p.k === 'station' || p.k === 'pirate' ? b.name : b.name.replace(/^the /, '') + ' ' + pick(R, LST(suf));
+      (b.moons || []).forEach(function (mo) { if (/station|dock|platform|port\b|orbital/.test(mo) && p.k !== 'station' && p.k !== 'pirate') name = mo; });   // a station already on record is the port
       var wants = LST(TWANT[p.k] || 'nothing'), w = [pick(R, wants)]; if (R() < 0.4) { var w2 = pick(R, wants); if (w2 !== w[0]) w.push(w2); }
       return { body: b.name, type: b.type, kind: p.k, name: name, offers: offers, wants: p.closed ? [] : w, closed: p.closed || undefined, size: p.size, model: model.pre ? { pre: model.pre } : { op: model.op, seed: seed.toString(16) } };
     });
@@ -6396,7 +6453,7 @@ el.appendChild(d);
     $('gc-bErase').hidden = !has; if (armed !== 'gc-bErase') $('gc-bErase').textContent = (isPlace || star) ? 'restore record' : 'erase record';
   }
   function fillTarget(title, sub, text, reg, shipTxt, hideMove, viewTxt) {
-    $('gc-dtitle').textContent = 'selected system: ' + title; $('gc-dsub').textContent = '// ' + sub; $('gc-dtext').textContent = text;
+    $('gc-dtitle').textContent = 'system // ' + title; $('gc-dsub').textContent = '// ' + sub; $('gc-dtext').textContent = text;
     $('gc-dreg').textContent = reg; $('gc-dship').textContent = shipTxt; $('gc-bMove').hidden = hideMove; $('gc-bFly').textContent = viewTxt;
   }
   // the allegiance row: hidden when there is none (storms, ruins, uninhabited bodies)
@@ -6408,12 +6465,14 @@ el.appendChild(d);
     var box = $('gc-dbods'); box.textContent = '';
     var list = def && def.bodies ? def.bodies : [];
     box.hidden = !list.length; if (!list.length) return;
-    var lab = document.createElement('span'); lab.className = 'gc-dim'; lab.textContent = 'bodies //'; box.appendChild(lab);
-    var inSys = tier === 2 && sysCtx && sysCtx.key === s.key;
-    list.forEach(function (b) {
-      var btn = document.createElement('button'), t = document.createElement('small');
-      btn.type = 'button'; btn.className = 'gc-btn'; btn.textContent = b.name;
-      if (b.type) { t.textContent = b.type; btn.appendChild(t); }
+    var lab = document.createElement('h3'); lab.className = 'gc-gtitle gc-sec'; lab.innerHTML = '<span>bodies</span>'; box.appendChild(lab);
+    var inSys = tier === 2 && sysCtx && sysCtx.key === s.key, shipHere = s.place ? ship.at === s.place : ship.star === s.key, pt = {};
+    try { tradeOf(s.key, def).ports.forEach(function (p) { pt[p.body] = p.closed ? 'closed' : 'port'; }); } catch (e) { /* no record */ }
+    list.forEach(function (b) {   // a ledger row: port / closed / --, name // type, and the ship's mark
+      var btn = document.createElement('button'), k = document.createElement('b'), t = document.createElement('span'), m = document.createElement('i');
+      btn.type = 'button'; btn.className = 'gc-lrow' + (pt[b.name] === 'port' ? ' gc-port' : '');
+      k.textContent = pt[b.name] || '--'; t.textContent = b.name + (b.type ? ' // ' + b.type : ''); m.textContent = shipHere && ship.body === b.name ? '< ship' : '';
+      btn.appendChild(k); btn.appendChild(t); btn.appendChild(m);
       btn.setAttribute('aria-pressed', inSys && selBody === b.name ? 'true' : 'false');
       btn.addEventListener('click', function () {
         if (!(tier === 2 && sysCtx && sysCtx.key === s.key) && !goSystem(s)) return;
@@ -7842,9 +7901,9 @@ el.appendChild(d);
     if (window.MutationObserver) new MutationObserver(sum).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
     sum();
   });
-  // "selected system //": the index stub shows what navigation data has selected (its title reads "selected system: calth")
+  // "selected system //": the index stub shows what navigation data has selected (its title reads "system // calth")
   var title = document.getElementById('gc-dtitle'), iv = document.getElementById('gc-idxv');
-  function sel() { var t = title.textContent, i = t.indexOf(': '); iv.textContent = i >= 0 ? t.slice(i + 2) : 'none'; }
+  function sel() { var t = title.textContent, i = t.indexOf(' // '); iv.textContent = i >= 0 ? t.slice(i + 4) : 'none'; }
   if (title && iv) { if (window.MutationObserver) new MutationObserver(sel).observe(title, { childList: true, characterData: true, subtree: true }); sel(); }
 })();
 </script>
