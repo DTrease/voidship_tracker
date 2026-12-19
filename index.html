@@ -3803,6 +3803,9 @@ el.appendChild(d);
     keanu: { url: 'models/crew/keanu.mesh.bin',
       zones: [['head', -5.5, 1.5, 33.5, 42, -9, -0.5], ['larm', 4, 25, 26, 42], ['rarm', -14, -7, 15, 36], ['rleg', -13, 1.5, -1, 14.5], ['lleg', 1.5, 13, -1, 14.5]],
       at: { head: [-2, 37.5], torso: [-1, 24], rarm: [-10.5, 22], larm: [12, 31], rleg: [-7, 7], lleg: [7, 7] } },
+    // jude sparrow, rogue trader: 29 mm mini (mm, z up, facing -y; sits off the origin, x and y from about 128 and 115). baked with  tools/bake_mesh.py <stl> models/crew/sparrow.mesh.bin
+    // (5,250 triangles: kept whole)
+    sparrow: { url: 'models/crew/sparrow.mesh.bin' },
   };
   var HEAD_AT = 0.84, LEGS_AT = 0.5, ARM_X = 0.19, FIG_H = 1.8;   // zone splits for baked models (fractions of height; ARM_X in metres at 1.8 m tall)
   var C_G = new THREE.Color(0x39ff6b), C_H = new THREE.Color(0xc2ffd1), C_D = new THREE.Color(0x1e8f3a);
@@ -5570,7 +5573,11 @@ el.appendChild(d);
       return { body: s.b.name, type: s.b.type, what: what, items: items, berth: s.b.type === 'void station' || s.b.type === 'debris field' || s.b.type === 'space hulk' };
     });
     if (d.hand) out = (d.ports || []).map(function (p) { return handPort(p, d, key); });   // the gm's own list replaces the roll
-    else ADD_PORTS.forEach(function (a) { if (d.star === a[0] && !out.some(function (o) { return o.name === a[1].name; })) out.push(handPort(a[1], d, key)); });
+    else ADD_PORTS.forEach(function (a) {   // a placed port is that world's station: it replaces whatever the roll put there
+      if (d.star !== a[0]) return;
+      out = out.filter(function (o) { return o.body !== a[1].body && o.name !== a[1].name; });
+      out.push(handPort(a[1], d, key));
+    });
     return { ports: out, salvage: sv };
   }
   // campaign additions (user): ports placed in a system unless the gm has set its ports by hand. goods invented (tier 4)
