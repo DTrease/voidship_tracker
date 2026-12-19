@@ -123,3 +123,23 @@ A system's development is the sum of its open inhabited worlds: throneworld 10, 
 - **Cap:** 4 ports for a quiet system, up to 14 for a built-up one; every great world keeps its main port.
 - **Sol:** 14 stations (Terra 5, Mars 3, Phobos, Deimos, three gas-giant rigs, a belt camp). Generated systems are almost unchanged: 29% have a port, 0.4 per system, 0.2% have five or more.
 - The planet viewer draws up to four of a world's stations and lists the rest.
+
+### Canon stations and port types (2026-12-19)
+
+**Canon stations (tier 1, Horus Heresy lore from memory: verify).** These are as they stand in 008.M31, and replace the matching rolled ports. Goods are tier 4.
+- **Sol:** the Ring of Iron at Mars (closed, Mars in schism); the Phalanx over Terra (Imperial Fists, closed); the Jovian shipyards at Jupiter (open).
+- **Calth:** the orbital yards, wrecked in the Word Bearers' attack.
+- **Kiavahr:** Deliverance, the Raven Guard fortress-moon, once the tech-guilds' prison-mine (closed).
+- **Nocturne:** Prometheus, the Salamanders' fortress-moon (closed).
+
+The Rogue Trader books' named ports (Footfall, Port Wander, Damaris and the rest) are Koronus Expanse places, post-Heresy, so they are not on the map.
+
+**Port types (tier 2, patterns from Rogue Trader; wording my own).** Each gives a short description and sometimes one extra good and a want. There is at most one of each type per system.
+- **Freeport** (Footfall pattern): frontier systems only.
+- **Naval watch station** (Port Wander's first role).
+- **Last port before the dark** (Port Wander later): frontier systems only.
+- **Colony beacon** (Grace pattern): small colony ports only; closed.
+- **Family claim** (Stars of Inequity).
+- **Merchant guild dock.**
+
+About a quarter of rolled ports get a type. Descriptions show in the trade view even before orbit; the stock still needs orbit.

@@ -5606,13 +5606,62 @@ el.appendChild(d);
       while (m-- > 0) { var g = pick(R, pool); if (items.indexOf(g) < 0) items.push(g); }
       return { body: s.b.name, type: s.b.type, what: what, items: items, berth: s.b.type === 'void station' || s.b.type === 'debris field' || s.b.type === 'space hulk' };
     });
+    var ptUsed = {}; out.forEach(function (o) { portType(o, key, ptUsed, dev); });
     if (d.hand) out = (d.ports || []).map(function (p) { return handPort(p, d, key); });   // the gm's own list replaces the roll
-    else ADD_PORTS.forEach(function (a) {   // a placed port is that world's station: it replaces whatever the roll put there
+    else (CANON_PORTS[key.slice(2)] || []).forEach(function (c) {   // charted worlds: their canon stations take the place of rolled ones
+      if (key.slice(0, 2) !== 'p:') return;
+      var on = out.filter(function (o) { return o.body === c.body && !o.canon; }), hit = c.replace === 'main' ? on[0] : (c.replace ? on.filter(function (o) { return c.replace.test(o.name); })[0] : null);
+      out = out.filter(function (o) { return o.body !== c.body || o.canon || !((c.drop && c.drop.test(o.name)) || o.name.indexOf(c.name + ' ') === 0); });   // and any rolled dock at a canon moon
+      var cp = { body: c.body, type: hit ? hit.type : ((d.bodies.filter(function (b) { return b.name === c.body; })[0] || {}).type || 'void station'), kind: c.kind, name: c.name, canon: true, desc: c.desc,
+        offers: (c.offers || []).map(function (o) { return { t: o[0], g: o[1], q: o[2] }; }), wants: c.wants || [], closed: c.closed, size: hit ? hit.size : 1, model: c.model };
+      var at = hit ? out.indexOf(hit) : -1; if (at >= 0) out[at] = cp; else out.push(cp);
+    });
+    if (!d.hand) ADD_PORTS.forEach(function (a) {   // a placed port is that world's station: it replaces whatever the roll put there
       if (d.star !== a[0]) return;
       out = out.filter(function (o) { return o.body !== a[1].body && o.name !== a[1].name; });
       out.push(handPort(a[1], d, key));
     });
     return { ports: out, salvage: sv };
+  }
+  // canon stations of charted worlds (tier 1, horus heresy lore, from memory: verify), as they stand in 008.M31. goods and wants are tier 4.
+  // replace: 'main' takes the place of the world's first rolled port, a pattern takes the rolled port it names, none adds; drop removes rolled ones it duplicates
+  var CANON_PORTS = {
+    sol: [
+      { body: 'mars', name: 'ring of iron', replace: 'main', drop: /naval yard/, kind: 'forge', model: { op: 2 }, closed: 'mars in schism',
+        desc: "mars's great orbital shipyards, a ring of docks round the red planet. the schism has split it." },
+      { body: 'terra', name: 'phalanx', replace: /naval anchorage/, kind: 'fortress', model: { pre: 'star fortress' }, closed: 'closed to outsiders',
+        desc: "the imperial fists' fortress-ship, a moon of stone and steel anchored over terra." },
+      { body: 'jupiter', name: 'jovian shipyards', replace: 'main', kind: 'forge', model: { op: 2 }, desc: 'mechanicum yards in orbit of jupiter. they build and refit the fleets of sol.',
+        offers: [['tech', 'void armour plate', 'some'], ['tech', 'machine parts', 'some'], ['fuel', 'refined promethium', 'plenty']], wants: ['raw metals', 'hands'] }
+    ],
+    calth: [{ body: 'calth', name: 'calth orbital yards', replace: /orbital docks/, kind: 'station', model: { pre: 'repair yard' }, closed: 'wrecked',
+      desc: "ultramar's great shipyards. wrecked in the word bearers' attack; the fleet at anchor burned with them." }],
+    deliverance: [{ body: 'kiavahr', name: 'deliverance', kind: 'fortress', model: { pre: 'star fortress' }, closed: 'closed to outsiders',
+      desc: "the raven guard's fortress-moon, once the prison-mine of kiavahr's tech-guilds." }],
+    nocturne: [{ body: 'nocturne', name: 'prometheus', kind: 'fortress', model: { pre: 'star fortress' }, closed: 'closed to outsiders',
+      desc: "the salamanders' fortress-moon. its wild orbit brings fire to nocturne." }]
+  };
+  // port types for rolled ports, after rogue trader's frontier ports (tier 2: footfall's lawless freeport, port wander's navy watch station and last port
+  // before the dark, grace's starving colony beacon) and stars of inequity's family claims. wording is my own. its own random stream: no stock rerolls
+  var PTYPES = [
+    { k: /^(station|pirate|belt)$/, p: 0.2, frontier: true, desc: "freeport. no law but the dock-lords', and they can be bought.", add: ['goods', 'contraband'], want: 'anything of value' },
+    { k: /^(station|fortress)$/, p: 0.3, desc: 'naval watch station on the warp route. ships logged, papers checked.', add: ['tech', 'navigator charts'], want: 'news' },
+    { k: /^(station|civ|mining)$/, p: 0.15, frontier: true, desc: 'last port before the dark. factors, pilgrims, spies and fools bound outward.', add: ['crew', 'hands for hire'], want: 'tales from beyond' },
+    { k: /^(feudal|ocean|agri)$/, p: 0.08, small: true, desc: 'its beacon still calls for help. the colonists are hungry, and not for grain.', closed: 'beacon only' },
+    { k: /^(belt|mining|gas)$/, p: 0.3, desc: 'a claim worked by one family for generations. they trust no one.', want: 'tools' },
+    { k: /^(hive|civ|forge|throne)$/, p: 0.3, desc: "a merchant guild's dock. fair weights, heavy tithes.", want: 'luxuries' }
+  ];
+  function portType(o, key, used, dev) {   // one of each type a system; freeports and last ports only where no great world keeps order
+    if (o.closed) return;
+    var r = mkRnd(hashStr('ptype:' + key + '|' + o.name));
+    for (var i = 0; i < PTYPES.length; i++) {
+      var t = PTYPES[i]; if (used[i] || !t.k.test(o.kind) || (t.small && o.size === 2) || (t.frontier && dev >= 3) || r() >= t.p) continue;
+      used[i] = 1; o.desc = t.desc;
+      if (t.closed) { o.closed = t.closed; o.offers = []; o.wants = []; return; }
+      if (t.add && o.offers.length < 4 && !o.offers.some(function (x) { return x.g === t.add[1]; })) o.offers.push({ t: t.add[0], g: t.add[1], q: 'a little' });
+      if (t.want && o.wants.indexOf(t.want) < 0) o.wants = [t.want].concat(o.wants).slice(0, 2);
+      return;
+    }
   }
   // campaign additions (user): ports placed in a system unless the gm has set its ports by hand. goods invented (tier 4)
   var ADD_PORTS = [['eta crucis', { name: 'anchor rock station', body: 'eta crucis v', model: 'asteroid outpost',
@@ -7903,9 +7952,10 @@ el.appendChild(d);
       $('trDockT').textContent = here ? 'docked view' : 'auspex view';
       empty.hidden = true; frameTo(m);
       name.textContent = p.name; sub.textContent = '// ' + p.type + ' // ' + p.body + (here ? ' // in orbit' : '');
-      if (p.closed) { of.innerHTML = '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
-      if (hidden) { of.innerHTML = '<div class="tr-gt">for barter</div><div class="tr-note">// unknown. make orbit of ' + esc(p.body) + ' to see what they spare</div>'; wa.textContent = 'unknown'; return; }
-      of.innerHTML = '<div class="tr-gt">for barter</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party sees this in orbit of ' + esc(p.body) + '</div>' : '') +
+      var dh = p.desc ? '<div class="tr-note">// ' + esc(p.desc) + '</div>' : '';   // its name and character are known from afar; its stock is not
+      if (p.closed) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
+      if (hidden) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// unknown. make orbit of ' + esc(p.body) + ' to see what they spare</div>'; wa.textContent = 'unknown'; return; }
+      of.innerHTML = dh + '<div class="tr-gt">for barter</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party sees this in orbit of ' + esc(p.body) + '</div>' : '') +
         (p.offers.length ? p.offers.map(function (o) { return '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
       wa.textContent = p.wants.join(', ');
     } else {
