@@ -583,6 +583,7 @@ a.gc-btn{display:inline-flex;align-items:center;text-decoration:none}
 .gc-row input[type=text],#gc-edit>input[type=text]{max-width:none!important;min-width:0}
 .gc-row .gc-wide{grid-column:1/-1}
 .gc-row .gc-btn{grid-column:1/-1;justify-self:start}
+.gc-row textarea{grid-column:1/-1;min-height:4.6rem;resize:vertical;font-family:var(--term);font-size:.75rem;padding:.3rem .4rem}
 /* host overrides: the tracker's global label / input rules would otherwise leak into the chart */
 #gc-root label{min-width:0;text-transform:inherit;letter-spacing:.08em}
 #gc-root input[type=range]{border:0;padding:0;box-shadow:none}
@@ -1130,9 +1131,9 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div class="gc-ctl gc-acts">   <!-- one row; wraps only when it must (phones, or with the overlay dropdown open) -->
         <button class="gc-btn" id="gc-bFly" type="button">view</button>
         <button class="gc-btn gc-add" id="gc-bMove" type="button">move ship here</button>
-        <button class="gc-btn gc-add" id="gc-bCfg" type="button" hidden>configure</button>
+        <button class="gc-btn gc-add gm-only" id="gc-bCfg" type="button" hidden>configure</button>
         <button class="gc-btn gc-add gm-only" id="gc-bGen" type="button" hidden>generate system</button>
-        <button class="gc-btn" id="gc-bErase" type="button" hidden>erase record</button>
+        <button class="gc-btn gm-only" id="gc-bErase" type="button" hidden>erase record</button>
         <button class="gc-btn gc-add" type="button" id="gc-bPin">add to overlay</button>
         <select id="gc-pinSel" class="gc-small" aria-label="systems overlay" hidden></select>
       </div>
@@ -1150,6 +1151,12 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div class="gc-ctl">
         <button class="gc-btn gc-add" id="gc-eAdd" type="button">+ add body</button>
         <button class="gc-btn gc-add" id="gc-eRand" type="button">randomise</button>
+      </div>
+      <label class="gc-fld">ports // what each spares</label>
+      <div id="gc-eports"></div>
+      <datalist id="gc-ebodies"></datalist>
+      <div class="gc-ctl">
+        <button class="gc-btn gc-add" id="gc-ePAdd" type="button">+ add port</button>
       </div>
       <div class="gc-ctl">
         <button class="gc-btn" id="gc-eSave" type="button">save record</button>
@@ -1174,7 +1181,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
       <div class="gc-ctl gc-one">
         <button class="gc-btn" id="gc-bOFly" type="button">view</button>
         <button class="gc-btn gc-add" id="gc-bOMove" type="button">move ship here</button>
-        <button class="gc-btn gc-add" id="gc-bOEdit" type="button">edit record</button>
+        <button class="gc-btn gc-add gm-only" id="gc-bOEdit" type="button">edit record</button>
       </div>
     </div>
     <div id="gc-oedit" hidden>
@@ -1538,6 +1545,7 @@ document.querySelectorAll('.gm-only').forEach(el=>{
   el.style.display = isGm ? '' : 'none';
 });
 document.getElementById('warpTestBtn').style.display = isGm ? 'block' : 'none';
+try { if (window.GalChart && GalChart.refreshRole) GalChart.refreshRole(); } catch (e) { /* chart not ready */ }
 }
 
 function clearRollHistory(){
@@ -5475,8 +5483,25 @@ el.appendChild(d);
       while (m-- > 0) { var g = pick(R, pool); if (items.indexOf(g) < 0) items.push(g); }
       return { body: s.b.name, type: s.b.type, what: what, items: items, berth: s.b.type === 'void station' || s.b.type === 'debris field' || s.b.type === 'space hulk' };
     });
+    if (d.hand) out = (d.ports || []).map(function (p) { return handPort(p, d, key); });   // the gm's own list replaces the roll
+    else ADD_PORTS.forEach(function (a) { if (d.star === a[0] && !out.some(function (o) { return o.name === a[1].name; })) out.push(handPort(a[1], d, key)); });
     return { ports: out, salvage: sv };
   }
+  // campaign additions (user): ports placed in a system unless the gm has set its ports by hand. goods invented (tier 4)
+  var ADD_PORTS = [['eta crucis', { name: 'anchor rock station', body: 'eta crucis v', model: 'asteroid outpost',
+    offers: [{ t: 'goods', g: 'ore, rough', q: 'some' }, { t: 'fuel', g: 'crude promethium', q: 'a little' }, { t: 'crew', g: 'void-born hands', q: 'a little' }], wants: ['food', 'air'] }]];
+  // the models a port can show: the generated kit sizes, then the pregens
+  var PKIT = ['kit waystation', 'kit port', 'kit naval yard'], PMODELS = PKIT.concat(['imperator station', 'star fortress', 'asteroid outpost', 'armed asteroid station', 'mining outpost',
+    'listening post', 'repair yard', 'ring dock', 'shore dock', 'orbital city', 'corrupted hub', 'ork scrap fort', 'ork rok', 'ork rok, armed', 'ork great rok', 'pylon station', 'pyramid outpost', 'spindle city',
+    'craftworld spire', 'webway gate']);
+  function handPort(p, d, key) {
+    var b = null, op = PKIT.indexOf(p.model);
+    d.bodies.forEach(function (x) { if (!b && x.name === p.body) b = x; });
+    return { body: p.body, type: b ? b.type : 'void station', kind: (b && tradeKind(b)) || 'station', name: p.name, hand: true,
+      offers: p.offers.map(function (o) { return { t: o.t, g: o.g, q: o.q }; }), wants: p.wants.slice(),
+      model: op >= 0 ? { op: op, seed: (hashStr(key + '|' + p.name) & 0xffffff).toString(16) } : { pre: p.model || 'imperator station' } };
+  }
+  function portToEdit(p) { return { name: p.name, body: p.body, model: p.model.pre || PKIT[p.model.op] || 'kit port', offers: p.offers, wants: p.wants }; }
 
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
@@ -5570,7 +5595,18 @@ el.appendChild(d);
       x = x || {};
       return { name: str(x.name, 40), type: str(x.type, 30) || 'rock world', moons: (Array.isArray(x.moons) ? x.moons : []).slice(0, 8).map(function (m) { return str(m, 30); }).filter(Boolean), note: str(x.note, 400).replace(/^generated \/\/ /, 'auspex return // ') };   // older records used the out-of-story flag
     }).filter(function (x) { return x.name; });
-    return { star: st, cls: str(o.cls, 60), note: str(o.note, 240), bodies: b };
+    var out = { star: st, cls: str(o.cls, 60), note: str(o.note, 240), bodies: b };
+    if (o.hand) { out.hand = true; out.ports = arr(o.ports).slice(0, 4).map(cleanPort).filter(Boolean); }   // ports the gm set by hand: they replace the rolled ones
+    return out;
+  }
+  function arr(x) { return Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.keys(x).sort(function (a, b) { return a - b; }).map(function (k) { return x[k]; }) : []); }   // firebase may hand arrays back as objects
+  var TKINDS = ['goods', 'fuel', 'crew', 'tech'], TAMTS = ['a little', 'some', 'plenty'];
+  function cleanPort(p) {
+    if (!p || typeof p !== 'object') return null;
+    var name = str(p.name, 40); if (!name) return null;
+    return { name: name, body: str(p.body, 40), model: str(p.model, 30) || 'imperator station',
+      offers: arr(p.offers).slice(0, 6).map(function (x) { x = x || {}; var t = str(x.t, 8), q = str(x.q, 12); return { t: TKINDS.indexOf(t) < 0 ? 'goods' : t, g: str(x.g, 60), q: TAMTS.indexOf(q) < 0 ? 'some' : q }; }).filter(function (x) { return x.g; }),
+      wants: arr(p.wants).slice(0, 4).map(function (w) { return str(w, 40); }).filter(Boolean) };
   }
   function loadSystems(obj) {
     var out = {}; if (obj && typeof obj === 'object') Object.keys(obj).slice(0, 2000).forEach(function (k) { var d = cleanDef(obj[k]); if (d && k.length < 80) out[k] = d; });
@@ -5594,9 +5630,18 @@ el.appendChild(d);
     d.bodies.forEach(function (b) { b.note = 'auspex return // ' + b.note; });
     return (auto[key] = d);
   }
+  // campaign additions (user): fixed things placed in a system whatever its record or roll says. [star, body, moon]. names invented (tier 4)
+  var ADD_MOONS = [['eta crucis', 'eta crucis v', 'anchor rock station']];   // a small asteroid station (2026-12-19)
+  function withAdds(d) {
+    if (d && d.bodies) ADD_MOONS.forEach(function (a) {
+      if (d.star !== a[0]) return;
+      d.bodies.forEach(function (b) { if (b.name === a[1]) { b.moons = b.moons || []; if (b.moons.indexOf(a[2]) < 0) b.moons.push(a[2]); } });
+    });
+    return d;
+  }
   function sysDef(key) {
-    if (saved[key]) return saved[key];
-    if (key.slice(0, 2) !== 'p:') return autoDef(key);
+    if (saved[key]) return withAdds(saved[key]);
+    if (key.slice(0, 2) !== 'p:') return withAdds(autoDef(key));
     var id = key.slice(2), d = SYS[id]; if (!d) return null;
     return canon[id] || (canon[id] = fillDef(id, { star: d[0] || genStarName(hashStr(key)), cls: CLS[id] || genClass(hashStr(key)), note: '', bodies: d[1].map(parseBody) }));
   }
@@ -6312,8 +6357,9 @@ el.appendChild(d);
     armed = id; $(id).textContent = 'confirm?'; clearTimeout(armT);
     armT = setTimeout(function () { armed = null; refreshTarget(); }, 3000); return false;
   }
+  function gmNow() { return typeof currentUser !== 'undefined' && !!currentUser && currentUser.type === 'gm'; }   // only the gm edits or rerolls records
   function sysControls(key) {
-    if (!key) { $('gc-bGen').hidden = $('gc-bErase').hidden = $('gc-bCfg').hidden = true; return; }
+    if (!key || !gmNow()) { $('gc-bGen').hidden = $('gc-bErase').hidden = $('gc-bCfg').hidden = true; return; }
     var isPlace = key.slice(0, 2) === 'p:', has = !!saved[key];
     var star = !isPlace && !!sysDef(key);   // a star with an on-demand survey
     $('gc-bGen').hidden = isPlace; if (armed !== 'gc-bGen') $('gc-bGen').textContent = star ? 'regenerate' : 'generate system';
@@ -6392,13 +6438,13 @@ el.appendChild(d);
   }
   $('gc-bGen').addEventListener('click', function () {
     var s = currentStar(); if (!s || s.place) return;
-    if (!(typeof currentUser !== 'undefined' && currentUser && currentUser.type === 'gm')) return;   // gm only (the button is .gm-only)
+    if (!gmNow()) return;   // gm only (the button is .gm-only)
     if (saved[s.key] && !confirmArm('gc-bGen')) return;
     saved[s.key] = genSystem(starName(s), saved[s.key] ? saved[s.key].cls : genClass(hashStr(s.key)), (Math.random() * 4294967296) | 0, xenoCtx(s.key));
     saveSystems(); afterSystemChange(s); status('// survey logged // ' + saved[s.key].bodies.length + ' bodies');
   });
   $('gc-bErase').addEventListener('click', function () {
-    var s = currentStar(); if (!s || !saved[s.key]) return;
+    var s = currentStar(); if (!s || !saved[s.key] || !gmNow()) return;
     if (!confirmArm('gc-bErase')) return;
     delete saved[s.key]; saveSystems(); afterSystemChange(s); status(sysDef(s.key) ? '// record restored' : '// record struck');
   });
@@ -6417,21 +6463,64 @@ el.appendChild(d);
     var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'gc-btn gc-add'; rm.textContent = 'remove body'; rm.addEventListener('click', function () { rows.removeChild(d); }); if (!one) d.appendChild(rm);
     rows.appendChild(d);
   }
-  function fillEdit(def) { $('gc-estar').value = def.star; $('gc-ecls').value = def.cls || ''; $('gc-enote').value = def.note || ''; $('gc-erows').textContent = ''; def.bodies.forEach(addRow); }
+  function fillEdit(def) {
+    $('gc-estar').value = def.star; $('gc-ecls').value = def.cls || ''; $('gc-enote').value = def.note || ''; $('gc-erows').textContent = ''; def.bodies.forEach(addRow);
+    var dl = $('gc-ebodies'); dl.textContent = ''; def.bodies.forEach(function (b) { var o = document.createElement('option'); o.value = b.name; dl.appendChild(o); });
+  }
+  // ---- ports in the record: shown as they stand (rolled or set). once the gm changes any, the record keeps its own list and the roll is ignored ----
+  var portsDirty = false;
+  function addPortRow(p) {
+    var rows = $('gc-eports'); if (rows.children.length >= 4) return;
+    var d = document.createElement('div'); d.className = 'gc-row gc-prow';
+    function inp(ph, val, max, cls) { var x = document.createElement('input'); x.type = 'text'; x.placeholder = ph; x.maxLength = max; x.value = val || ''; x.setAttribute('autocomplete', 'off'); x.setAttribute('aria-label', ph); if (cls) x.className = cls; d.appendChild(x); return x; }
+    inp('port name', p && p.name, 40);
+    inp('orbits (body)', p && p.body, 40).setAttribute('list', 'gc-ebodies');
+    var sel = document.createElement('select'), cur0 = (p && p.model) || 'kit port'; sel.setAttribute('aria-label', 'station model'); sel.className = 'gc-wide';
+    (PMODELS.indexOf(cur0) < 0 ? [cur0].concat(PMODELS) : PMODELS).forEach(function (m) { var o = document.createElement('option'); o.value = m; o.textContent = 'model // ' + m; if (m === cur0) o.selected = true; sel.appendChild(o); });
+    d.appendChild(sel);
+    var ta = document.createElement('textarea'); ta.setAttribute('aria-label', 'for barter'); ta.maxLength = 600; ta.spellcheck = false;
+    ta.placeholder = 'for barter, one a line: goods // grain // plenty\n(goods, fuel, crew or tech // item // a little, some or plenty)';
+    ta.value = p && p.offers ? p.offers.map(function (o) { return o.t + ' // ' + o.g + ' // ' + o.q; }).join('\n') : ''; d.appendChild(ta);
+    inp('they want, comma separated', p && p.wants ? p.wants.join(', ') : '', 120, 'gc-wide');
+    var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'gc-btn gc-add'; rm.textContent = 'remove port';
+    rm.addEventListener('click', function () { rows.removeChild(d); portsDirty = true; }); d.appendChild(rm);
+    rows.appendChild(d);
+  }
+  function readOffer(line) {
+    var q = line.split('//').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean), t = 'goods', amt = 'some';
+    if (!q.length) return null;
+    if (TKINDS.indexOf(q[0]) >= 0) t = q.shift(); if (!q.length) return null;
+    if (q.length > 1) { var a = q.pop(); amt = /plent/.test(a) ? 'plenty' : (/little|few|scarce/.test(a) ? 'a little' : 'some'); }
+    return { t: t, g: q.join(' '), q: amt };
+  }
+  function readPorts() {
+    return [].map.call($('gc-eports').children, function (d) {
+      var f = d.querySelectorAll('input');
+      return { name: f[0].value, body: f[1].value, model: d.querySelector('select').value,
+        offers: d.querySelector('textarea').value.split('\n').map(readOffer).filter(Boolean), wants: f[2].value.split(',') };
+    });
+  }
+  $('gc-eports').addEventListener('input', function () { portsDirty = true; });
+  $('gc-eports').addEventListener('change', function () { portsDirty = true; });
+  $('gc-ePAdd').addEventListener('click', function () { addPortRow(null); portsDirty = true; });
   function closeEdit() { editStar = null; $('gc-edit').hidden = true; }
   $('gc-bCfg').addEventListener('click', function () {
-    var s = currentStar(); if (!s) return;
+    var s = currentStar(); if (!s || !gmNow()) return;
     editStar = s; var def = sysDef(s.key) || { star: starName(s), cls: genClass(hashStr(s.key)), note: '', bodies: [] };
     fillEdit(def); $('gc-etitle').textContent = '[ record: ' + def.star + ' ]'; $('gc-eRand').hidden = !!s.place; $('gc-edit').hidden = false;
+    $('gc-eports').textContent = ''; portsDirty = false;
+    if (def.bodies.length) tradeOf(s.key, def).ports.forEach(function (p) { addPortRow(portToEdit(p)); });
     if ($('gc-edit').scrollIntoView) $('gc-edit').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
   });
   $('gc-eAdd').addEventListener('click', function () { addRow(null); });
   $('gc-eRand').addEventListener('click', function () { fillEdit(genSystem(str($('gc-estar').value, 40) || 'unnamed', str($('gc-ecls').value, 60) || genClass((Math.random() * 1e9) | 0), (Math.random() * 4294967296) | 0)); });
   $('gc-eCancel').addEventListener('click', closeEdit);
   $('gc-eSave').addEventListener('click', function () {
-    if (!editStar) return;
+    if (!editStar || !gmNow()) return;
     var bodies = [].map.call($('gc-erows').children, function (d) { var f = d.querySelectorAll('input'); return { name: f[0].value, type: d.querySelector('select').value, moons: f[1].value.split(','), note: f[2].value }; });
-    var def = cleanDef({ star: $('gc-estar').value, cls: $('gc-ecls').value, note: $('gc-enote').value, bodies: bodies });
+    var raw = { star: $('gc-estar').value, cls: $('gc-ecls').value, note: $('gc-enote').value, bodies: bodies }, prev = saved[editStar.key];
+    if (portsDirty) { raw.hand = true; raw.ports = readPorts(); } else if (prev && prev.hand) { raw.hand = true; raw.ports = prev.ports; }
+    var def = cleanDef(raw);
     if (!def) { status('// star needs a designation'); return; }
     var s = editStar; saved[s.key] = def; closeEdit(); saveSystems(); afterSystemChange(s); status('// record saved');
   });
@@ -6440,7 +6529,7 @@ el.appendChild(d);
   function closeOEdit() { oEdit = null; $('gc-oedit').hidden = true; $('gc-oerows').textContent = ''; }
   function oEditOpenFor() { return tier === 2 && sysCtx && oEdit && oEdit.key === sysCtx.key && (oEdit.body ? selBody === oEdit.body : selSysStar && !selBody); }
   $('gc-bOEdit').addEventListener('click', function () {
-    if (tier !== 2 || !sysCtx || !(selBody || selSysStar)) return;
+    if (tier !== 2 || !sysCtx || !(selBody || selSysStar) || !gmNow()) return;
     var def = sysDef(sysCtx.key); if (!def) return;
     var rows = $('gc-oerows'); rows.textContent = '';
     if (selBody) {
@@ -6457,7 +6546,7 @@ el.appendChild(d);
   });
   $('gc-oeCancel').addEventListener('click', closeOEdit);
   $('gc-oeSave').addEventListener('click', function () {
-    if (!oEditOpenFor()) { closeOEdit(); return; }
+    if (!oEditOpenFor() || !gmNow()) { closeOEdit(); return; }
     var s = sysCtx.star, def = JSON.parse(JSON.stringify(sysDef(oEdit.key))), d = $('gc-oerows').firstChild, f = d.querySelectorAll('input'), name = null;
     if (oEdit.body) {
       name = str(f[0].value, 40); if (!name) { status('// body needs a name'); return; }
@@ -6859,7 +6948,7 @@ el.appendChild(d);
         var cls = mo.size !== undefined ? mo.size : (VMSIZE[mo.name] !== undefined && mo.src !== 'g' ? VMSIZE[mo.name] : (R() < 0.2 ? 0 : (R() < 0.6 ? 1 : 2))), g = new THREE.Group(), r = r0 + i * step;
         if (/station|dock|platform/.test(mo.name)) {   // an orbital station: a small station model (the wire one still rolls, unseen, to keep R's stream)
           station(new THREE.Group(), R, true); cls = 1;
-          var RS = mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491); holoStation(g, RS, pick(RS, ['ring dock', 'listening post', 'repair yard', 'imperator station']), 1.6, 0.1 * k);   // 1.6: a little larger than a moon of its class, or it is a speck
+          var RS = mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491); holoStation(g, RS, /rock|asteroid/.test(mo.name) ? 'asteroid outpost' : pick(RS, ['ring dock', 'listening post', 'repair yard', 'imperator station']), 1.6, 0.1 * k);   // 1.6: a little larger than a moon of its class, or it is a speck
         }
         else holo(g, mkRnd(hashStr('moon|' + i + '|' + mo.name) ^ 0x2545f491), mo.src === 's' ? { star: 1, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 48 }   // a companion star, like its primary
           : { dim: 0.8, s: [0.07, 0.1, 0.14, 0.18, 0.28][cls] * k, seg: 40 });   // a small holo moon; own stream, so the moon list rolls as before
@@ -7120,6 +7209,7 @@ el.appendChild(d);
   api.selSysKey = function () { var s = sysPanelStar(), pl = s ? null : sysPanelPlace(); return s ? s.key : (pl && SYS[pl.id] ? 'p:' + pl.id : null); };
   api.tradeTest = function (key) { var d = sysDef(key); return d ? tradeOf(key, d) : null; };   // testing: any system by key
   api.tier = function () { return tier; };   // 0 galaxy / 1 local group / 2 system
+  api.refreshRole = function () { refreshTarget(); if (!gmNow()) { closeEdit(); closeOEdit(); } };   // signed in or out: the gm's record controls show or hide
   api.goTier = function (i) { if (i !== tier) { var b = $('gc-bT' + i); if (b) b.click(); } };   // the scale buttons' own logic (selection, else the ship)
   api.vizState = function () { return viz ? viz.state() : null; };
   api.vizTest = function (s) { if (viz) viz.show(s); return api.vizState(); };   // testing: draw any object, e.g. { sys: 'x#1', name: 'a', type: 'ocean world', moons: [], note: '...' }
@@ -7224,10 +7314,14 @@ el.appendChild(d);
 
   // firebase drops empty arrays and null, so compare everything in one normal form
   function normDef(d) {
-    return { star: d.star || '', cls: d.cls || '', note: d.note || '', bodies: (d.bodies || []).map(function (b) {
+    function a(x) { return Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.keys(x).sort(function (p, q) { return p - q; }).map(function (k) { return x[k]; }) : []); }
+    return { star: d.star || '', cls: d.cls || '', note: d.note || '', bodies: a(d.bodies).map(function (b) {
       b = b || {};
-      return { name: b.name || '', type: b.type || '', moons: b.moons || [], note: b.note || '' };
-    }) };
+      return { name: b.name || '', type: b.type || '', moons: a(b.moons), note: b.note || '' };
+    }), hand: !!d.hand, ports: d.hand ? a(d.ports).map(function (p) {
+      p = p || {};
+      return { name: p.name || '', body: p.body || '', model: p.model || '', offers: a(p.offers).map(function (o) { o = o || {}; return { t: o.t || '', g: o.g || '', q: o.q || '' }; }), wants: a(p.wants) };
+    }) : [] };
   }
   function normSet(o) {
     var out = {};
