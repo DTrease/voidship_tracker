@@ -757,7 +757,8 @@ html.secs #sx-menu #dkLine .dkl-lab,html.secs #sx-menu #dkLine .dkl-out{grid-col
 html.secs #sx-menu #dkLine .dkl-b{padding:0 .2rem}
 html.secs #sx-menu #dkLine .dkl-b:last-of-type{grid-column:span 2}
 html.secs #sx-menu #dkLine .dkl-out{margin-left:0;padding:4px 0 0}
-html.secs #sx-menu #logoutBtn{margin-top:4px;padding:6px}
+html.secs #sx-menu #logoutBtn,html.secs #sx-menu #viewAsBtn{margin-top:4px;padding:6px}
+#viewAsBtn[aria-pressed="true"]{color:#c2ffd1;border-color:var(--green-dim);text-shadow:0 0 6px rgba(57,255,107,.6)}
 html.secs #sx-menu #warpTestBtn{position:static;margin:4px 0 0;padding:.15rem .5rem;font-size:var(--fs-s)}
 html.secs #gc-root{grid-column:2;grid-row:1}
 html.secs #gc-root>.group-title{display:none}
@@ -1378,6 +1379,7 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
 <div class="panel"><h2 id="trSys">system</h2><div class="tr-wl" id="trWorlds"></div></div>
 </section>
 
+<button id="viewAsBtn" class="logout-inline" onclick="toggleViewAs()" aria-pressed="false">player view</button>
 <button id="logoutBtn" class="logout-inline" onclick="logout()">log out</button></div>
 </div>
 
@@ -1545,7 +1547,17 @@ document.querySelectorAll('.gm-only').forEach(el=>{
   el.style.display = isGm ? '' : 'none';
 });
 document.getElementById('warpTestBtn').style.display = isGm ? 'block' : 'none';
+const va = document.getElementById('viewAsBtn'), pv = !!(currentUser && currentUser.gmPreview);
+va.style.display = isGm || pv ? 'block' : 'none'; va.textContent = pv ? 'back to gm view' : 'player view'; va.setAttribute('aria-pressed', pv ? 'true' : 'false');
 try { if (window.GalChart && GalChart.refreshRole) GalChart.refreshRole(); } catch (e) { /* chart not ready */ }
+try { window.dispatchEvent(new Event('vt-role')); window.dispatchEvent(new Event('gc-ship')); } catch (e) { /* ignore */ }   // trade and voyage redraw for the role
+}
+// the gm sees the page as the party does, on this device only. not saved: a reload is back in gm view
+function toggleViewAs(){
+if(currentUser && currentUser.type === 'gm') currentUser = {type:'player', gmPreview:true};
+else if(currentUser && currentUser.gmPreview) currentUser = {type:'gm', name:'GM'};
+else return;
+applyGmVisibility();
 }
 
 function clearRollHistory(){
@@ -7423,6 +7435,7 @@ el.appendChild(d);
     }
     function esc2(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     voyRef.on('value', function (snap) { var c = snap.val(); try { voyNow = c && c.v ? JSON.parse(c.v) : null; } catch (e) { voyNow = null; } showVoy(); }, warn);
+    window.addEventListener('vt-role', showVoy);
     db.ref('status/fuel').on('value', showVoy, warn); db.ref('location/date').on('value', function () { setTimeout(showVoy, 0); }, warn);
     $('gc-voyApply').addEventListener('click', function () {
       var o = voyNow; if (!o || !who2()) return;
@@ -7656,7 +7669,7 @@ el.appendChild(d);
         m.appendChild(s);
       });
     });
-    park(document.getElementById('dkLine'), m); park(document.getElementById('logoutBtn'), m); park(document.getElementById('warpTestBtn'), m);
+    park(document.getElementById('dkLine'), m); park(document.getElementById('viewAsBtn'), m); park(document.getElementById('logoutBtn'), m); park(document.getElementById('warpTestBtn'), m);
     var f = frame('sx-ship'); park(pnl('sv-box'), f.v); park(pnl('hullBar'), f.i); park(document.getElementById('compPanel'), f.i);
     f = frame('sx-crew'); park(pnl('crewList'), f.v);
     var dos = document.createElement('div'); dos.className = 'panel'; dos.id = 'sx-dos';
