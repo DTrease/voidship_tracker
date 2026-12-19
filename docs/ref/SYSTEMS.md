@@ -84,3 +84,18 @@ Lore worlds keep their known features and get no invented coastlines. Eta Crucis
 
 - SoI's native beasts (pp. 34-39), inhabitant development levels (pp. 40-41) and territory traits (pp. 24-26).
 - *The Navis Primer*, *Edge of the Abyss* and *The Frozen Reaches* (named Koronus worlds, useful as templates).
+
+## Rarity pass (2026-12-19)
+
+The Imperium holds about a million worlds among hundreds of billions of stars, and forge worlds number a few hundred to a thousand of them. That's 40k lore read back to 30k (tier 2). So most generated worlds are empty and useless. After the type roll, `rarify()` keeps each notable type only at its `KEEP` chance and turns the rest into barren worlds for their orbit, each with a fresh note. It uses its own random stream, so names, moons and the system note roll as before. The keep rates are invented to fit (tier 4).
+
+| Measured over 180,000 generated worlds | Per million worlds |
+|---|---|
+| forge world | ~780 |
+| knight world | ~190 |
+| hive world | ~900 |
+
+- Death, jungle, ocean and desert worlds keep their type but lose their population 85% of the time.
+- Void stations stay, but 80% stand derelict.
+- Not touched: GM records (saved systems), the listed worlds of canon systems, and Eta Crucis (`PINNED`). The generated filler worlds of canon systems are rarified too.
+- In about 4,200 systems around Rattigon: 29 forge worlds, 1 knight world, 25 hive worlds. A port appears in about 16% of systems.

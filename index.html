@@ -4617,6 +4617,18 @@ el.appendChild(d);
       $('gc-bOMove').hidden = true;
     }
   }
+  // by default the selected system is the one the ship is in: on load, and whenever the ship moves, unless someone has since picked something
+  // else. a generated star can only be picked once its local group is built (buildLocal calls this again). the camera does not move
+  var autoSel = '';
+  function curSel() { return selStar ? 'star:' + selStar.key : (selected || ''); }
+  function autoSelShip() {
+    var now = curSel();
+    if (now && now !== autoSel) return;   // a choice of the user's: leave it
+    if (ship.at && byId[ship.at]) { selBody = null; setSelStar(null); select(ship.at); }
+    else if (ship.star && LSmap[ship.star]) { selBody = null; setSelStar(LSmap[ship.star]); }
+    else { if (now) { setSelStar(null); select(null); } autoSel = ''; refreshTarget(); return; }
+    autoSel = curSel(); refreshTarget();
+  }
   function openPlace(id, fly) {
     var pl = byId[id]; if (!pl) return;
     if (!placeOn(pl)) setPlaceGroup(pl.group, true);
@@ -4674,6 +4686,7 @@ el.appendChild(d);
     var a = stalkGeo.attributes.position; a.setXYZ(0, shipP.x, shipP.y, shipP.z); a.setXYZ(1, shipP.x, 0, shipP.z); a.needsUpdate = true;
     stalk.visible = Math.abs(u) > 0.06;
     saveShip(silent); refreshTierShip(); refreshShip(); jtReplan();   // jump planner follows the ship (any device's move)
+    autoSelShip();
   }
   $('gc-sname').addEventListener('input', function () { ship.name = this.value.trim().slice(0, 40) || SHIP_NAME; saveShip(); refreshShip(); });
   $('gc-bShipFly').addEventListener('click', function () { flyShip(); toChart(); });
@@ -5729,6 +5742,7 @@ el.appendChild(d);
     guidesL.add(spinL); guidesL.visible = guidesOn; sceneL.add(guidesL); sceneL.add(c.mesh(starMatL));
     syncStarItems();
     findMesh = null; refreshFind();   // the old rings went with the old scene
+    if (ship.star && LSmap[ship.star]) autoSelShip();   // the ship's own star now exists to be picked
   }
   // labels for every surveyed star in the current local group
   function syncStarItems() {
@@ -6988,6 +7002,7 @@ el.appendChild(d);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  autoSelShip();   // start with the ship's system selected
 
   // public hooks for the host page (firebase sync)
   api.getShip = function () { return { name: ship.name, at: ship.at, body: ship.body, star: ship.star, e: ship.e, n: ship.n, u: ship.u }; };
