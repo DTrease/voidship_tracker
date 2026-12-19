@@ -113,3 +113,13 @@ Who has a station follows what lives there (the rule is the user's; the odds are
 - **Uninhabited worlds:** none, except the odd colony on a wild world.
 
 Measured over 20,000 generated systems: 28% have a port (0.4 per system); before, 16%. Each port is also drawn in orbit of its world in the planet viewer, with the same model its trade berth uses (kit-built ports show as the Imperator station there). Applies to Eta Crucis too (the user's choice): Cinder gained a station.
+
+### Built-up systems (2026-12-19)
+
+A system's development is the sum of its open inhabited worlds: throneworld 10, forge 5, hive 4, fortress/civilised/war 3, knight/agri 2, each lesser inhabited world 1. Weights and odds are tier 4.
+
+- **Development 3+:** great worlds get further stations (orbital docks, defence platforms, naval anchorages, foundries, naval yards, void docks), and the moons of inhabited worlds may carry a station.
+- **Development 5+:** giants and belts get rigs and mining camps whether or not the survey mentions them.
+- **Cap:** 4 ports for a quiet system, up to 14 for a built-up one; every great world keeps its main port.
+- **Sol:** 14 stations (Terra 5, Mars 3, Phobos, Deimos, three gas-giant rigs, a belt camp). Generated systems are almost unchanged: 29% have a port, 0.4 per system, 0.2% have five or more.
+- The planet viewer draws up to four of a world's stations and lists the rest.

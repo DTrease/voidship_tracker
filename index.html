@@ -5491,6 +5491,7 @@ el.appendChild(d);
   var TSHUT = /quarantine|sealed by custodian|vox silent|derelict|unknown species|hrud warrens|khrave|aeldari claim|overrun|do not|purged|no guards below orbit|no settlement survives|engulfed by a warp storm/;
   var TSALV = /old night ruins|dark age (vault|cache)|xenos ruins|ruins: [a-z ]+|salvage: [a-z ]+|wreck of a crusade fleet|starship graveyard|orbital docks derelict|cities intact|iron men graveyard|necrontyr ruins/;
   var TG = {
+    throne: [['goods', 'fine goods|medicae stocks|illuminated texts|amasec'], ['crew', 'hands for hire|a remembrancer seeking passage'], ['tech', 'navigator charts|vox sets|astropathic relay, one message']],
     forge: [['tech', 'lasguns|bolt rounds|void armour plate|menial servitors|gun servitors|machine parts|augmetic limbs|cogitator cores|plasma coils|auspex arrays|lascutters|macrocannon shells'], ['fuel', 'refined promethium']],
     hive: [['goods', 'munitions|textiles|tools|rebreathers|ration bricks|recaf'], ['crew', 'hands for hire|hive-gang muscle'], ['tech', 'vox sets|las-cells']],
     civ: [['goods', 'fine goods|medicae stocks|textiles|tools|amasec|recaf'], ['crew', 'hands for hire|a chirurgeon'], ['tech', 'vox sets']],
@@ -5510,22 +5511,22 @@ el.appendChild(d);
     ork: [['goods', 'scrap|captured lasguns|ork-built shells|squig hides'], ['tech', 'a big gun, mostly working']],
     eldar: [['goods', 'wraithbone trinkets|star charts, cryptic']]
   };
-  var TWANT = { forge: 'raw metals|radioactives|archeotech|servitor stock', hive: 'food|water|raw materials', civ: 'food|luxuries|raw materials', fortress: 'food|munitions|hands', agri: 'machine parts|tools|munitions',
+  var TWANT = { throne: 'tribute|news from the crusade|nothing you have', forge: 'raw metals|radioactives|archeotech|servitor stock', hive: 'food|water|raw materials', civ: 'food|luxuries|raw materials', fortress: 'food|munitions|hands', agri: 'machine parts|tools|munitions',
     mining: 'food|water|tools|medicae stocks', feudal: 'tools|weapons|medicae stocks', ocean: 'machine parts|metals', shrine: 'relics|passage for pilgrims', knight: 'machine parts|raw metals', pleasure: 'luxuries|xenos curios',
     penal: 'food|guards', gas: 'machine parts|food', belt: 'food|air|machine parts', station: 'fuel|news|anything off-world', pirate: 'anything|your ship (watch them)', ork: 'guns|a fight', eldar: 'for you to leave' };
   var TWONDER = LST('grav-plates, self-levelling|las-lance, still charged|suspensor field|archeotech auspex|stc fragment, partial|void-shield projector, unknown pattern|medicae regenerator|power cells that never drain|plasma core, pre-strife|null-field generator|cogitator, too clever (forbidden)|hololith of a lost world');
   var TXREL = LST('xenos relics, purpose unknown|crystal shards that hum|bone-smooth artefacts|living metal shard (forbidden)');
   var TWRECK = LST('macrocannon, salvageable|plasma drive parts|void armour plate|torpedoes, unspent|cogitator with its logs|machine spirit, sullen|geller field coils');
   // the station model each kind of port shows (station.html): pregen names, or kit sizes (op 0 waystation, 1 port, 2 naval yard)
-  var TMODEL = { forge: [{ pre: 'shore dock' }, { op: 2 }, { pre: 'repair yard' }], hive: [{ op: 2 }, { pre: 'orbital city' }, { op: 1 }], civ: [{ op: 1 }, { pre: 'imperator station' }, { op: 0 }],
+  var TMODEL = { throne: [{ op: 2 }], forge: [{ pre: 'shore dock' }, { op: 2 }, { pre: 'repair yard' }], hive: [{ op: 2 }, { pre: 'orbital city' }, { op: 1 }], civ: [{ op: 1 }, { pre: 'imperator station' }, { op: 0 }],
     fortress: [{ pre: 'star fortress' }, { pre: 'imperator station' }], agri: [{ op: 0 }, { pre: 'ring dock' }], mining: [{ pre: 'mining outpost' }, { pre: 'asteroid outpost' }], feudal: [{ op: 0 }, { pre: 'ring dock' }],
     ocean: [{ op: 0 }, { pre: 'ring dock' }], shrine: [{ op: 0 }, { pre: 'imperator station' }], knight: [{ op: 0 }, { pre: 'imperator station' }], pleasure: [{ op: 1 }, { pre: 'ring dock' }], penal: [{ pre: 'armed asteroid station' }],
     gas: [{ pre: 'ring dock' }, { pre: 'listening post' }], belt: [{ pre: 'asteroid outpost' }, { pre: 'mining outpost' }], station: [{ pre: 'listening post' }, { op: 0 }, { pre: 'repair yard' }, { pre: 'armed asteroid station' }],
     pirate: [{ pre: 'armed asteroid station' }, { pre: 'corrupted hub' }], ork: [{ pre: 'ork rok' }, { pre: 'ork scrap fort' }, { pre: 'ork great rok' }], eldar: [{ pre: 'craftworld spire' }, { pre: 'spindle city' }] };
-  var TKIND = { 'forge world': 'forge', 'hive world': 'hive', 'civilised world': 'civ', 'fortress world': 'fortress', 'war world': 'fortress', 'agri-world': 'agri', 'mining world': 'mining', 'desert world': 'mining',
+  var TKIND = { throneworld: 'throne', 'forge world': 'forge', 'hive world': 'hive', 'civilised world': 'civ', 'fortress world': 'fortress', 'war world': 'fortress', 'agri-world': 'agri', 'mining world': 'mining', 'desert world': 'mining',
     'feudal world': 'feudal', 'ocean world': 'ocean', 'shrine world': 'shrine', 'cemetery world': 'shrine', 'knight world': 'knight', 'pleasure world': 'pleasure', 'penal world': 'penal', 'gas giant': 'gas', 'ringed giant': 'gas',
     'ice giant': 'gas', 'asteroid belt': 'belt', 'ice belt': 'belt', 'void station': 'station', 'xenos world': 'ork', 'maiden world': 'eldar' };
-  var TRANK = ['forge', 'hive', 'fortress', 'civ', 'station', 'pirate', 'ork', 'eldar', 'pleasure', 'agri', 'mining', 'knight', 'shrine', 'penal', 'gas', 'belt', 'ocean', 'feudal'];
+  var TRANK = ['throne', 'forge', 'hive', 'fortress', 'civ', 'station', 'pirate', 'ork', 'eldar', 'pleasure', 'agri', 'mining', 'knight', 'shrine', 'penal', 'gas', 'belt', 'ocean', 'feudal'];
   var TQTY = ['a little', 6, 'some', 3, 'plenty', 1];
   function tradeKind(b) {
     var n = b.note || '';
@@ -5535,27 +5536,50 @@ el.appendChild(d);
   // which worlds have an orbital station (user, 2026-12-19): every significant inhabited world has one, sized to it. feudal and feral worlds have
   // no spaceflight of their own, so only sometimes an imperial tithe station. gas giants and belts only where the survey shows rigs or miners. a world
   // under quarantine, overrun or lost in a warp storm keeps its station, closed. uninhabited worlds have none. the rule is the user's; odds are tier 4
-  var PBIG = { 'forge world': 1, 'hive world': 1, 'civilised world': 1, 'agri-world': 1, 'fortress world': 1, 'knight world': 1, 'war world': 1 },
+  // how built-up a system is (user, 2026-12-19: "some systems are highly built-up"): each open inhabited world adds its weight. a developed system has
+  // more than one station per great world (docks, defence platforms, yards), stations at the moons of its inhabited worlds, and rigs and mining camps
+  // on its giants and belts whether or not the survey mentions them. weights, labels and odds are tier 4
+  var PDEV = { throneworld: 10, 'forge world': 5, 'hive world': 4, 'fortress world': 3, 'civilised world': 3, 'war world': 3, 'knight world': 2, 'agri-world': 2 };
+  var PEXTRA = {   // [label, kind, model] for a great world's further stations, in the order they are added
+    throne: [['orbital docks', 'station', { op: 2 }], ['defence platform', 'fortress', { pre: 'star fortress' }], ['naval anchorage', 'fortress', { pre: 'imperator station' }], ['void dock', 'station', { pre: 'repair yard' }]],
+    forge: [['orbital foundry', 'forge', { pre: 'shore dock' }], ['naval yard', 'forge', { op: 2 }], ['defence platform', 'fortress', { pre: 'imperator station' }], ['void dock', 'station', { pre: 'repair yard' }]],
+    hive: [['orbital docks', 'station', { op: 1 }], ['defence platform', 'fortress', { pre: 'imperator station' }], ['void dock', 'station', { pre: 'ring dock' }]],
+    fortress: [['defence platform', 'fortress', { pre: 'star fortress' }], ['naval anchorage', 'fortress', { pre: 'imperator station' }]],
+    civ: [['orbital docks', 'station', { op: 1 }], ['defence platform', 'fortress', { pre: 'imperator station' }]],
+    knight: [['void dock', 'station', { op: 0 }]], agri: [['grain dock', 'agri', { pre: 'ring dock' }]]
+  };
+  var PBIG = { throneworld: 1, 'forge world': 1, 'hive world': 1, 'civilised world': 1, 'agri-world': 1, 'fortress world': 1, 'knight world': 1, 'war world': 1 },
       PSMALL = { 'mining world': 1, 'shrine world': 1, 'pleasure world': 1, 'cemetery world': 1, 'penal world': 1 }, PTITHE = { 'feudal world': 0.35, 'feral world': 0.25 };
   function closedWhy(n) { return /quarantine|sealed by custodian/.test(n) ? 'under quarantine' : (/overrun|purged/.test(n) ? 'overrun' : (/warp storm/.test(n) ? 'lost in a warp storm' : (/vox silent/.test(n) ? 'vox silent' : 'closed to outsiders'))); }
   function tradeOf(key, d) {
     var R = mkRnd(hashStr('trade:' + key)), ports = [], salv = [];
     // rigs and mining camps need someone to run them and buy from them: an inhabited world or a crewed station in the system. elsewhere only now and then
     var peopled = d.bodies.some(function (b) { var n = b.note || ''; return PBIG[b.type] || PSMALL[b.type] || /pirate haven/.test(n) || (b.type === 'void station' && !TSHUT.test(n)); });
+    var dev = 0; d.bodies.forEach(function (b) { if (!TSHUT.test(b.note || '') && !/ork held|exodite/.test(b.note || '')) dev += PDEV[b.type] || (PSMALL[b.type] ? 1 : 0); });
     d.bodies.forEach(function (b, bi) {
       var n = b.note || '', t = b.type, k = tradeKind(b) || (PTITHE[t] ? 'feudal' : null), shut = TSHUT.test(n), big = !!PBIG[t], small = !!PSMALL[t], p, r = R();
       if (/pirate haven/.test(n)) p = shut ? 0 : 1;
       else if (k === 'ork' || k === 'eldar') p = shut ? 0 : 0.15;
       else if (big || small) p = 1;                                                   // always, open or closed
       else if (PTITHE[t]) p = shut ? 0 : PTITHE[t];
+      else if ((k === 'gas' || k === 'belt') && dev >= 5) p = shut ? 0 : 0.85;          // a built-up system works its giants and belts
       else if (k === 'gas' || k === 'belt') p = !shut && TBOOST.test(n) ? (peopled ? 1 : 0.15) : 0;   // fuel rigs, miners: only where the survey shows them
       else if (k === 'station') p = shut ? 0 : 0.6;                                    // a crewed station mostly trades; derelicts are salvage
       else p = shut ? 0 : (TPORT[t] || 0) * 0.75 + (TBOOST.test(n) ? 0.25 : 0);       // a colony on a wild world, now and then
       if (k && r < p) ports.push({ b: b, bi: bi, k: k, size: big ? 2 : (small ? 1 : 0), closed: shut ? closedWhy(n) : null });
       if (TSALV.test(n) && R() < 0.3) salv.push({ b: b, bi: bi, n: n });
+      if (shut || !(big || small) || /ork held|exodite/.test(n) || dev < 3) return;
+      // a developed system: a great world's further stations, then stations at its (and lesser worlds') moons
+      var ex = big ? (PEXTRA[k] || []) : [], nx = Math.min(ex.length, Math.floor((PDEV[t] || 0) / (dev >= 8 ? 2 : 3)));
+      for (var j = 0; j < nx; j++) ports.push({ b: b, bi: bi, k: ex[j][1], size: 1, label: ex[j][0], model: ex[j][2], extra: true });
+      (b.moons || []).forEach(function (mo) {
+        if (/station|dock|platform|port\b|orbital/.test(mo) || R() >= (dev >= 8 ? 0.6 : 0.3)) return;
+        ports.push({ b: b, bi: bi, k: 'station', size: 0, full: mo.replace(/^the /, '') + ' ' + pick(R, LST('station|dock|anchorage')), model: pick(R, [{ pre: 'listening post' }, { pre: 'ring dock' }, { pre: 'asteroid outpost' }, { op: 0 }]), extra: true });
+      });
     });
-    ports.sort(function (a, c) { return (c.size - a.size) || (TRANK.indexOf(a.k) - TRANK.indexOf(c.k)); });
-    ports = ports.filter(function (p, i) { return p.size === 2 || i < 4; });   // every great world keeps its port; lesser ones fill up to four
+    ports.sort(function (a, c) { return (c.size - a.size) || (TRANK.indexOf(a.k) - TRANK.indexOf(c.k)) || ((a.extra ? 1 : 0) - (c.extra ? 1 : 0)); });
+    var cap = 4 + Math.min(10, dev);   // a quiet system fills up to four; a built-up one far more
+    ports = ports.filter(function (p, i) { return (p.size === 2 && !p.extra) || i < cap; });   // every great world keeps its port
     var out = ports.map(function (p) {
       var b = p.b, n = b.note || '', offers = [], y = p.k === 'penal' ? null : (n.match(/yields ([^/]+)/) || [])[1];
       if (y) y.split(', ').forEach(function (g) { g = g.trim(); if (g && !/cache|ruins/.test(g) && R() < 0.7) offers.push({ t: 'goods', g: g }); });   // a world sells what it yields first
@@ -5566,12 +5590,13 @@ el.appendChild(d);
       offers.forEach(function (o, i) { o.q = wpick(R, TQTY); if (o.q === 'plenty' && i > 0) o.q = 'some'; });
       if (p.size < 2 && R() < 0.12) offers = [];   // a small place sometimes has nothing to spare
       if (p.closed) offers = [];
-      var mdl = TMODEL[p.k] || [{ op: 0 }], model = mdl[/hive|forge|fortress/.test(p.k) ? 0 : Math.floor(R() * mdl.length)], seed = Math.floor(R() * 0xffffff);
+      var mdl = TMODEL[p.k] || [{ op: 0 }], model = mdl[/hive|forge|fortress|throne/.test(p.k) ? 0 : Math.floor(R() * mdl.length)], seed = Math.floor(R() * 0xffffff);
+      if (p.model) model = p.model;
       if (p.size === 2 && model.op === 0) model = { op: 1 };   // a great world has at least a full port, not a waystation
-      var suf = p.k === 'hive' || p.k === 'forge' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : (p.k === 'belt' || p.k === 'gas' ? 'camp|rig' :
-        (p.k === 'feudal' ? 'tithe station' : (p.k === 'penal' ? 'gaol station|watch station' : (p.size === 2 ? 'highport|orbital|station' : 'station|orbital|dock'))))));   // all in orbit: the station the ship docks at
-      var name = p.k === 'station' || p.k === 'pirate' ? b.name : b.name.replace(/^the /, '') + ' ' + pick(R, LST(suf));
-      (b.moons || []).forEach(function (mo) { if (/station|dock|platform|port\b|orbital/.test(mo) && p.k !== 'station' && p.k !== 'pirate') name = mo; });   // a station already on record is the port
+      var suf = p.k === 'hive' || p.k === 'forge' || p.k === 'throne' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : (p.k === 'gas' ? 'rig|skimmer rig' : (p.k === 'belt' ? 'camp|rig' :
+        (p.k === 'feudal' ? 'tithe station' : (p.k === 'penal' ? 'gaol station|watch station' : (p.size === 2 ? 'highport|orbital|station' : 'station|orbital|dock')))))));   // all in orbit: the station the ship docks at
+      var name = p.full ? p.full : (p.label ? b.name.replace(/^the /, '') + ' ' + p.label : (p.k === 'station' || p.k === 'pirate' ? b.name : b.name.replace(/^the /, '') + ' ' + pick(R, LST(suf))));
+      if (!p.extra) (b.moons || []).forEach(function (mo) { if (/station|dock|platform|port\b|orbital/.test(mo) && p.k !== 'station' && p.k !== 'pirate') name = mo; });   // a station already on record is the port
       var wants = LST(TWANT[p.k] || 'nothing'), w = [pick(R, wants)]; if (R() < 0.4) { var w2 = pick(R, wants); if (w2 !== w[0]) w.push(w2); }
       return { body: b.name, type: b.type, kind: p.k, name: name, offers: offers, wants: p.closed ? [] : w, closed: p.closed || undefined, size: p.size, model: model.pre ? { pre: model.pre } : { op: model.op, seed: seed.toString(16) } };
     });
@@ -5698,7 +5723,7 @@ el.appendChild(d);
       return { name: str(x.name, 40), type: str(x.type, 30) || 'rock world', moons: (Array.isArray(x.moons) ? x.moons : []).slice(0, 8).map(function (m) { return str(m, 30); }).filter(Boolean), note: str(x.note, 400).replace(/^generated \/\/ /, 'auspex return // ') };   // older records used the out-of-story flag
     }).filter(function (x) { return x.name; });
     var out = { star: st, cls: str(o.cls, 60), note: str(o.note, 240), bodies: b };
-    if (o.hand) { out.hand = true; out.ports = arr(o.ports).slice(0, 4).map(cleanPort).filter(Boolean); }   // ports the gm set by hand: they replace the rolled ones
+    if (o.hand) { out.hand = true; out.ports = arr(o.ports).slice(0, 16).map(cleanPort).filter(Boolean); }   // ports the gm set by hand: they replace the rolled ones
     return out;
   }
   function arr(x) { return Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.keys(x).sort(function (a, b) { return a - b; }).map(function (k) { return x[k]; }) : []); }   // firebase may hand arrays back as objects
@@ -6574,7 +6599,7 @@ el.appendChild(d);
   // ---- ports in the record: shown as they stand (rolled or set). once the gm changes any, the record keeps its own list and the roll is ignored ----
   var portsDirty = false;
   function addPortRow(p) {
-    var rows = $('gc-eports'); if (rows.children.length >= 4) return;
+    var rows = $('gc-eports'); if (rows.children.length >= 16) return;
     var d = document.createElement('div'); d.className = 'gc-row gc-prow';
     function inp(ph, val, max, cls) { var x = document.createElement('input'); x.type = 'text'; x.placeholder = ph; x.maxLength = max; x.value = val || ''; x.setAttribute('autocomplete', 'off'); x.setAttribute('aria-label', ph); if (cls) x.className = cls; d.appendChild(x); return x; }
     inp('port name', p && p.name, 40);
@@ -7125,9 +7150,11 @@ el.appendChild(d);
       if (!s.star) {
         list = moonList(s, form, canon, RM);
         var pmo = [];   // its port station in orbit, after the moons so they roll as before (a station already on record is drawn once)
+        var drawn = 0;   // a built-up world may have many: the first four are drawn, the rest listed
         try { (tradeOf(s.sys, sysDef(s.sys)).ports || []).forEach(function (p) {
           if (p.body !== s.name || form === 'station' || list.some(function (m) { return m.name === p.name; })) return;
-          list.push({ name: p.name, src: 'p', port: p.model.pre || 'imperator station', big: p.size === 2 }); pmo.push(p.name + (p.closed ? ' (closed)' : ''));
+          if (drawn++ < 4) list.push({ name: p.name, src: 'p', port: p.model.pre || 'imperator station', big: p.size === 2 });
+          pmo.push(p.name + (p.closed ? ' (closed)' : ''));
         }); } catch (e) { /* no record */ }
         if (pmo.length) info.push('station // ' + pmo.join(', '));
         if (list.length) buildMoons(list, RM, Math.max(form === 'cluster' ? 0.8 : 1.45, ringOut + 0.22), form === 'giant' ? 0.8 : 1, form === 'cluster' ? 0.2 : 0.26);
@@ -7844,12 +7871,12 @@ el.appendChild(d);
       wa.textContent = '--'; $('trSys').textContent = 'system'; wl.innerHTML = '<div>// in transit</div>'; st.innerHTML = ''; return;
     }
     // what this viewer may see: every port by name (a station shows from orbit); salvage only where the ship is, unless gm
-    var all = T.ports.map(function (p) { return { p: p, body: p.body }; }).concat(T.salvage.filter(function (s) { return gm || s.body === T.at; }).map(function (s) { return { s: s, body: s.body }; }));
+    var all = T.ports.map(function (p) { return { p: p, body: p.body, id: 'p:' + p.name }; }).concat(T.salvage.filter(function (s) { return gm || s.body === T.at; }).map(function (s) { return { s: s, body: s.body, id: 's:' + s.body }; }));
     if (last !== T.key + '|' + T.at) { sel = null; last = T.key + '|' + T.at; }   // the ship moved: show what is where it is now
-    var i = all.findIndex(function (a) { return a.body === sel; });
+    var i = all.findIndex(function (a) { return a.id === sel; });   // by station: a built-up world has several
     if (i < 0) i = all.findIndex(function (a) { return a.body === T.at; });
     if (i < 0) i = 0;
-    var it = all[i]; sel = it ? it.body : null;
+    var it = all[i]; sel = it ? it.id : null;
     var here = !!it && it.body === T.at, hidden = !!it && !here && !gm;
     st.innerHTML = '';
     all.forEach(function (a, k) {
@@ -7857,7 +7884,7 @@ el.appendChild(d);
       if (a.s && (k === 0 || all[k - 1].p)) st.insertAdjacentHTML('beforeend', '<span>salvage //</span>');
       var b = document.createElement('button'); b.type = 'button'; b.className = 'gc-btn' + (a.s ? ' tr-salv' : ''); b.textContent = a.p ? a.p.name : a.s.body;
       b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
-      b.addEventListener('click', function () { sel = a.body; render(); }); st.appendChild(b);
+      b.addEventListener('click', function () { sel = a.id; render(); }); st.appendChild(b);
     });
     st.insertAdjacentHTML('beforeend', '<span class="tr-sp">' + esc(T.star) + (all.length ? '' : ' // no port') + '</span>');
     $('trSys').textContent = T.star + ' system' + (T.ship === false ? ' // gm view, ship elsewhere' : '');
