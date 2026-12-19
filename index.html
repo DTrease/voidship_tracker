@@ -275,6 +275,15 @@ select.die-select.die-pick option{color:var(--green)}
 .seg-select{background-color:var(--panel2);border:1px solid var(--border);color:var(--green);
   font-family:var(--term);font-size:var(--fs-m);padding:7px 22px 7px 8px;width:auto;caret-color:var(--green)}
 .seg-select:focus{outline:none;border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
+/* voyage: the gm's offer to advance the date and burn fuel after the ship moves */
+.gc-voy{margin:.4rem 0 .6rem;padding:.35rem .5rem;border:1px dashed var(--green-dim);background:rgba(57,255,107,.04)}
+.gc-voy .gc-gtitle{margin-top:0}
+.gc-voyRow{display:flex;gap:.6rem;font-size:.75rem;line-height:1.35}
+.gc-voyRow b{color:var(--dim);min-width:6.5rem;font-weight:normal}
+.gc-voyRow span{color:var(--text)}
+.gc-voyRow.gc-voyLow span{color:#c2ffd1;text-shadow:0 0 6px rgba(57,255,107,.6)}
+#gc-root .gc-voyDate{text-transform:none}   /* the imperial date keeps its capital M */
+.gc-voyBtns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
 /* find //: ring the local group's systems that hold a chosen kind of world */
 .gc-findsel{background-color:var(--panel2);border:1px solid var(--border);color:var(--green);font-family:var(--term);font-size:.75rem;min-height:1.65rem;padding:0 22px 0 .45rem;cursor:pointer;text-shadow:inherit;letter-spacing:.04em}
 .gc-findsel:focus{outline:none;border-color:var(--green);box-shadow:0 0 6px rgba(57,255,107,.5)}
@@ -1099,6 +1108,11 @@ label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-v
     <div class="gc-ctl gc-lab gc-date">
       <span class="gc-dim gc-sm">date //</span>
       <input id="locDate" aria-label="imperial date" placeholder="6.122.008.M31" onchange="saveLocation(this)">
+    </div>
+    <div id="gc-voy" class="gc-voy" hidden aria-live="polite">   <!-- gm only: a move waiting for time and fuel to be applied -->
+      <h3 class="gc-gtitle gc-sec"><span>voyage</span></h3>
+      <div id="gc-voyBody"></div>
+      <div class="gc-voyBtns"><button type="button" class="gc-btn" id="gc-voyApply">advance time</button><button type="button" class="gc-btn" id="gc-voyRoll">reroll</button><button type="button" class="gc-btn" id="gc-voySkip">skip</button></div>
     </div>
     <div aria-live="polite">
     <h3 class="gc-gtitle gc-sec"><span id="gc-dtitle">selected system</span></h3>
@@ -4574,6 +4588,7 @@ el.appendChild(d);
     return selected && byId[selected] ? byId[selected] : null;
   }
   function refreshTarget() {
+    try { window.dispatchEvent(new Event('gc-sel')); } catch (e) { /* ignore */ }   // the gm's trade view follows the selected system
     sysControls(null);
     refreshObject();
     var s = sysPanelStar(), pl = s ? null : sysPanelPlace();
@@ -4680,7 +4695,25 @@ el.appendChild(d);
     shipItem.nm.textContent = ship.name; shipItem.w = shipItem.nm.offsetWidth || shipItem.w;
     refreshTarget();
   }
+  // ---- voyages: a move made on this device (not a synced one) is reported once it settles, from where the ship was to where it ends up.
+  // api.onVoyage({ kind: 'warp' | 'system', from, to, ly, steps }). warp: between systems or through deep void; system: between bodies of one system ----
+  var voyFrom = null, voyT = null;
+  function locSnap() {
+    var key = ship.at && byId[ship.at] ? 'p:' + ship.at : (ship.star || null), d = key ? sysDef(key) : null, orb = 0;
+    if (d && ship.body) d.bodies.forEach(function (b, i) { if (b.name === ship.body) orb = i + 1; });
+    return { key: key, body: ship.body || null, orb: orb, p: shipP.clone(), sys: ship.at && byId[ship.at] ? byId[ship.at].name : (ship.star ? starLabel(ship.star) : 'deep void') };
+  }
+  function voyLabel(s) { return s.body ? s.body + ', ' + s.sys : s.sys; }
+  function voySettle() {
+    voyT = null; var a = voyFrom, b = locSnap(); voyFrom = null;
+    if (!a) return;
+    var d = a.p.distanceTo(b.p) * 1000, same = a.key && a.key === b.key;
+    if (same ? a.body === b.body : (a.key === b.key && d < 0.5)) return;   // nowhere new
+    var v = same ? { kind: 'system', from: voyLabel(a), to: voyLabel(b), steps: Math.abs(a.orb - b.orb), ly: 0 } : { kind: 'warp', from: voyLabel(a), to: voyLabel(b), ly: Math.max(1, Math.round(d)), steps: 0 };
+    if (typeof api.onVoyage === 'function') { try { api.onVoyage(v); } catch (e) { /* ignore */ } }
+  }
   function setShip(e, n, u, at, silent, body, star) {
+    if (!silent) { if (!voyFrom) voyFrom = locSnap(); clearTimeout(voyT); voyT = setTimeout(voySettle, 1500); }   // a drag or slider settles before it counts
     ship.star = (!at && star) ? star : null; ship.body = ((at || ship.star) && body) ? body : null;
     ship.e = e; ship.n = n; ship.u = u; ship.at = at; shipP.copy(V(e, n, u));
     var a = stalkGeo.attributes.position; a.setXYZ(0, shipP.x, shipP.y, shipP.z); a.setXYZ(1, shipP.x, 0, shipP.z); a.needsUpdate = true;
@@ -7075,12 +7108,16 @@ el.appendChild(d);
   };
   api.flyTo = function (id) { if (byId[id]) openPlace(id, true); };
   // the trade section: the ship's system, its worlds and what its ports spare (null in transit). the page decides who may see what
-  api.tradeHere = function () {
-    var ss = shipSystem(), d = ss ? sysDef(ss.key) : null;
+  api.tradeHere = function () { var ss = shipSystem(); return ss ? api.tradeAt(ss.key) : null; };
+  // any system by key (the gm's view of the selected system). at: the body the ship orbits, only when the ship is in that system
+  api.tradeAt = function (key) {
+    var d = key ? sysDef(key) : null, ss = shipSystem();
     if (!d) return null;
-    var t = tradeOf(ss.key, d);
-    return { key: ss.key, star: d.star, at: ship.body, bodies: d.bodies.map(function (b) { return { name: b.name, type: b.type }; }), ports: t.ports, salvage: t.salvage };
+    var t = tradeOf(key, d);
+    return { key: key, star: d.star, ship: !!ss && ss.key === key, at: ss && ss.key === key ? ship.body : null, bodies: d.bodies.map(function (b) { return { name: b.name, type: b.type }; }), ports: t.ports, salvage: t.salvage };
   };
+  // the selected system's key (a charted place with a system, or a star), or null
+  api.selSysKey = function () { var s = sysPanelStar(), pl = s ? null : sysPanelPlace(); return s ? s.key : (pl && SYS[pl.id] ? 'p:' + pl.id : null); };
   api.tradeTest = function (key) { var d = sysDef(key); return d ? tradeOf(key, d) : null; };   // testing: any system by key
   api.tier = function () { return tier; };   // 0 galaxy / 1 local group / 2 system
   api.goTier = function (i) { if (i !== tier) { var b = $('gc-bT' + i); if (b) b.click(); } };   // the scale buttons' own logic (selection, else the ship)
@@ -7232,6 +7269,78 @@ el.appendChild(d);
       if (typeof v.e === 'number' && typeof v.n === 'number' && typeof v.u === 'number' && !sameShip(G.getShip(), shipOut(v))) G.setShip(v);
       if (v.name === 'our ship' || v.name === 'emperor\'s paddle') shipRef.child('name').set(G.getShip().name).catch(warn);   // retire an old default name in firebase
     }, warn);
+
+    // ---- voyages: every move made on this device goes in the chronicle, and waits at chart/voyage = {id, v (json)} for the gm to apply its time
+    // and fuel. moves pile up until the gm applies or skips them. time: the warp table in docs/CAMPAIGN.md (tier 2), plus 2-14 days of sub-light
+    // each end (user). fuel (user, tier 4): 15 to open and close the warp, 0.85 per hour in the warp, 0.55 per day under way (a tank is 6 months
+    // of sub-light), so a 500 ly jump burns about half a tank ----
+    var voyRef = db.ref('chart/voyage'), voyNow = null;
+    function rollLeg(l) {
+      var R = Math.random;
+      if (l.k === 'warp') {
+        var wh = l.ly * (0.024 + R() * 0.072), rh = l.ly * (0.72 + R() * 3.6), legs = 4 + R() * 12 + R() * 12;
+        return { s: wh + legs * 24, r: rh + legs * 24, f: 15 + 0.85 * wh + 0.55 * legs };
+      }
+      var h = l.steps ? l.steps * 3 * (0.7 + R() * 0.6) * 24 : 1 + R() * 2;   // a planet to its star is about two weeks, a moon an hour or two (campaign)
+      return { s: h, r: h, f: h < 6 ? 0 : 0.55 * h / 24 };
+    }
+    function rollAll(v) { var s = 0, r = 0, f = 0; v.legs.forEach(function (l) { var x = rollLeg(l); s += x.s; r += x.r; f += x.f; }); v.shipH = s; v.realH = r; v.fuel = Math.round(f); return v; }
+    function durTxt(h) {
+      function u(n, a, b) { return n ? n + ' ' + (n === 1 ? a : b) : ''; }
+      function two(n, a, b, m, c, d) { return (u(n, a, b) + ' ' + u(m, c, d)).trim(); }
+      if (h < 1) return u(Math.max(1, Math.round(h * 60)), 'min', 'min');
+      if (h < 48) return u(Math.round(h), 'hr', 'hrs');
+      var d = h / 24, w, mo, y;
+      if (d < 14) { w = Math.floor(d); return two(w, 'day', 'days', Math.round(h - w * 24), 'hr', 'hrs'); }
+      if (d < 120) { w = Math.floor(d / 7); return two(w, 'week', 'weeks', Math.round(d - w * 7), 'day', 'days'); }
+      if (d < 730) { mo = Math.floor(d / 30.44); return two(mo, 'month', 'months', Math.round(d - mo * 30.44), 'day', 'days'); }
+      y = Math.floor(d / 365.25); return two(y, 'yr', 'yrs', Math.round((d - y * 365.25) / 30.44), 'month', 'months');
+    }
+    // imperial date c.fff.yyy.Mmm: fff counts thousandths of the year (about 8.77 hours each). null if it does not parse
+    function addDate(s, h) {
+      var m = /^\s*(\d)\.(\d{1,3})\.(\d{1,3})\.M(\d{1,3})\s*$/i.exec(s || ''); if (!m) return null;
+      var t = ((+m[4] - 1) * 1000 + +m[3]) * 1000 + +m[2] + Math.round(h / 8.766), f = t % 1000, y = Math.floor(t / 1000) % 1000, mi = Math.floor(t / 1e6) + 1;
+      function p3(x) { return ('00' + x).slice(-3); }
+      return m[1] + '.' + p3(f) + '.' + p3(y) + '.M' + mi;
+    }
+    function who2() { var u = (typeof currentUser !== 'undefined' && currentUser) || {}; return u.type === 'gm'; }
+    function curDate() { var el = $('locDate'); return el ? el.value : ''; }
+    function fuelNow() { var el = $('fuel'); return el ? +el.value || 0 : 0; }
+    G.onVoyage = function (v) {
+      var sn = G.getShip().name;
+      db.ref('log').push({ text: sn + ' // ' + v.from + ' > ' + v.to + ' // ' + (v.kind === 'warp' ? v.ly.toLocaleString('en-US') + ' ly by warp' : 'in-system'), time: new Date().toLocaleString(), imperialDate: curDate() || '' }).catch(warn);
+      voyRef.transaction(function (cur) {
+        var o = null; try { o = cur && cur.v ? JSON.parse(cur.v) : null; } catch (e) { o = null; }
+        if (!o) o = { from: v.from, legs: [] };
+        o.to = v.to; o.legs.push({ k: v.kind, ly: v.ly, steps: v.steps }); if (o.legs.length > 12) o.legs = o.legs.slice(-12);
+        return { id: Math.random().toString(36).slice(2, 10), v: JSON.stringify(rollAll(o)) };
+      }).catch(warn);
+    };
+    function $(id) { return document.getElementById(id); }
+    function showVoy() {
+      var box = $('gc-voy'), o = voyNow; if (!box) return;
+      box.hidden = !(o && who2()); if (box.hidden) return;
+      var warp = o.legs.filter(function (l) { return l.k === 'warp'; }), ly = warp.reduce(function (a, l) { return a + l.ly; }, 0), d0 = curDate(), d1 = addDate(d0, o.realH), left = fuelNow() - o.fuel;
+      function row(k, v, low) { return '<div class="gc-voyRow' + (low ? ' gc-voyLow' : '') + '"><b>' + k + ' //</b><span>' + v + '</span></div>'; }
+      $('gc-voyBody').innerHTML = row('route', esc2(o.from + ' > ' + o.to)) +
+        row('by', warp.length ? ly.toLocaleString('en-US') + ' ly, warp' + (o.legs.length > 1 ? ' // ' + o.legs.length + ' moves' : '') : 'in-system' + (o.legs.length > 1 ? ' // ' + o.legs.length + ' moves' : '')) +
+        row('ship time', durTxt(o.shipH) + (warp.length ? ' // felt on board' : '')) + row('real time', durTxt(o.realH)) +
+        row('date', d1 ? '<span class="gc-voyDate">' + esc2(d0) + ' > ' + esc2(d1) + '</span>' : '// date unreadable, not changed') + row('fuel', '-' + o.fuel + ' // ' + Math.max(0, left) + ' left' + (left < 0 ? ' // tanks run dry' : ''), left < 0);
+    }
+    function esc2(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    voyRef.on('value', function (snap) { var c = snap.val(); try { voyNow = c && c.v ? JSON.parse(c.v) : null; } catch (e) { voyNow = null; } showVoy(); }, warn);
+    db.ref('status/fuel').on('value', showVoy, warn); db.ref('location/date').on('value', function () { setTimeout(showVoy, 0); }, warn);
+    $('gc-voyApply').addEventListener('click', function () {
+      var o = voyNow; if (!o || !who2()) return;
+      var d0 = curDate(), d1 = addDate(d0, o.realH), f1 = Math.max(0, fuelNow() - o.fuel);
+      if (d1) db.ref('location').update({ date: d1 }).catch(warn);
+      db.ref('status/fuel').set(f1).catch(warn);
+      db.ref('log').push({ text: 'time advanced // ship time ' + durTxt(o.shipH) + ' // real time ' + durTxt(o.realH) + ' // fuel -' + o.fuel + ' (' + f1 + ' left)', time: new Date().toLocaleString(), imperialDate: d1 || d0 || '' }).catch(warn);
+      voyRef.remove().catch(warn);
+    });
+    $('gc-voyRoll').addEventListener('click', function () { var o = voyNow; if (o && who2()) voyRef.set({ id: Math.random().toString(36).slice(2, 10), v: JSON.stringify(rollAll(o)) }).catch(warn); });
+    $('gc-voySkip').addEventListener('click', function () { if (who2()) voyRef.remove().catch(warn); });
+    G.voyTest = { roll: function (legs) { return rollAll({ from: 'a', to: 'b', legs: legs }); }, addDate: addDate, durTxt: durTxt, show: function (o) { voyNow = o; showVoy(); } };   // testing
 
     // ---- pushed view: chart/push = {id, by, v (view as json)}. the push already there on load is old news: only later ones are offered ----
     var pushRef = db.ref('chart/push'), me = Math.random().toString(36).slice(2, 10), pushSeen = false;
@@ -7517,7 +7626,8 @@ el.appendChild(d);
   else load();
 
   function render() {
-    var T = window.GalChart && GalChart.tradeHere ? GalChart.tradeHere() : null, gm = isGM();
+    var G = window.GalChart, gm = isGM(), k = gm && G && G.selSysKey ? G.selSysKey() : null;   // the gm sees the selected system's ports, wherever the ship is
+    var T = !G ? null : (k ? G.tradeAt(k) : null) || (G.tradeHere ? G.tradeHere() : null);
     var name = $('trName'), sub = $('trSub'), of = $('trOffers'), wa = $('trWants'), wl = $('trWorlds'), st = $('trPorts');
     if (!T) {
       empty.hidden = false; empty.innerHTML = '<b>in transit</b>// no port in reach'; frameTo(null);
@@ -7541,7 +7651,7 @@ el.appendChild(d);
       b.addEventListener('click', function () { sel = a.body; render(); }); st.appendChild(b);
     });
     st.insertAdjacentHTML('beforeend', '<span class="tr-sp">' + esc(T.star) + (all.length ? '' : ' // no port') + '</span>');
-    $('trSys').textContent = T.star + ' system';
+    $('trSys').textContent = T.star + ' system' + (T.ship === false ? ' // gm view, ship elsewhere' : '');
     wl.innerHTML = T.bodies.map(function (b) {
       var isP = T.ports.some(function (p) { return p.body === b.name; }), isS = T.salvage.some(function (s) { return s.body === b.name; }) && (gm || b.name === T.at);
       return '<div class="' + (isP ? 'tr-p' : '') + (it && it.body === b.name ? ' tr-on' : '') + '"><b>' + (isP ? 'port' : (isS ? 'salvage' : '--')) + '</b><span>' + esc(b.name) + ' // ' + esc(b.type) + '</span><i>' + (b.name === T.at ? '&lt; ship' : '') + '</i></div>';
@@ -7572,6 +7682,7 @@ el.appendChild(d);
   var rt = null;
   function soon() { clearTimeout(rt); rt = setTimeout(render, 120); }
   window.addEventListener('gc-ship', soon);
+  window.addEventListener('gc-sel', function () { if (isGM()) soon(); });
   window.addEventListener('resize', soon);   // also fired when a section opens
   window.TradeView = { render: render };
   soon();
