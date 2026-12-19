@@ -7871,6 +7871,8 @@ el.appendChild(d);
     }
     if (it.p) {
       var p = it.p, m = p.model.pre ? { pre: p.model.pre } : { op: p.model.op, seed: p.model.seed, view: here ? 'berth' : 'station' };
+      if (!here) m.away = 1;   // the ship is elsewhere: the station alone, seen by auspex, not docked
+      $('trDockT').textContent = here ? 'docked view' : 'auspex view';
       empty.hidden = true; frameTo(m);
       name.textContent = p.name; sub.textContent = '// ' + p.type + ' // ' + p.body + (here ? ' // in orbit' : '');
       if (p.closed) { of.innerHTML = '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
@@ -7880,7 +7882,8 @@ el.appendChild(d);
       wa.textContent = p.wants.join(', ');
     } else {
       var s = it.s;
-      if (s.berth) { empty.hidden = true; frameTo({ pre: 'corrupted hub' }); }
+      $('trDockT').textContent = here ? 'docked view' : 'auspex view';
+      if (s.berth) { empty.hidden = true; frameTo(here ? { pre: 'corrupted hub' } : { pre: 'corrupted hub', away: 1 }); }
       else { empty.hidden = false; empty.innerHTML = '<b>ground site</b>// no berth. shuttles only<br>// ' + esc(s.body) + ': ' + esc(s.what); frameTo(null); }
       name.textContent = s.body; sub.textContent = '// salvage // ' + s.what;
       of.innerHTML = '<div class="tr-gt">salvage</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party finds this in orbit of ' + esc(s.body) + '</div>' : '') +

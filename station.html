@@ -77,12 +77,13 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
   }
   var root = new THREE.Group(); root.rotation.x = -Math.PI / 2; sc.add(root);
   var anchors = [], span = 100;
-  function assemblePre(name, p, G) {
+  function assemblePre(name, p, G, away) {   // away: the ship is not at this station's world, so it is not drawn
     while (root.children.length) root.remove(root.children[0]);
     var d = [G.hi[0] - G.lo[0], G.hi[1] - G.lo[1], G.hi[2] - G.lo[2]], k = (p.km / 0.03) / Math.max(d[0], d[1], d[2]);
     var grp = solid(root, G.g); grp.scale.setScalar(k);
     grp.position.set(-(G.lo[0] + G.hi[0]) / 2 * k, -(G.lo[1] + G.hi[1]) / 2 * k, -(G.lo[2] + G.hi[2]) / 2 * k);
     var hx = d[0] * k / 2, hy = d[1] * k / 2, hz = d[2] * k / 2;
+    if (away) { anchors = [[name, new THREE.Vector3(0, 0, hz * 0.8)]]; span = Math.max(hx, hy, hz, Math.hypot(hx, hy) * 0.85); return; }
     var sy = -(hy + shipBeam + 25), sh = solid(root, SHIP.g, MSHIP); sh.position.set(0, sy, 0);   // the sword holds station off one side
     var cy = -sy / 2; grp.position.y += cy; sh.position.y += cy;
     anchors = [[name, new THREE.Vector3(0, cy, hz * 0.8)], ['sword class // to scale', new THREE.Vector3(0, sy + cy, 0)]];
@@ -151,17 +152,18 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
       if (q.pre !== undefined) {
         var p = PRE[q.pre]; if (!p) { ld.textContent = '// no such station'; return; }
         var lt = await get(MB + slug(q.pre) + '.bin'); if (token !== want) return;
-        assemblePre(q.pre, p, orient(lt, p.rot));   // a cached mesh is only turned once
-        document.getElementById('ft').textContent = 'dock ref ' + slug(q.pre) + ' // ' + q.pre + ' // to scale';
+        assemblePre(q.pre, p, orient(lt, p.rot), q.away);   // a cached mesh is only turned once
+        document.getElementById('ft').textContent = (q.away ? 'auspex ref ' : 'dock ref ') + slug(q.pre) + ' // ' + q.pre + ' // to scale';
         ld.textContent = '// loading detail';
         var hd = await get(MB + 'hd/' + slug(q.pre) + '.bin'); if (token !== want) return;
-        assemblePre(q.pre, p, orient(hd, p.rot));
+        assemblePre(q.pre, p, orient(hd, p.rot), q.away);
       } else {
         var op = Math.max(0, Math.min(2, +q.op || 0)), seed = typeof q.seed === 'string' ? parseInt(q.seed, 16) : (+q.seed || 1);
         if (!KIT) { KIT = await (await fetch(KB + 'kit.json')).json(); await Promise.all(Object.keys(KIT).map(async function (id) { GEO[id] = (await get(KB + id + '.bin')).g; })); }
         if (token !== want) return;
-        var plan = generate(op, seed); assemble(plan);
-        document.getElementById('ft').textContent = 'dock ref kit-' + seed.toString(16) + ' // ' + OPS[op].name + ' // to scale';
+        var plan = generate(op, seed); if (q.away) plan.berth = null;   // the ship is not here: no sword at the berth
+        assemble(plan);
+        document.getElementById('ft').textContent = (q.away ? 'auspex ref kit-' : 'dock ref kit-') + seed.toString(16) + ' // ' + OPS[op].name + ' // to scale';
         ld.textContent = '// loading detail';
         var ids = { hub: 1 }; plan.arms.forEach(function (a) { a.pieces.forEach(function (id) { ids[id] = 1; }); });
         await Promise.all(Object.keys(ids).map(async function (id) { if (!HDK[id]) HDK[id] = (await get(KB + 'hd/' + id + '.bin')).g; }));
