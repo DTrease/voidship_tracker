@@ -175,13 +175,15 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
   }
 
   // ---------- labels: outside the object, leader lines ending in small arrowheads ----------
-  var tmp = new THREE.Vector3(), W = 0, H = 0;
+  var tmp = new THREE.Vector3(), W = 0, H = 0, sides = {};
   function labels() {
     var out = '', used = [];
     anchors.forEach(function (a, i) {
       if (a[2]) tmp.copy(a[3]).applyMatrix4(a[2].matrixWorld); else tmp.copy(a[1]).applyMatrix4(root.matrixWorld);
       tmp.project(cam); if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) return;
-      var x = (tmp.x * 0.5 + 0.5) * W, y = (0.5 - tmp.y * 0.5) * H, left = x < W * 0.5, tw = a[0].length * 8 + 12;
+      var x = (tmp.x * 0.5 + 0.5) * W, y = (0.5 - tmp.y * 0.5) * H, tw = a[0].length * 8 + 12;
+      var left = sides[a[0]];   // a label keeps its side until its point is well past the middle, so it does not flicker as the station turns
+      if (left === undefined || (left && x > W * 0.62) || (!left && x < W * 0.38)) left = sides[a[0]] = x < W * 0.5;
       var lx = left ? Math.max(tw, x - 90) : Math.min(W - tw, x + 90), ly = Math.max(26, Math.min(H - 26, y + (i % 2 ? 48 : -48)));
       var x0 = left ? lx - tw : lx, x1 = left ? lx : lx + tw, hit = true, n = 0;
       while (hit && n++ < 12) { hit = used.some(function (u) { return Math.abs(u[2] - ly) < 20 && x0 < u[1] && x1 > u[0]; }); if (hit) ly += 22; }
