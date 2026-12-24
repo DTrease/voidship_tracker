@@ -818,6 +818,25 @@ html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.sec
 .tr-wl div.tr-p b{color:var(--green)}
 .tr-wl div.tr-on{color:var(--hi)}
 .tr-wl i{font-style:normal;margin-left:auto;color:var(--green)}
+/* ship parts on offer: a description line, tap for the details drawer and the mount buttons */
+.tr-of.tr-part{cursor:pointer;border-bottom:0}
+.tr-of.tr-part:hover .tr-g,.tr-of.tr-open .tr-g{color:var(--hi)}
+.tr-of .tr-car{flex:none;width:1rem;text-align:right;color:var(--green-dim);font-size:var(--fs-s)}
+.tr-of.tr-taken .tr-g{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--green-dim)}
+.tr-of.tr-taken .tr-q{color:var(--green)}
+.tr-pd{font-size:var(--fs-s);color:var(--dim);padding:0 0 3px 3.7rem;border-bottom:1px solid rgba(15,77,31,.6)}
+.tr-drw{border:1px dashed var(--green-dim);margin:3px 0 6px 3.7rem;padding:6px 8px;background:var(--panel2);font-size:var(--fs-s)}
+.tr-kv{display:grid;grid-template-columns:4.4rem 1fr;gap:2px 8px;color:var(--text)}
+.tr-kv b{font-weight:normal;color:var(--dim)}
+.tr-die{display:inline-block;border:1px solid var(--green-dim);padding:0 .35rem;color:var(--green)}
+.tr-mounts,.tr-acts{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:4px}
+.tr-drw .gc-btn{font-family:var(--term);text-shadow:inherit;text-transform:lowercase;text-align:left}
+.tr-drw .gc-btn.tr-free{border-style:dashed}
+.tr-drw .gc-btn.tr-go{border-color:var(--green);color:var(--hi);box-shadow:0 0 6px rgba(57,255,107,.3)}
+.tr-drw .gc-btn:disabled{opacity:.45;cursor:default}
+.tr-cf{margin-top:6px;border-top:1px solid var(--border);padding-top:4px}
+.tr-drw .tr-note{margin-top:4px}
+@media (max-width:600px){.tr-pd{padding-left:0}.tr-drw{margin-left:0}}
 html.secs #sx-trade .sx-view>.panel{overflow:hidden}
 html.secs #sx-trade .tr-frame{flex:1 1 0;aspect-ratio:auto}
 .sx-view{flex:1 1 0;min-width:0;display:flex}
@@ -1078,7 +1097,7 @@ label,.gc-fld,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict
       <button class="gc-btn" id="gc-bFw" type="button" aria-pressed="false">forge worlds</button>
     </div>
     <div class="gc-ctl gc-ovl gc-stub" id="gc-find">
-      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-dim">find //</span><span class="gc-stubv" id="gc-findV">off</span></button>
+      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-dim" hidden>find //</span><span class="gc-stubv" id="gc-findV">find</span></button>
       <select class="gc-findsel" id="gc-findSel" aria-label="ring local group systems that hold this kind of world">
         <option value="">off</option>
         <optgroup label="imperial">
@@ -1834,7 +1853,7 @@ const COMPONENTS = [
   {id:'life', type:'m-1.r life sustainer', at:'crew'},
   {id:'quarters', type:'voidsmen quarters', at:'crew'},
   {id:'auger', type:'m-100 auger array', at:'prow'},
-  {id:'laser', type:'sunsear laser battery', at:'broadside', loc:'broadside', die:/laser/i},
+  {id:'laser', type:'sunsear laser battery', at:'broadside', loc:'dorsal mount 1', die:/laser/i},   // a part mounted here replaces the type (components/laser/type)
   {id:'bayA', type:'cargo bay a', at:'cargo', bay:0, loc:'cargo bays'},
   {id:'bayB', type:'cargo bay b', at:'cargo', bay:1, loc:'cargo bays'},
   {id:'bayC', type:'cargo bay c', at:'cargo', bay:2, loc:'cargo bays'},
@@ -1852,7 +1871,7 @@ function compLoc(at){ return at === NO_LOC ? 'no location' : DMG_SECTIONS[at]; }
 let upgData = {}, compLoaded = false, upgLoaded = false, upgMoveFailed = false;
 function addedComponents(){
 const real = Object.keys(compData).filter(id=> !COMPONENTS.some(c=>c.id === id) && compData[id] && compData[id].type && (DMG_SECTIONS[compData[id].at] || compData[id].at === NO_LOC))
-  .map(id=>({id:id, type:String(compData[id].type), at:compData[id].at, added:1, t:Number(compData[id].t) || 0}));
+  .map(id=>({id:id, type:String(compData[id].type), at:compData[id].at, added:1, t:Number(compData[id].t) || 0, loc:id === 'dorsal2' ? 'dorsal mount 2' : undefined}));
 const pending = Object.keys(upgData || {}).filter(id=> upgData[id] && String(upgData[id].text || '').trim() && !(compData['u_' + id] && compData['u_' + id].type))
   .map(id=>({id:'u_' + id, type:String(upgData[id].text).trim().toLowerCase().slice(0, 100), at:NO_LOC, added:1, upg:id, t:0}));
 return real.concat(pending).sort((a,b)=> a.t - b.t);
@@ -1898,6 +1917,109 @@ db.ref('components').push({type:type.slice(0, 100), at:at, t:Date.now()});
 closeAddComponent();
 }
 (function(){ const s = document.getElementById('compNewAt'); if(!s) return; COMP_AT.forEach(id=>{ const o = document.createElement('option'); o.value = id; o.textContent = compLoc(id); s.appendChild(o); }); })();
+
+// ---- ship parts for barter (docs/ref/SHIP_PARTS_TRADE.md): only parts that fit the sword. rogue trader components read back to 30k
+// (tier 2); descriptions, port pools and rarity are tier 4. g name, k kind, s mount ('dorsal', an essential's id, or '' = a new fit),
+// at location for a new fit, sell port kinds, r rarity 1 common .. 3 rare, d description ----
+const SHIP_PARTS = [
+  ['thunderstrike macrocannons','macrobattery','dorsal','','forge fortress station',1,'old, light battery. cheap to feed.'],
+  ['mars macrocannons','macrobattery','dorsal','','forge fortress',1,'the common battery of the fleets. reliable, heavy shells.'],
+  ['mezoa macrocannons','macrobattery','dorsal','','forge',2,'a harder-hitting mars pattern.'],
+  ['stygies macrocannons','macrobattery','dorsal','','forge',2,'shells that strip armour for the next salvo.'],
+  ['jovian missile battery','macrobattery','dorsal','','forge fortress',2,'missile racks. heavy salvo, slow reload.'],
+  ['sunsear laser battery','macrobattery','dorsal','','forge fortress',2,'fleet laser battery. long reach.'],
+  ['disruption macrocannons','macrobattery','dorsal','','pirate forge',3,'kill power, not hull. for taking prizes.'],
+  ['las-burner','lance','dorsal','','pirate forge',3,"a small ship's mini-lance. short reach; useful at boarding range."],
+  ['ryza plasma battery','macrobattery','dorsal','','forge',3,'plasma battery. brutal, hot, burns through to the next system.'],
+  ['pyros melta-cannons','macrobattery','dorsal','','forge',3,'short-range melta. every hit starts fires.'],
+  ['jovian 8.1 plasma drive','plasma drive','plasma','','forge fortress',2,'rugged pattern, built heavy. keeps burning through hits that stall others.'],
+  ['viperdrive pirate engine','plasma drive','plasma','','pirate',3,'pirate copy of a racing drive. very fast, very fragile.'],
+  ['markov 1 warp engine','warp engine','warp','','forge',2,'finely tuned. voyages run a little shorter.'],
+  ['albanov 1 warp engine','warp engine','warp','','forge civ',2,'slow and safe. twice the journey, a far calmer passage.'],
+  ['klenova class m warp engine','warp engine','warp','','pirate station',3,'plots known routes on its own cogitators. the navigator houses loathe it.'],
+  ['emergency geller field','geller field','geller','','forge fortress',2,'snaps on by itself if the ship falls into the warp unready.'],
+  ['glimmer void shield','void shield','shield','','forge station pirate',1,'cheap and light. some hits slip through.'],
+  ['repulsor void shield','void shield','shield','','forge',2,'pushes dust and ice aside. no drag in nebulae or rings.'],
+  ['command bridge','bridge','bridge','','forge fortress',2,"a captain's bridge. sharper orders, truer gunnery."],
+  ['armoured bridge','bridge','bridge','','fortress',1,'armoured command deck. keeps working under fire.'],
+  ['exploration bridge','bridge','bridge','','forge',2,'survey bridge. better augury, better charting.'],
+  ['vitae life sustainer','life sustainer','life','','forge hive civ',1,'clean air at last.'],
+  ['clemency life sustainer','life sustainer','life','','forge civ',2,'generous plant. the crew breathe easy and survive breaches better.'],
+  ['euphoric life sustainer','life sustainer','life','','pirate hive',2,'laces the air with calm. content crew, dull reflexes.'],
+  ['bilge-rat quarters','crew quarters','quarters','','hive station',1,'squalid warrens, but the crew who live there are hard to kill.'],
+  ['clan-kin quarters','crew quarters','quarters','','station belt',2,'berths for void-born clans. loyal, and fierce against boarders.'],
+  ['cold quarters','crew quarters','quarters','','forge',2,'cryo-berths for spare hands, thawed as crew are lost.'],
+  ['m-201.b auger array','augur array','auger','','forge fortress',1,'better array. sees a little further.'],
+  ['r-50 auspex multi-band','augur array','auger','','forge station',1,"surveyor's array. good for hazards, weak for hunting."],
+  ['deep void array','augur array','auger','','forge',2,'long-range array for the dark between stars.'],
+  ['x-470 ultimo array','augur array','auger','','forge fortress',1,'loud, powerful array. sees far, and is seen far.'],
+  ['bg-15 assault scanners','augur array','auger','','fortress',1,'targeting augurs for bombardment.'],
+  ['w-240 passive array','augur array','auger','','forge pirate',2,'listens rather than shouts. scans while running silent.'],
+  ['armour plating','augment','','none','forge fortress',2,'extra plate over the hull. tougher, a little slower to turn.'],
+  ['reinforced bulkheads','augment','','none','forge fortress',2,'heavier inner walls. more hull to lose.'],
+  ['flak turrets','augment','','defense','fortress forge',1,'more turrets against torpedoes and craft.'],
+  ['defensive countermeasures','augment','','defense','fortress',2,'one-use chaff and decoys.'],
+  ['fire suppression','augment','','none','forge station',2,'foam and venting to fight fires.'],
+  ['auxiliary plasma banks','augment','','plasma','forge',1,'extra reactor banks. more power; they burn if hit.'],
+  ['augmented retro-thrusters','augment','','none','forge',2,'extra thrusters. a nimbler ship.'],
+  ['cargo hold and lighter bay','hold','','cargo','civ hive station',1,'a hold with lighters to run cargo down to the surface.'],
+  ['compartmentalised hold','hold','','cargo','civ hive',1,'sealed holds for mixed cargo.'],
+  ['luxury passenger quarters','hold','','crew','civ pleasure',1,'staterooms for paying guests. the crew resent them.'],
+  ['barracks','hold','','crew','fortress',2,'quarters and armouries for troops.'],
+  ['brig','facility','','crew','fortress penal',1,'cells for prisoners. the crew behave better.'],
+  ['medicae deck','facility','','crew','civ hive',1,'surgeons and theatres.'],
+  ['arboretum','facility','','crew','agri civ',1,'gardens that feed the crew and clean the air.'],
+  ['extended supply vaults','facility','','cargo','civ hive station',2,'deep stores. twice as long in the void.'],
+  ['shadowblind bays','hold','','cargo','pirate',2,'hidden holds behind false bulkheads.'],
+  ['evacuation bay','hold','','cargo','pirate',1,'a hold that can blow its whole cargo into the void in an instant.'],
+  ['variable figurehead','augment','','prow','pirate',2,"a bow figure that can change its shape, and the ship's look."],
+  ['murder-servitors','facility','','crew','pirate forge',2,'killing machines for hit-and-run raids.'],
+  ['targeting matrix','upgrade','','broadside','forge',2,'gunnery cogitators. truer fire with every battery.'],
+  ['superior damage control','upgrade','','none','forge fortress',2,'sealants, fire-proofing and spares. breaches and fires hurt less.'],
+  ['servitor crew','upgrade','','crew','forge',2,'servitors in place of men. tireless, unthinking.'],
+  ['crew improvements','upgrade','','crew','hive civ',1,'better food, berths and pay. a happier crew.'],
+  ['starchart collection','upgrade','','bridge','station civ throne',3,"a navigator's library of charts. shorter voyages."],
+  ['mimic drive','upgrade','','plasma','pirate forge',2,"makes the drive read as a cruiser's on augurs."],
+  ['distributed cargo hold','upgrade','','cargo','pirate',2,'cargo hidden all through the ship. cramped and awkward to repair.']
+].map(p=>({g:p[0], k:p[1], s:p[2], at:p[3], sell:p[4].split(' '), r:p[5], d:p[6]}));
+window.SHIP_PARTS = SHIP_PARTS;
+function shipPart(name){ name = String(name || '').trim().toLowerCase(); return SHIP_PARTS.find(p=>p.g === name) || null; }
+
+// the sword's mounts. a built-in component row can hold another part (components/{id}/type); dorsal mount 2 is the free second
+// dorsal slot, stored as the fixed component id 'dorsal2' (it also fits the wireframe's aft battery). the rest are its essentials
+const SHIP_MOUNTS = {
+  dorsal1:{name:'dorsal mount 1', id:'laser', at:'broadside'}, dorsal2:{name:'dorsal mount 2', id:'dorsal2', at:'broadside', free:1},
+  plasma:{name:'plasma drive', id:'plasma'}, warp:{name:'warp engine', id:'warp'}, geller:{name:'geller field', id:'geller'}, shield:{name:'void shield', id:'shield'},
+  bridge:{name:'bridge', id:'bridge'}, life:{name:'life sustainer', id:'life'}, quarters:{name:'crew quarters', id:'quarters'}, auger:{name:'auger mount', id:'auger'}
+};
+function compType(c){ const s = compData[c.id]; return (s && s.type && !c.added ? String(s.type) : c.type); }
+function mountHas(key){
+  const m = SHIP_MOUNTS[key]; if(!m) return null;
+  if(m.free){ const s = compData[m.id]; return s && s.type ? String(s.type) : null; }
+  const c = COMPONENTS.find(x=>x.id === m.id); return c ? compType(c) : null;
+}
+// where a part can go: a weapon either dorsal mount (the free one first), an essential its own mount; a new fit has none
+function partMounts(p){ if(!p || !p.s) return []; return (p.s === 'dorsal' ? ['dorsal2', 'dorsal1'] : [p.s]).map(k=>({key:k, name:SHIP_MOUNTS[k].name, has:mountHas(k)})); }
+// mount (or, with key null, fit as a new component) a bought part. one root update for the component and a chronicle line; the port
+// line is marked taken in its own write, so a missing trade rule can't stop the mount
+function mountPart(p, key, die, port, takenKey){
+  const q = /^d(4|6|8|10|12)$/.test(die) ? die : 'd6', up = {}, now = Date.now();
+  let where, old = null;
+  if(key){
+    const m = SHIP_MOUNTS[key]; if(!m) return Promise.reject(new Error('no mount'));
+    old = mountHas(key); where = m.name;
+    if(m.free) up['components/' + m.id] = {type:p.g, at:m.at, quality:q, t:now};
+    else { up['components/' + m.id + '/type'] = p.g; up['components/' + m.id + '/quality'] = q; up['components/' + m.id + '/inactive'] = null; }
+  } else {
+    const at = DMG_SECTIONS[p.at] || p.at === NO_LOC ? p.at : NO_LOC;
+    up['components/' + db.ref('components').push().key] = {type:p.g, at:at, quality:q, t:now}; where = compLoc(at);
+  }
+  const el = document.getElementById('locDate');
+  up['log/' + db.ref('log').push().key] = {text:'trade // ' + port + ' // ' + p.g + ' (' + q + ') ' + (key ? 'mounted at ' + where : 'fitted // ' + where) + (old && old !== p.g ? ' // ' + old + ' removed' : ''),
+    time:new Date().toLocaleString(), imperialDate:(el && el.value) || ''};
+  return Promise.resolve(db.ref().update(up)).then(()=>{ if(takenKey) Promise.resolve(db.ref('trade/taken/' + takenKey).set(now)).catch(()=>{}); });
+}
+window.ShipMounts = { parts:SHIP_PARTS, part:shipPart, mounts:partMounts, has:mountHas, mount:mountPart };
 
 // which cargo bay (0..3, a..d) a damage in the cargo section is in: from its id, so every device and the wireframe agree
 function dmgBay(id){ let h = 2166136261; for(let i=0;i<id.length;i++){ h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 4; }
@@ -2101,7 +2223,7 @@ t.title = DMG_TYPES[d.type] + ' (' + DMG_SEV[d.sev] + ') -' + num(d.cost) + ' hu
 return t;
 }
 // what a component holds, for its readout: a cargo bay shows its cargo (in place of the location) and amount; the launch bay its craft
-let lastCargo = {}, lastHangar = {};
+let lastCargo = {}, lastHangar = {}, lastB2 = false;
 function compHold(c){
 if(c.bay !== undefined){
   const b = (lastCargo || {})['ABCD'[c.bay]] || {}, d = String(b.desc || '').trim(), q = Number(b.qty) || 0;
@@ -2122,7 +2244,7 @@ row.classList.add('ro');
 row.classList.toggle('comp-off', compInactive(c));
 row.classList.toggle('alert', dmgState.list.some(d=> d.section === c.at && (c.bay === undefined || dmgBay(d.id) === c.bay)));
 const name = document.createElement('button'), loc = document.createElement('small'), hold = compHold(c);
-name.type = 'button'; name.className = 'comp-n'; name.textContent = c.type;
+name.type = 'button'; name.className = 'comp-n'; name.textContent = compType(c);
 loc.textContent = (hold && hold.sub) || c.loc || compLoc(c.at); name.appendChild(loc);
 name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); });
 row.appendChild(name);
@@ -2160,6 +2282,10 @@ addedComponents().forEach(c=>{
   d.appendChild(where); d.appendChild(del); box.appendChild(d);
 });
 roSync();
+// a part on dorsal mount 2 shows as the wireframe's aft battery; trade redraws its mount buttons
+const b2 = !!(compData.dorsal2 && compData.dorsal2.type);
+if(b2 !== lastB2 && window.ShipView && ShipView.install){ lastB2 = b2; ShipView.install('battery2', b2); }
+if(window.TradeView && TradeView.soon) TradeView.soon();
 }
 
 // test hooks. detach(): from then on nothing is written to or read from the shared database (reload to reattach).
@@ -5615,7 +5741,22 @@ el.appendChild(d);
       out = out.filter(function (o) { return o.body !== a[1].body && o.name !== a[1].name; });
       out.push(handPort(a[1], d, key));
     });
+    out.forEach(function (o) { if (!o.hand && !o.closed) addParts(o, key); });
     return { ports: out, salvage: sv };
+  }
+  // ship parts a port will spare (window.SHIP_PARTS), on their own random stream per port, so every other line stays as it was rolled.
+  // sparse: a forge or naval port 0-2, a dock or market sometimes one. each comes with a quality die. odds are tier 4
+  var PART_N = { forge: [0, 35, 1, 40, 2, 25], fortress: [0, 40, 1, 40, 2, 20], throne: [0, 60, 1, 40], hive: [0, 70, 1, 30], civ: [0, 70, 1, 30], station: [0, 70, 1, 30], pirate: [0, 60, 1, 40],
+    agri: [0, 85, 1, 15], pleasure: [0, 85, 1, 15], penal: [0, 85, 1, 15], belt: [0, 85, 1, 15] };
+  var PART_DIE = ['d4', 10, 'd6', 50, 'd8', 30, 'd10', 10];
+  function addParts(o, key) {
+    var P = window.SHIP_PARTS, tb = PART_N[o.kind]; if (!P || !tb) return;
+    var R = mkRnd(hashStr('parts:' + key + '|' + o.name)), n = wpick(R, tb), pool = [];
+    P.forEach(function (p) { if (p.sell.indexOf(o.kind) >= 0) pool.push(p, p.r === 1 ? 6 : (p.r === 2 ? 3 : 1)); });
+    while (n-- > 0 && pool.length) {
+      var p = wpick(R, pool), die = wpick(R, PART_DIE);
+      if (!o.offers.some(function (x) { return x.g === p.g; })) o.offers.push({ t: 'part', g: p.g, q: 'one', die: die });
+    }
   }
   // canon stations of charted worlds (tier 1, horus heresy lore, from memory: verify), as they stand in 008.M31. goods and wants are tier 4.
   // replace: 'main' takes the place of the world's first rolled port, a pattern takes the rolled port it names, none adds; drop removes rolled ones it duplicates
@@ -5668,10 +5809,10 @@ el.appendChild(d);
     var b = null, op = PKIT.indexOf(p.model);
     d.bodies.forEach(function (x) { if (!b && x.name === p.body) b = x; });
     return { body: p.body, type: b ? b.type : 'void station', kind: (b && tradeKind(b)) || 'station', name: p.name, hand: true,
-      offers: p.offers.map(function (o) { return { t: o.t, g: o.g, q: o.q }; }), wants: p.wants.slice(),
+      offers: p.offers.map(function (o) { return o.t === 'part' ? { t: 'part', g: o.g, q: 'one', die: o.die || o.q } : { t: o.t, g: o.g, q: o.q }; }), wants: p.wants.slice(),   // a set part line keeps its die in q
       model: op >= 0 ? { op: op, seed: (hashStr(key + '|' + p.name) & 0xffffff).toString(16) } : { pre: p.model || 'imperator station' } };
   }
-  function portToEdit(p) { return { name: p.name, body: p.body, model: p.model.pre || PKIT[p.model.op] || 'kit port', offers: p.offers, wants: p.wants }; }
+  function portToEdit(p) { return { name: p.name, body: p.body, model: p.model.pre || PKIT[p.model.op] || 'kit port', offers: p.offers.map(function (o) { return o.t === 'part' ? { t: 'part', g: o.g, q: o.die || 'd6' } : o; }), wants: p.wants }; }
 
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
@@ -5770,12 +5911,12 @@ el.appendChild(d);
     return out;
   }
   function arr(x) { return Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.keys(x).sort(function (a, b) { return a - b; }).map(function (k) { return x[k]; }) : []); }   // firebase may hand arrays back as objects
-  var TKINDS = ['goods', 'fuel', 'crew', 'tech'], TAMTS = ['a little', 'some', 'plenty'];
+  var TKINDS = ['goods', 'fuel', 'crew', 'tech', 'part'], TAMTS = ['a little', 'some', 'plenty'], TDIE = /^d(4|6|8|10|12)$/;   // a part line's amount is its quality die
   function cleanPort(p) {
     if (!p || typeof p !== 'object') return null;
     var name = str(p.name, 40); if (!name) return null;
     return { name: name, body: str(p.body, 40), model: str(p.model, 30) || 'imperator station',
-      offers: arr(p.offers).slice(0, 6).map(function (x) { x = x || {}; var t = str(x.t, 8), q = str(x.q, 12); return { t: TKINDS.indexOf(t) < 0 ? 'goods' : t, g: str(x.g, 60), q: TAMTS.indexOf(q) < 0 ? 'some' : q }; }).filter(function (x) { return x.g; }),
+      offers: arr(p.offers).slice(0, 6).map(function (x) { x = x || {}; var t = str(x.t, 8), q = str(x.q, 12); return t === 'part' ? { t: t, g: str(x.g, 60), q: TDIE.test(q) ? q : 'd6' } : { t: TKINDS.indexOf(t) < 0 ? 'goods' : t, g: str(x.g, 60), q: TAMTS.indexOf(q) < 0 ? 'some' : q }; }).filter(function (x) { return x.g; }),
       wants: arr(p.wants).slice(0, 4).map(function (w) { return str(w, 40); }).filter(Boolean) };
   }
   function loadSystems(obj) {
@@ -6039,7 +6180,7 @@ el.appendChild(d);
   }
   (function () {
     var sel = $('gc-findSel'); if (!sel) return;
-    function pick(v) { findType = v; sel.value = v; $('gc-findV').textContent = v || 'off'; }
+    function pick(v) { findType = v; sel.value = v; $('gc-findV').textContent = v || 'find'; $('gc-findV').previousElementSibling.hidden = !v; }   // idle: just "find" (not "find // off")
     sel.addEventListener('change', function () {
       pick(sel.value);
       if (findType) safeStorageSet('vt_find', findType); else safeStorageRemove('vt_find');   // per device
@@ -6649,7 +6790,7 @@ el.appendChild(d);
     (PMODELS.indexOf(cur0) < 0 ? [cur0].concat(PMODELS) : PMODELS).forEach(function (m) { var o = document.createElement('option'); o.value = m; o.textContent = 'model // ' + m; if (m === cur0) o.selected = true; sel.appendChild(o); });
     d.appendChild(sel);
     var ta = document.createElement('textarea'); ta.setAttribute('aria-label', 'for barter'); ta.maxLength = 600; ta.spellcheck = false;
-    ta.placeholder = 'for barter, one a line: goods // grain // plenty\n(goods, fuel, crew or tech // item // a little, some or plenty)';
+    ta.placeholder = 'for barter, one a line: goods // grain // plenty\n(goods, fuel, crew or tech // item // a little, some or plenty)\nship parts: part // mars macrocannons // d8';
     ta.value = p && p.offers ? p.offers.map(function (o) { return o.t + ' // ' + o.g + ' // ' + o.q; }).join('\n') : ''; d.appendChild(ta);
     inp('they want, comma separated', p && p.wants ? p.wants.join(', ') : '', 120, 'gc-wide');
     var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'gc-btn gc-add'; rm.textContent = 'remove port';
@@ -6660,6 +6801,11 @@ el.appendChild(d);
     var q = line.split('//').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean), t = 'goods', amt = 'some';
     if (!q.length) return null;
     if (TKINDS.indexOf(q[0]) >= 0) t = q.shift(); if (!q.length) return null;
+    if (t === 'part') {   // part // name // d8 (no die, or "one": d6)
+      var last = q.length > 1 ? q[q.length - 1] : '', dq = 'd6';
+      if (TDIE.test(last)) dq = q.pop(); else if (last === 'one') q.pop();
+      return { t: t, g: q.join(' '), q: dq };
+    }
     if (q.length > 1) { var a = q.pop(); amt = /plent/.test(a) ? 'plenty' : (/little|few|scarce/.test(a) ? 'a little' : 'some'); }
     return { t: t, g: q.join(' '), q: amt };
   }
@@ -7893,6 +8039,7 @@ el.appendChild(d);
   else load();
 
   function render() {
+    partList = [];
     var G = window.GalChart, gm = isGM(), k = gm && G && G.selSysKey ? G.selSysKey() : null;   // the gm sees the selected system's ports, wherever the ship is
     var T = !G ? null : (k ? G.tradeAt(k) : null) || (G.tradeHere ? G.tradeHere() : null);
     var name = $('trName'), sub = $('trSub'), of = $('trOffers'), wa = $('trWants'), wl = $('trWorlds'), st = $('trPorts');
@@ -7938,7 +8085,7 @@ el.appendChild(d);
       if (p.closed) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
       if (hidden) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// unknown. make orbit of ' + esc(p.body) + ' to see what they spare</div>'; wa.textContent = 'unknown'; return; }
       of.innerHTML = dh + '<div class="tr-gt">for barter</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party sees this in orbit of ' + esc(p.body) + '</div>' : '') +
-        (p.offers.length ? p.offers.map(function (o) { return '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
+        (p.offers.length ? p.offers.map(function (o) { return o.t === 'part' ? partRow(o, p, T, here || gm) : '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
       wa.textContent = p.wants.join(', ');
     } else {
       var s = it.s;
@@ -7951,12 +8098,59 @@ el.appendChild(d);
       wa.textContent = 'no one to barter with';
     }
   }
+  // ---- ship parts on offer: tap the line for the details, then mount it (or fit it, for a part with no mount). a mount in use asks
+  // before the part there is replaced. the barter is settled at the table; mounting records the result (window.ShipMounts) ----
+  var openPart = null, pickMount = null, partMsg = '', taken = {}, partList = [];
+  function hkey(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function partRow(o, port, T, can) {
+    var SM = window.ShipMounts, p = SM && SM.part(o.g), id = port.name + '|' + o.g, tk = hkey(T.key + '|' + id), done = !!taken[tk], on = openPart === id;
+    var i = partList.length; partList.push({ o: o, p: p || { g: o.g, k: 'part', s: '', at: 'none', d: '' }, port: port, tk: tk });
+    var h = '<div class="tr-of tr-part' + (on ? ' tr-open' : '') + (done ? ' tr-taken' : '') + '" data-part="' + i + '" role="button" tabindex="0" aria-expanded="' + on + '"><span class="tr-t">part</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q">' + (done ? 'mounted' : 'one') + '</span><span class="tr-car">' + (on ? '-' : '+') + '</span></div>';
+    if (p && p.d) h += '<div class="tr-pd">// ' + esc(p.d) + '</div>';
+    if (!on) return h;
+    h += '<div class="tr-drw"><div class="tr-kv"><b>kind //</b><span>' + esc(p ? p.k : 'part') + '</span><b>quality //</b><span><span class="tr-die">' + esc(o.die || 'd6') + '</span></span></div>';
+    if (done) return h + '<div class="tr-note">// mounted. no longer on offer</div></div>';
+    if (!can) return h + '<div class="tr-note">// make orbit of ' + esc(port.body) + ' to mount it</div></div>';
+    var ms = SM ? SM.mounts(partList[i].p) : [];
+    h += '<div class="tr-gt">' + (ms.length ? 'mount' : 'fit') + '</div><div class="tr-mounts">';
+    if (ms.length) ms.forEach(function (m) {
+      var same = m.has === o.g;
+      h += '<button type="button" class="gc-btn' + (m.has ? '' : ' tr-free') + '" data-mount="' + m.key + '" aria-pressed="' + (pickMount === m.key) + '"' + (same ? ' disabled' : '') + '>' + esc(m.name) + ' // ' + (same ? 'fitted' : (m.has ? 'replace ' + esc(m.has) : 'free')) + '</button>';
+    });
+    else h += '<button type="button" class="gc-btn tr-free" data-mount="fit" aria-pressed="' + (pickMount === 'fit') + '">fit // ' + esc(compLoc(DMG_SECTIONS[partList[i].p.at] ? partList[i].p.at : 'none')) + '</button>';
+    h += '</div>';
+    if (pickMount) {
+      var m = ms.filter(function (x) { return x.key === pickMount; })[0];
+      h += '<div class="tr-cf">' + (m && m.has ? '<div class="tr-note">// ' + esc(m.name) + ' holds the ' + esc(m.has) + '. mounting this removes it from the ship.</div>' : '<div class="tr-note">// ' + (m ? esc(m.name) + ' is free.' : 'fitted as a new component.') + '</div>') +
+        '<div class="tr-acts"><button type="button" class="gc-btn tr-go" data-act="go">' + (m && m.has ? 'mount and replace' : (m ? 'mount' : 'fit')) + '</button><button type="button" class="gc-btn" data-act="no">cancel</button></div></div>';
+    }
+    if (partMsg) h += '<div class="tr-note">' + esc(partMsg) + '</div>';
+    return h + '</div>';
+  }
+  $('trOffers').addEventListener('click', function (e) {
+    var b = e.target.closest('button'), it;
+    if (b && b.dataset.mount) { pickMount = pickMount === b.dataset.mount ? null : b.dataset.mount; partMsg = ''; render(); return; }
+    if (b && b.dataset.act === 'no') { pickMount = null; render(); return; }
+    if (b && b.dataset.act === 'go') {
+      it = partList.filter(function (x) { return x.port.name + '|' + x.o.g === openPart; })[0];
+      if (!it || !pickMount || !window.ShipMounts) return;
+      var key = pickMount === 'fit' ? null : pickMount;
+      window.ShipMounts.mount(it.p, key, it.o.die, it.port.name, it.tk).catch(function () { partMsg = '// write refused // check database rules'; render(); });
+      pickMount = null; partMsg = key ? '// mounted at ' + window.ShipMounts.mounts(it.p).filter(function (m) { return m.key === key; }).map(function (m) { return m.name; })[0] : '// fitted';
+      render(); return;   // local listeners show the change at once; the server's answer comes later
+    }
+    var row = e.target.closest('.tr-part');
+    if (row) { it = partList[+row.dataset.part]; if (!it) return; var id = it.port.name + '|' + it.o.g; openPart = openPart === id ? null : id; pickMount = null; partMsg = ''; render(); }
+  });
+  $('trOffers').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tr-part')) { e.preventDefault(); e.target.click(); } });
+  try { db.ref('trade/taken').on('value', function (s) { taken = s.val() || {}; soon(); }); } catch (e) { /* not connected */ }
+
   var rt = null;
   function soon() { clearTimeout(rt); rt = setTimeout(render, 120); }
   window.addEventListener('gc-ship', soon);
   window.addEventListener('gc-sel', function () { if (isGM()) soon(); });
   window.addEventListener('resize', soon);   // also fired when a section opens
-  window.TradeView = { render: render };
+  window.TradeView = { render: render, soon: soon };
   soon();
 })();
 </script>
@@ -7969,7 +8163,8 @@ el.appendChild(d);
     var head = row.querySelector('.gc-stubh'), val = row.querySelector('.gc-stubv');
     if (!head || !val) return;
     function sum() {
-      var on = Array.prototype.filter.call(row.querySelectorAll('.gc-btn[aria-pressed]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; })
+      if (!row.querySelector('.gc-btn[aria-pressed]')) return;   // no toggles (find): its own script sets the value
+      var on =Array.prototype.filter.call(row.querySelectorAll('.gc-btn[aria-pressed]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; })
         .map(function (b) { return b.textContent.trim(); });
       val.textContent = !on.length ? 'off' : on[0] + (on.length > 1 ? ' +' + (on.length - 1) : '');   // short: "campaign +1"
     }
