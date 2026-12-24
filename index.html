@@ -6764,7 +6764,14 @@ el.appendChild(d);
   }
   function tierTarget() { if (tier > 0 && focus) return focus; var sel = selected ? byId[selected] : null; return sel ? placeFocus(sel) : shipFocus(); }
   $('gc-bT0').addEventListener('click', function () { goGalaxy(); });
-  $('gc-bT1').addEventListener('click', function () { if (tier === 2) goLocal(focus, 60, sysCtx.star.p); else if (tier === 0) goLocal(tierTarget()); });
+  $('gc-bT1').addEventListener('click', function () {
+    if (tier === 2) { goLocal(focus, 60, sysCtx.star.p); return; }
+    if (tier !== 0) return;
+    var mine = !selected && ship.star && !ship.at;   // nothing picked, ship at a star: its group is named for a place (e.g. calth), so centre on the ship's star, not that place
+    goLocal(tierTarget());
+    var st = mine ? starByKey(ship.star) : null;
+    if (st) goal.target.copy(st.p);
+  });
   $('gc-bT2').addEventListener('click', function () {
     if (tier === 2) return;
     var pl = selected ? byId[selected] : null, s = null;
