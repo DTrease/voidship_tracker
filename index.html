@@ -186,7 +186,6 @@ select.die-select.die-pick option{color:var(--green)}
 .roll-hist-die,.dice-result .roll-die,#dk-die{cursor:pointer}   /* tap to roll that die again */
 .cargo-bay{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .cargo-bay:last-child{margin-bottom:0}
-.cargo-bay .bay-head{color:var(--dim);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:.04em;width:1.2rem;flex:none}
 .cargo-bay .bay-row{display:flex;gap:6px;flex:1;min-width:0}
 .cargo-bay .bay-row input[type=text]{flex:1;min-width:0}
 .cargo-bay .bay-row input[type=number]{width:3.2rem!important;max-width:3.2rem!important;padding-left:2px;padding-right:2px}
@@ -327,13 +326,7 @@ box-shadow:0 0 6px var(--green);animation:blink 1.4s infinite}
 .pip.on{border:1px solid var(--green);background:rgba(57,255,107,.28);box-shadow:0 0 6px rgba(57,255,107,.5)}
 #shieldsTog{min-width:4.6rem;font-family:var(--term);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:.06em;text-shadow:inherit}
 /* components: status comes from the stored damage, the same records the wireframe draws */
-.comp-sec{display:flex;align-items:center;gap:10px;font-size:var(--fs-s);color:var(--dim);letter-spacing:.14em;margin:12px 0 8px;text-transform:uppercase}
-.comp-sec:first-child{margin-top:0}
-.comp-sec::before{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border))}
-.comp-sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
 .comp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px}
-.comp-sub{margin:2px 0 8px;padding-left:10px;border-left:1px solid var(--border)}   /* what a component holds: cargo under its bay, craft under the launch bay */
-.comp-sub .add{margin-top:0}
 .comp-row .die-select{flex:none;padding:1px 15px 1px 5px;background-position:right 4px center;font-size:var(--fs-s)}
 .comp-row{gap:6px}
 .comp-row .del{flex:none;padding:1px 7px}
@@ -957,14 +950,14 @@ body,#gc-root{font-size:var(--fs-s)}
 h1,html.wide2 #layoutBar h1{font-size:1.6rem;letter-spacing:.2em}
 .group-title{letter-spacing:.2em}
 .panel h2,.gc-ptitle,.gc-gtitle,.gc-gtitle span{letter-spacing:.1em}
-.dos-gt,.comp-sec{letter-spacing:.12em}
+.dos-gt{letter-spacing:.12em}
 /* body size */
 input,textarea,select,.die-select,.seg-select,.comp-n,.die-btn,.roll-history,.roll-hist-num,.log-entry,
 .logout-inline,.warp-test-btn{font-size:var(--fs-s)}
 input,textarea{color:var(--text);text-transform:lowercase}   /* shown lowercase like the starmap's boxes; stored as typed */
 #gc-root input,#gc-root textarea{color:var(--text)}
 /* lowercase, no letter-spacing */
-label,.gc-fld,.cargo-bay .bay-head,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict,html.wide2 #dkLine .verdict,
+label,.gc-fld,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict,html.wide2 #dkLine .verdict,
 .logout-inline,.warp-test-btn{text-transform:lowercase;letter-spacing:0}
 .sub,#hullMsg,.d100-row,.gc-btn,.add,.die-roll,.die-btn,#dock,.roll-die,.dice-result .roll-die,html.wide2 #dkLine .dkl-lab,
 #gc-index>summary,html.wide2 #gc-float #gc-index>summary,.gc-stubh,#gc-root .gc-btn{letter-spacing:0}
@@ -2423,15 +2416,16 @@ if(!data){
   return;
 }
 const entries = Object.values(data).slice(-12).reverse();
+const h = s=> String(s == null ? '' : s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));   // stored text, shown as text
 el.innerHTML = entries.map(e=>
   '<div class="roll-hist-row">'+
     '<div class="roll-hist-main">'+
-      '<span class="roll-hist-die">d'+e.sides+'</span>'+
-      '<span class="roll-hist-num">'+e.roll+'</span>'+
-      '<span class="roll-hist-verdict verdict '+e.verdict+'">'+e.verdictText+'</span>'+
-      '<span class="roll-hist-time">'+(e.time||'')+'</span>'+
+      '<span class="roll-hist-die">d'+h(e.sides)+'</span>'+
+      '<span class="roll-hist-num">'+h(e.roll)+'</span>'+
+      '<span class="roll-hist-verdict verdict '+h(e.verdict)+'">'+h(e.verdictText)+'</span>'+
+      '<span class="roll-hist-time">'+h(e.time)+'</span>'+
     '</div>'+
-    (e.roller ? '<div class="roll-hist-roller">\u2014 '+e.roller+'</div>' : '')+
+    (e.roller ? '<div class="roll-hist-roller">\u2014 '+h(e.roller)+'</div>' : '')+
   '</div>'
 ).join('');
 }
@@ -2553,7 +2547,7 @@ function appendStreamLine(){
   const text = hi ? genAbstractBurst() : genGlitchLine();
   lines.push({text, hi});
   if(lines.length > maxLines) lines.shift();
-  streamEl.innerHTML = lines.map(l=>'<div class="line'+(l.hi?' hi':'')+'">'+l.text+'</div>').join('');
+  streamEl.innerHTML = lines.map(l=>'<div class="line'+(l.hi?' hi':'')+'">'+l.text.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</div>').join('');   // the glitch set holds & < >
 }
 
 function scheduleNextLine(){
@@ -3004,10 +2998,10 @@ function renderLog(data){
 const el = document.getElementById('logList');
 el.innerHTML='';
 const entries = Object.values(data||{}).reverse();
-entries.forEach(e=>{
+entries.forEach(e=>{   // text, not html: an entry with < or & in it shows as typed
 const d=document.createElement('div'); d.className='log-entry';
-const dateLine = e.imperialDate ? `<div class="t">${e.imperialDate}</div>` : '';
-d.innerHTML = `${dateLine}${e.text}`;
+if(e && e.imperialDate){ const t = document.createElement('div'); t.className = 't'; t.textContent = e.imperialDate; d.appendChild(t); }
+d.appendChild(document.createTextNode(e && e.text != null ? String(e.text) : ''));
 el.appendChild(d);
 });
 }
@@ -5808,11 +5802,11 @@ el.appendChild(d);
   }
   // campaign additions (user): fixed things placed in a system whatever its record or roll says. [star, body, moon]. names invented (tier 4)
   var ADD_MOONS = [['eta crucis', 'eta crucis v', 'anchor rock station']];   // a small asteroid station (2026-12-19)
-  function withAdds(d) {
-    if (d && d.bodies) ADD_MOONS.forEach(function (a) {
-      if (d.star !== a[0]) return;
-      d.bodies.forEach(function (b) { if (b.name === a[1]) { b.moons = b.moons || []; if (b.moons.indexOf(a[2]) < 0) b.moons.push(a[2]); } });
-    });
+  function withAdds(d) {   // on a copy: the saved record (synced to firebase) must not change, or every device sees it differ from the database
+    var adds = d && d.bodies ? ADD_MOONS.filter(function (a) { return d.star === a[0]; }) : [];
+    if (!adds.length) return d;
+    d = JSON.parse(JSON.stringify(d));
+    adds.forEach(function (a) { d.bodies.forEach(function (b) { if (b.name === a[1]) { b.moons = b.moons || []; if (b.moons.indexOf(a[2]) < 0) b.moons.push(a[2]); } }); });
     return d;
   }
   function sysDef(key) {
@@ -6283,7 +6277,7 @@ el.appendChild(d);
   function nearWorld(s) { var l = s[1] * Math.PI / 180, b = s[2] * Math.PI / 180, d = s[3] / 1000; return SOL.clone().add(new THREE.Vector3(d * Math.cos(b) * Math.cos(l), d * Math.sin(b), -d * Math.cos(b) * Math.sin(l))); }
   var jtCache = { key: '', list: [] };
   function jtTargets() {   // every system the search knows, once each, with a rank: 0 charted place, 1 named / added / surveyed star, 2 generated star
-    var sf = shipStars(), ck = sf.key + '|' + (focus && tier > 0 ? focus.key : '') + '|' + JSON.stringify(pins).length + '|' + Object.keys(saved).length;
+    var sf = shipStars(), ck = sf.key + '|' + (focus && tier > 0 ? focus.key : '') + '|' + JSON.stringify(pins) + '|' + Object.keys(saved).join(',');   // whole lists: a swapped pin or record of the same size still rebuilds
     if (jtCache.key === ck) return jtCache.list;
     var out = [], seen = {}, add = function (e, r) { if (e && !seen[e.key]) { seen[e.key] = 1; e.rank = r; out.push(e); } };
     PLACES.forEach(function (pl) { add(placeEntry(pl), 0); });
@@ -6548,8 +6542,6 @@ el.appendChild(d);
   }
   // the allegiance row: hidden when there is none (storms, ruins, uninhabited bodies)
   function showAlleg(id, a) { var dd = $(id); dd.textContent = a || ''; dd.hidden = !a; dd.previousElementSibling.hidden = !a; }
-  function regionOf() { return focus && focus.place ? REG[focus.place.id] || focus.place.region : 'uncharted'; }
-  var REG = {};
   // the selected system's bodies as a row of buttons; tapping one opens system view (if not there already) and selects that body
   function fillBodies(s, def) {
     var box = $('gc-dbods'); box.textContent = '';
@@ -6962,14 +6954,7 @@ el.appendChild(d);
 
     // ---- shapes: everything is built as flat arrays of line segments on a unit sphere ----
     function U(lat, lon) { var c = Math.cos(lat); return [c * Math.cos(lon), Math.sin(lat), c * Math.sin(lon)]; }
-    function one() { return 1; }
-    function put(out, p, k) { out.push(p[0] * k, p[1] * k, p[2] * k); }
     function evenLats(n) { var a = [], i; for (i = 1; i <= n; i++) a.push(-HP + i * Math.PI / (n + 1)); return a; }
-    function grid(out, lats, mer, seg, f) {
-      var i, j, a, b, h = seg / 2;
-      lats.forEach(function (la) { for (i = 0; i < seg; i++) { a = U(la, i / seg * TAU); b = U(la, (i + 1) / seg * TAU); put(out, a, f(a)); put(out, b, f(b)); } });
-      for (j = 0; j < mer; j++) for (i = 0; i < h; i++) { a = U(-HP + i / h * Math.PI, j / mer * TAU); b = U(-HP + (i + 1) / h * Math.PI, j / mer * TAU); put(out, a, f(a)); put(out, b, f(b)); }
-    }
     // seeded lumps: a radius multiplier for any direction
     function lump(R, amp) {
       var t = [], i, d;
@@ -6994,15 +6979,6 @@ el.appendChild(d);
     }
     function xf(arr, m, out) { for (var i = 0; i < arr.length; i += 3) { tmp.set(arr[i], arr[i + 1], arr[i + 2]).applyMatrix4(m); out.push(tmp.x, tmp.y, tmp.z); } }
     function addEdges(out, g, m) { var e = new THREE.EdgesGeometry(g, 15); xf(e.attributes.position.array, m, out); e.dispose(); g.dispose(); }
-
-    // the house style: bright lat/lon grid over a faint icosphere with glowing vertex dots
-    function globe(par, o) {
-      var ic = ico(o.detail, o.f), gl = [], ml = [];
-      lines(par, ic.edges, mat(C_G, 0.28, 0.3, o.test));
-      if (o.lats) { grid(gl, o.lats, 0, o.seg || 64, o.f); grid(ml, [], o.mer, o.seg || 64, o.f); }
-      lines(par, gl, mat(C_G, o.gridOp || 0.95, 0.22, o.test)); lines(par, ml, mat(C_G, o.merOp || o.gridOp || 0.95, 0.22, o.test));
-      if (o.dots) dots(par, ic.verts, mat(C_H, 0.9, 0.3, o.test, 3.2 * pr));
-    }
     function rings(par, r0, r1, R) {
       var out = [], i, j, r;
       for (i = 0; i < 6; i++) { r = r0 + (r1 - r0) * (i + R() * 0.6) / 6; for (j = 0; j < 72; j++) out.push(r * Math.cos(j / 72 * TAU), 0, r * Math.sin(j / 72 * TAU), r * Math.cos((j + 1) / 72 * TAU), 0, r * Math.sin((j + 1) / 72 * TAU)); }
@@ -7391,7 +7367,6 @@ el.appendChild(d);
     if (s) { e = s.e; n = s.n; u = s.u; }
     setShip(e, n, u, at, !moved, typeof o.body === 'string' ? o.body : null, typeof o.star === 'string' ? o.star.slice(0, 80) : null);   // a moved ship is published once, so every device agrees
   };
-  api.flyTo = function (id) { if (byId[id]) openPlace(id, true); };
   // the trade section: the ship's system, its worlds and what its ports spare (null in transit). the page decides who may see what
   api.tradeHere = function () { var ss = shipSystem(); return ss ? api.tradeAt(ss.key) : null; };
   // any system by key (the gm's view of the selected system). at: the body the ship orbits, only when the ship is in that system

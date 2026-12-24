@@ -1,0 +1,240 @@
+{
+  "rules": {
+    ".read": true,
+
+    "status": {
+      "$f": {
+        ".write": "newData.exists()",
+        ".validate": "($f.matches(/^(hull|shields|fuel)(Max)?$/) && newData.isNumber()) || ($f.matches(/^(hull|shields|fuel)Quality$/) && newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/))"
+      }
+    },
+
+    "damage": {
+      "pool": {
+        ".write": true,
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+      },
+      "list": {
+        ".write": "!newData.exists()",
+        "$id": {
+          ".write": true,
+          ".validate": "$id.length <= 40 && newData.hasChildren(['section', 'type', 'sev', 'cost', 't'])",
+          "section": { ".validate": "newData.isString() && newData.val().matches(/^(plasma|bridge|crew|defense|broadside|prow|engines|cargo|wings|hangar|lance|battery2)$/)" },
+          "type": { ".validate": "newData.isString() && newData.val().matches(/^(breach|fire|surge|offline|structural|coolant)$/)" },
+          "sev": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
+          "cost": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "location": {
+      "$f": {
+        ".write": "newData.exists()",
+        ".validate": "$f.matches(/^(name|coords|date|notes)$/) && newData.isString() && newData.val().length <= 5000"
+      }
+    },
+
+    "crew": {
+      "$id": {
+        ".write": true,
+        "desc": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "quality": { ".validate": "newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/)" },
+        "qty": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "dossier": {
+      "$crew": {
+        ".write": "!newData.exists()",
+        ".validate": "$crew.length <= 40",
+        "log": {
+          "$id": {
+            ".write": true,
+            ".validate": "$id.length <= 40 && newData.hasChildren(['text', 't'])",
+            "text": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "date": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "by": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "notes": {
+          "$id": {
+            ".write": true,
+            ".validate": "$id.length <= 40",
+            "text": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "quality": { ".validate": "newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/)" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "inv": {
+          "$id": {
+            ".write": true,
+            ".validate": "$id.length <= 40",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "quality": { ".validate": "newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/)" },
+            "qty": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "stats": {
+          "$stat": {
+            ".write": true,
+            ".validate": "$stat.matches(/^(body|reflexes|mind|will|fellowship)$/) && newData.isString() && newData.val().matches(/^d(4|6|8|10|12)$/)"
+          }
+        },
+        "inj": {
+          "$id": {
+            ".write": true,
+            ".validate": "$id.length <= 40 && newData.hasChildren(['zone', 'sev'])",
+            "zone": { ".validate": "newData.isString() && newData.val().matches(/^(head|torso|rarm|larm|rleg|lleg)$/)" },
+            "sev": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "hp": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['cur', 'max'])",
+          "cur": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99" },
+          "max": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "defense": {
+      "$id": {
+        ".write": true,
+        "desc": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "quality": { ".validate": "newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "components": {
+      "$id": {
+        ".write": true,
+        ".validate": "$id.length <= 40",
+        "type": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "at": { ".validate": "newData.isString() && newData.val().matches(/^(plasma|bridge|crew|defense|broadside|prow|engines|cargo|wings|hangar|none)$/)" },
+        "quality": { ".validate": "newData.isString() && newData.val().matches(/^d(4|6|8|10|12|20)$/)" },
+        "inactive": { ".validate": "newData.isBoolean()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "upgrades": {
+      "$id": {
+        ".write": true,
+        "text": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "hangar": {
+      "$id": {
+        ".write": true,
+        "name": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "qty": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "cargo": {
+      "$bay": {
+        ".write": "newData.exists()",
+        ".validate": "$bay.matches(/^[A-D]$/)",
+        "desc": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "qty": { ".validate": "newData.isNumber()" },
+        "unit": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "rolls": {
+      ".write": "!newData.exists()",
+      "$id": {
+        ".write": true,
+        "$f": {
+          ".validate": "$f.matches(/^(sides|roll|verdict|verdictText|time|roller)$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 200))"
+        }
+      }
+    },
+
+    "clocks": {
+      "$id": {
+        ".write": true,
+        "label": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "segments": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 64" },
+        "fill": { ".validate": "newData.isString() && newData.val().length <= 64 && newData.val().matches(/^[01]*$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "log": {
+      "$id": {
+        ".write": true,
+        "text": { ".validate": "newData.isString() && newData.val().length <= 5000" },
+        "time": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "imperialDate": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "chart": {
+      "ship": {
+        ".write": "newData.exists()",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "at": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "body": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "star": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "e": { ".validate": "newData.isNumber()" },
+        "n": { ".validate": "newData.isNumber()" },
+        "u": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      },
+      "push": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v'])",
+        "id": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "by": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "v": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "$other": { ".validate": false }
+      },
+      "voyage": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['id', 'v'])",
+        "id": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "v": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+        "$other": { ".validate": false }
+      },
+      "pins": {
+        "$g": {
+          "$key": {
+            ".write": true,
+            ".validate": "($g === 'a' || $g === 'o' || $g === 'hw' || $g === 'fw') && $key.length <= 200 && newData.hasChildren(['e', 'n', 'u'])",
+            "e": { ".validate": "newData.isNumber()" },
+            "n": { ".validate": "newData.isNumber()" },
+            "u": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "systems": {
+        "$key": {
+          ".write": true,
+          "star": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "cls": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "note": { ".validate": "newData.isString() && newData.val().length <= 5000" }
+        }
+      }
+    }
+  }
+}
