@@ -8033,7 +8033,7 @@ el.appendChild(d);
     if (!m || !loaded || !ready || k === sent) return;
     sent = k; try { fr.contentWindow.postMessage(m, location.origin); } catch (e) { /* ignore */ }
   }
-  function load() { if (loaded) return; loaded = true; fr.src = 'station.html?v=4'; }   // bump v when station.html changes, or browsers keep the old copy
+  function load() { if (loaded) return; loaded = true; fr.src = 'station.html?v=5'; }   // bump v when station.html changes, or browsers keep the old copy
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== fr.contentWindow || !e.data || !e.data.stationReady) return;
     ready = true; sent = ''; render();
@@ -8088,7 +8088,7 @@ el.appendChild(d);
       return;
     }
     if (it.p) {
-      var p = it.p, m = p.model.pre ? { pre: p.model.pre } : { op: p.model.op, seed: p.model.seed, view: docked ? 'berth' : 'station' };
+      var p = it.p, m = p.model.pre ? { pre: p.model.pre, name: p.name } : { op: p.model.op, seed: p.model.seed, view: docked ? 'berth' : 'station' };   // a pregen is labelled with the port's name, not its model's (a webway gate stays a secret)
       if (!docked) m.away = 1;   // elsewhere, or in orbit but not docked: the station alone, seen by auspex
       $('trDockT').textContent = docked ? 'docked view' : (here ? 'orbit view' : 'auspex view');
       empty.hidden = true; frameTo(m);

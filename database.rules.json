@@ -188,6 +188,22 @@
       }
     },
 
+    "trade": {
+      "taken": {
+        "$k": {
+          ".write": true,
+          ".validate": "$k.length <= 20 && newData.isNumber()"
+        }
+      },
+      "dock": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['at', 'port'])",
+        "at": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "port": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "chart": {
       "ship": {
         ".write": "newData.exists()",

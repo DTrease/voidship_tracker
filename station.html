@@ -71,6 +71,7 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
     'pylon station': { km: 4 }, 'pyramid outpost': { km: 2 }, 'spindle city': { km: 3 }, 'craftworld spire': { km: 3 }, 'webway gate': { km: 6 }
   };
   function slug(n) { return n.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function hex(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) & 0xffffff).toString(16); }   // a ref code from a name
   function orient(m, r) {
     if (r && !m.turned) { m.turned = 1; m.g.rotateX(r[0] * Math.PI / 180); m.g.rotateY(r[1] * Math.PI / 180); m.g.rotateZ(r[2] * Math.PI / 180); }
     m.g.computeBoundingBox(); m.lo = m.g.boundingBox.min.toArray(); m.hi = m.g.boundingBox.max.toArray(); return m;
@@ -152,11 +153,13 @@ html,body{margin:0;height:100%;background:#020a04;overflow:hidden;font-family:'V
       if (q.pre !== undefined) {
         var p = PRE[q.pre]; if (!p) { ld.textContent = '// no such station'; return; }
         var lt = await get(MB + slug(q.pre) + '.bin'); if (token !== want) return;
-        assemblePre(q.pre, p, orient(lt, p.rot), q.away);   // a cached mesh is only turned once
-        document.getElementById('ft').textContent = (q.away ? 'auspex ref ' : 'dock ref ') + slug(q.pre) + ' // ' + q.pre + ' // to scale';
+        // q.name: the port's own name, shown in place of the model's, so the label never gives away what the station is (e.g. a webway gate)
+        var nm = typeof q.name === 'string' && q.name ? q.name.toLowerCase().slice(0, 40) : q.pre, ref = nm === q.pre ? slug(q.pre) : hex(nm);
+        assemblePre(nm, p, orient(lt, p.rot), q.away);   // a cached mesh is only turned once
+        document.getElementById('ft').textContent = (q.away ? 'auspex ref ' : 'dock ref ') + ref + ' // ' + nm + ' // to scale';
         ld.textContent = '// loading detail';
         var hd = await get(MB + 'hd/' + slug(q.pre) + '.bin'); if (token !== want) return;
-        assemblePre(q.pre, p, orient(hd, p.rot), q.away);
+        assemblePre(nm, p, orient(hd, p.rot), q.away);
       } else {
         var op = Math.max(0, Math.min(2, +q.op || 0)), seed = typeof q.seed === 'string' ? parseInt(q.seed, 16) : (+q.seed || 1);
         if (!KIT) { KIT = await (await fetch(KB + 'kit.json')).json(); await Promise.all(Object.keys(KIT).map(async function (id) { GEO[id] = (await get(KB + id + '.bin')).g; })); }
