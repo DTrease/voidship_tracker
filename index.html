@@ -1084,20 +1084,20 @@ label,.gc-fld,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict
       <a class="gc-btn gc-tab" id="gc-bBack" href="./">&lt; back to terminal</a>
     </div>
     <div class="gc-ctl gc-ovl gc-stub">
-      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-dim">overlays //</span><span class="gc-stubv"></span></button>
+      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-stubv" data-fixed>overlays</span></button>
       <button class="gc-btn" id="gc-bSeg" type="button" aria-pressed="true">segmentums</button>
       <button class="gc-btn" id="gc-bGuides" type="button" aria-pressed="false">guides</button>
       <button class="gc-btn" id="gc-bDom" type="button" aria-pressed="false">dominions</button>
     </div>
     <div class="gc-ctl gc-ovl gc-stub">
-      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-dim">systems //</span><span class="gc-stubv"></span></button>
+      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-stubv" data-fixed>systems</span></button>
       <button class="gc-btn" id="gc-bCa" type="button" aria-pressed="false">campaign</button>
       <button class="gc-btn" id="gc-bLm" type="button" aria-pressed="false">other locations</button>
       <button class="gc-btn" id="gc-bHw" type="button" aria-pressed="false">astartes homeworlds</button>
       <button class="gc-btn" id="gc-bFw" type="button" aria-pressed="false">forge worlds</button>
     </div>
     <div class="gc-ctl gc-ovl gc-stub" id="gc-find">
-      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-dim" hidden>find //</span><span class="gc-stubv" id="gc-findV">find</span></button>
+      <button class="gc-stubh" type="button" aria-expanded="false"><span class="gc-stubv" data-fixed>find</span></button>
       <select class="gc-findsel" id="gc-findSel" aria-label="ring local group systems that hold this kind of world">
         <option value="">off</option>
         <optgroup label="imperial">
@@ -6180,7 +6180,7 @@ el.appendChild(d);
   }
   (function () {
     var sel = $('gc-findSel'); if (!sel) return;
-    function pick(v) { findType = v; sel.value = v; $('gc-findV').textContent = v || 'find'; $('gc-findV').previousElementSibling.hidden = !v; }   // idle: just "find" (not "find // off")
+    function pick(v) { findType = v; sel.value = v; }   // the stub always reads "find"; the list shows the pick
     sel.addEventListener('change', function () {
       pick(sel.value);
       if (findType) safeStorageSet('vt_find', findType); else safeStorageRemove('vt_find');   // per device
@@ -8163,7 +8163,7 @@ el.appendChild(d);
     var head = row.querySelector('.gc-stubh'), val = row.querySelector('.gc-stubv');
     if (!head || !val) return;
     function sum() {
-      if (!row.querySelector('.gc-btn[aria-pressed]')) return;   // no toggles (find): its own script sets the value
+      if (val.hasAttribute('data-fixed')) return;   // overlays / systems / find: a fixed name, not what is switched on
       var on =Array.prototype.filter.call(row.querySelectorAll('.gc-btn[aria-pressed]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; })
         .map(function (b) { return b.textContent.trim(); });
       val.textContent = !on.length ? 'off' : on[0] + (on.length > 1 ? ' +' + (on.length - 1) : '');   // short: "campaign +1"
