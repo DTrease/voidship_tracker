@@ -802,6 +802,10 @@ html.secs[data-sec="ship"] #sx-ship,html.secs[data-sec="crew"] #sx-crew,html.sec
 .tr-strip .gc-btn.tr-salv{border-style:dashed}
 .tr-strip .gc-btn[aria-pressed="true"]{border-color:var(--green);background:rgba(57,255,107,.1);color:var(--hi)}
 .tr-sub{font-size:var(--fs-s);color:var(--dim);margin:-4px 0 6px}
+.tr-dk{display:flex;align-items:center;gap:.5rem;margin:0 0 6px;font-size:var(--fs-s);color:var(--dim)}
+.tr-dk b{font-weight:normal;color:var(--green)}
+.tr-dk .gc-btn{font-family:var(--term);text-shadow:inherit;margin-left:auto}
+.tr-dk .gc-btn.tr-und{border-style:dashed}
 .tr-gt{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:var(--fs-s);color:var(--green);letter-spacing:.16em;text-transform:uppercase}
 .tr-gt::before,.tr-gt::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border))}
 .tr-gt::after{background:linear-gradient(90deg,var(--border),transparent)}
@@ -1411,7 +1415,7 @@ label,.gc-fld,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict
 <div class="panel tr-dockp"><h2 id="trDockT">Docked View</h2>
 <div class="tr-frame" id="trDock"><iframe id="trFrame" title="docked view"></iframe><div class="tr-empty" id="trEmpty"></div></div>
 <div class="tr-strip" id="trPorts"></div></div>
-<div class="panel"><h2 id="trName">port</h2><div class="tr-sub" id="trSub"></div><div id="trOffers"></div></div>
+<div class="panel"><h2 id="trName">port</h2><div class="tr-sub" id="trSub"></div><div class="tr-dk" id="trDk" hidden></div><div id="trOffers"></div></div>
 <div class="panel"><h2>They Want</h2><div class="tr-want" id="trWants">--</div></div>
 <div class="panel"><h2 id="trSys">system</h2><div class="tr-wl" id="trWorlds"></div></div>
 </section>
@@ -8056,6 +8060,14 @@ el.appendChild(d);
     if (i < 0) i = 0;
     var it = all[i]; sel = it ? it.id : null;
     var here = !!it && it.body === T.at, hidden = !!it && !here && !gm;
+    // docked: in orbit of a port's world the ship is docked with its first open port, unless the party chose otherwise (trade/dock)
+    var place = T.key + '|' + T.at, first = T.ports.filter(function (p) { return p.body === T.at && !p.closed; })[0];
+    var dkPort = dockRec && dockRec.at === place ? dockRec.port : (first ? first.name : '');
+    var docked = here && !!it.p && !it.p.closed && it.p.name === dkPort, dk = $('trDk');
+    dk.hidden = !(here && it.p && !it.p.closed);
+    if (!dk.hidden) dk.innerHTML = docked ? '<b>docked</b><span>// berthed at ' + esc(it.p.name) + '</span><button type="button" class="gc-btn tr-und" data-dock="">undock</button>'
+      : '<b>in orbit</b><span>// ' + (dkPort ? 'docked at ' + esc(dkPort) : 'not docked') + '</span><button type="button" class="gc-btn" data-dock="' + esc(it.p.name) + '">dock</button>';
+    dk.dataset.place = place;
     st.innerHTML = '';
     all.forEach(function (a, k) {
       if (k === 0 && a.p) st.insertAdjacentHTML('beforeend', '<span>port //</span>');
@@ -8076,16 +8088,16 @@ el.appendChild(d);
       return;
     }
     if (it.p) {
-      var p = it.p, m = p.model.pre ? { pre: p.model.pre } : { op: p.model.op, seed: p.model.seed, view: here ? 'berth' : 'station' };
-      if (!here) m.away = 1;   // the ship is elsewhere: the station alone, seen by auspex, not docked
-      $('trDockT').textContent = here ? 'docked view' : 'auspex view';
+      var p = it.p, m = p.model.pre ? { pre: p.model.pre } : { op: p.model.op, seed: p.model.seed, view: docked ? 'berth' : 'station' };
+      if (!docked) m.away = 1;   // elsewhere, or in orbit but not docked: the station alone, seen by auspex
+      $('trDockT').textContent = docked ? 'docked view' : (here ? 'orbit view' : 'auspex view');
       empty.hidden = true; frameTo(m);
       name.textContent = p.name; sub.textContent = '// ' + p.type + ' // ' + p.body + (here ? ' // in orbit' : '');
       var dh = p.desc ? '<div class="tr-note">// ' + esc(p.desc) + '</div>' : '';   // its name and character are known from afar; its stock is not
       if (p.closed) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
       if (hidden) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// unknown. make orbit of ' + esc(p.body) + ' to see what they spare</div>'; wa.textContent = 'unknown'; return; }
       of.innerHTML = dh + '<div class="tr-gt">for barter</div>' + (gm && !here ? '<div class="tr-note">// gm only. the party sees this in orbit of ' + esc(p.body) + '</div>' : '') +
-        (p.offers.length ? p.offers.map(function (o) { return o.t === 'part' ? partRow(o, p, T, here || gm) : '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
+        (p.offers.length ? p.offers.map(function (o) { return o.t === 'part' ? partRow(o, p, T, docked || gm, here) : '<div class="tr-of"><span class="tr-t">' + esc(o.t) + '</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q' + (o.q === 'plenty' ? ' tr-plenty' : '') + '">' + esc(o.q) + '</span></div>'; }).join('') : '<div class="tr-note">// nothing to spare</div>');
       wa.textContent = p.wants.join(', ');
     } else {
       var s = it.s;
@@ -8100,9 +8112,9 @@ el.appendChild(d);
   }
   // ---- ship parts on offer: tap the line for the details, then mount it (or fit it, for a part with no mount). a mount in use asks
   // before the part there is replaced. the barter is settled at the table; mounting records the result (window.ShipMounts) ----
-  var openPart = null, pickMount = null, partMsg = '', taken = {}, partList = [];
+  var openPart = null, pickMount = null, partMsg = '', taken = {}, partList = [], dockRec = null;
   function hkey(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-  function partRow(o, port, T, can) {
+  function partRow(o, port, T, can, here) {
     var SM = window.ShipMounts, p = SM && SM.part(o.g), id = port.name + '|' + o.g, tk = hkey(T.key + '|' + id), done = !!taken[tk], on = openPart === id;
     var i = partList.length; partList.push({ o: o, p: p || { g: o.g, k: 'part', s: '', at: 'none', d: '' }, port: port, tk: tk });
     var h = '<div class="tr-of tr-part' + (on ? ' tr-open' : '') + (done ? ' tr-taken' : '') + '" data-part="' + i + '" role="button" tabindex="0" aria-expanded="' + on + '"><span class="tr-t">part</span><span class="tr-g">' + esc(o.g) + '</span><span class="tr-q">' + (done ? 'mounted' : 'one') + '</span><span class="tr-car">' + (on ? '-' : '+') + '</span></div>';
@@ -8110,7 +8122,7 @@ el.appendChild(d);
     if (!on) return h;
     h += '<div class="tr-drw"><div class="tr-kv"><b>kind //</b><span>' + esc(p ? p.k : 'part') + '</span><b>quality //</b><span><span class="tr-die">' + esc(o.die || 'd6') + '</span></span></div>';
     if (done) return h + '<div class="tr-note">// mounted. no longer on offer</div></div>';
-    if (!can) return h + '<div class="tr-note">// make orbit of ' + esc(port.body) + ' to mount it</div></div>';
+    if (!can) return h + '<div class="tr-note">// ' + (here ? 'dock with ' + esc(port.name) : 'make orbit of ' + esc(port.body)) + ' to mount it</div></div>';
     var ms = SM ? SM.mounts(partList[i].p) : [];
     h += '<div class="tr-gt">' + (ms.length ? 'mount' : 'fit') + '</div><div class="tr-mounts">';
     if (ms.length) ms.forEach(function (m) {
@@ -8144,6 +8156,15 @@ el.appendChild(d);
   });
   $('trOffers').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tr-part')) { e.preventDefault(); e.target.click(); } });
   try { db.ref('trade/taken').on('value', function (s) { taken = s.val() || {}; soon(); }); } catch (e) { /* not connected */ }
+  // dock / undock: one shared record {at: system key|body, port: name, or '' for none}. moving the ship makes it stale, so a new
+  // place starts docked again with no write
+  try { db.ref('trade/dock').on('value', function (s) { var v = s.val(); dockRec = v && typeof v.at === 'string' ? { at: v.at, port: String(v.port || '') } : null; soon(); }); } catch (e) { /* not connected */ }
+  $('trDk').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.dataset.dock === undefined) return;
+    var v = { at: this.dataset.place, port: b.dataset.dock };
+    dockRec = v; openPart = null; pickMount = null; render();   // at once here; the listener brings the others
+    Promise.resolve(db.ref('trade/dock').set(v)).catch(function () { /* refused until the rule is pasted: this device only */ });
+  });
 
   var rt = null;
   function soon() { clearTimeout(rt); rt = setTimeout(render, 120); }
