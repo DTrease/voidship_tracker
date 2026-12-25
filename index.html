@@ -1882,16 +1882,16 @@ const COMPONENTS = [
 // trader core rulebook ch. viii (launch bay: battlefleet koronus), reworded as a spec line; read back to 30k (tier 2). then any part
 // from the trade catalogue (SHIP_PARTS) by name
 const COMP_DESC = {
-  'jovian 2 plasma drive':'jovian pattern class 2. stc standard drive, escort-grade warships. feeds power to every system. without it the hull is a drifting tomb.',
-  'strelov 1 warp engine':'strelov 1. warp engine for transports, raiders, frigates. takes the vessel into the immaterium and holds it there.',
-  'geller field':'standard geller field. projects a bubble of reality around the hull in the warp. warp entities stay outside. pre-strife technology.',
-  'single void shield':'single void shield array. one double-layered void shield. deflects debris, absorbs incoming fire.',
-  'combat bridge':'combat bridge. navy holdover, laid out for engagement. command pulpit; targeting, augur and helm cogitators. damage control station.',
-  'm-1.r life sustainer':'mark 1.r life sustainer. built for reliability. purifies atmosphere, recycles waste to water. oil and warp-discharge stench remains.',
-  'voidsmen quarters':'voidsmen quarters. standard berthing for the crew of a long-range trader.',
-  'm-100 auger array':'mark-100 auger array. imperial navy standard sensor array. external mount. damaged by critical hits only.',
-  'sunsear laser battery':'sunsear laser battery. common on navy frigates. power draw balanced against damage dealt.',
-  'launch bay':'launch bay. open hangar ringed by machine shops, weapon stores, maintenance. power field across the mouth; armoured shutters in battle.'
+  'jovian 2 plasma drive':'jovian pattern class 2. stc standard drive, escort-grade warships. feeds power to every system.',
+  'strelov 1 warp engine':'strelov 1. warp engine for transports, raiders, frigates. takes the vessel into the immaterium.',
+  'geller field':'geller field. reality envelope around the hull in warp transit. excludes warp entities. pre-strife pattern.',
+  'single void shield':'single void shield array. one double-layered void shield. stops debris and incoming fire.',
+  'combat bridge':'combat bridge. ex-navy command deck, fitted for engagement. command, targeting, augur and helm control. damage control station.',
+  'm-1.r life sustainer':'mark 1.r life sustainer. reliability pattern. atmosphere purification, water reclamation.',
+  'voidsmen quarters':'voidsmen quarters. standard crew berthing, long-range trader pattern.',
+  'm-100 auger array':'mark-100 auger array. imperial navy standard sensor array. external. vulnerable to critical hits only.',
+  'sunsear laser battery':'sunsear laser battery. navy frigate standard. balanced power draw and damage.',
+  'launch bay':'launch bay. hangar with machine shops, weapon stores, maintenance. power field at the mouth. armoured shutters for combat.'
 };
 // the gm's own text, kept per component name at /compdesc/<key> (shared), wins over the built-in line. same name, same text,
 // so a part keeps its text wherever it is mounted. cargo bays share the key 'cargo bay'
@@ -1900,7 +1900,7 @@ function descKey(c){ return (c.bay !== undefined ? 'cargo bay' : compType(c)).to
 function compDesc(c){
   const own = descData[descKey(c)];
   if(typeof own === 'string' && own.trim()) return own.trim();
-  if(c.bay !== undefined) return 'cargo hold. bulk stowage for cargo and stores.';
+  if(c.bay !== undefined) return 'cargo hold. bulk stowage, cargo and stores.';
   const t = compType(c);
   return COMP_DESC[t] || (window.SHIP_PARTS && shipPart(t) ? shipPart(t).d : '');
 }
