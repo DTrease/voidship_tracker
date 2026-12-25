@@ -352,6 +352,13 @@ button.comp-t{cursor:pointer}
 .comp-t.new{animation:textGlitch .6s steps(5)}
 .comp-t.inact{border:1px dotted var(--dim)}   /* inactive, no damage */
 .comp-row.comp-off .comp-n{color:var(--dim)}   /* inactive component: name dims */
+.comp-row.comp-sel .comp-n{color:var(--hi)}   /* selected: its description shows under it */
+.comp-desc{font-size:var(--fs-s);color:var(--dim);margin:-1px 0 5px;padding-left:.6rem;border-left:1px solid var(--green-dim);line-height:1.25;display:flex;align-items:flex-start;gap:.5rem;flex-wrap:wrap}
+.comp-desc>span{flex:1;min-width:0}
+.comp-desc .gc-btn{font-family:var(--term);text-shadow:inherit;text-transform:lowercase;min-height:1.35rem;padding:0 .45rem}
+.comp-desc .comp-ded{border-style:dashed}
+.comp-dta{flex:1 1 100%;width:100%;resize:vertical;font-size:var(--fs-s)}
+.comp-dacts{display:flex;gap:.35rem}
 @media (prefers-reduced-motion:reduce){.comp-t.s3,.comp-t.new{animation:none}}
 .hull-hit{justify-content:flex-start;flex-wrap:wrap;row-gap:4px}
 .hull-hit label{white-space:nowrap}
@@ -1655,6 +1662,7 @@ db.ref('crew').on('value', s=>{
 db.ref('upgrades').on('value', s=>renderUpgData(s.val()));   // old supplemental features: shown and moved as no-location components
 db.ref('defense').on('value', s=>renderDefenseData(s.val()));        // old defense list: only feeds the laser and shield dice now
 db.ref('components').on('value', s=>renderCompData(s.val()));
+db.ref('compdesc').on('value', s=>{ descData = s.val() || {}; renderComponents(); });
 db.ref('cargo').on('value', s=>renderCargo(s.val()||DEFAULTS.cargo));
 db.ref('rolls').on('value', s=>renderRollHistory(s.val()));
 db.ref('clocks').on('value', s=>renderClocks(s.val()));
@@ -1870,6 +1878,56 @@ const COMPONENTS = [
   {id:'bayD', type:'cargo bay d', at:'cargo', bay:3, loc:'cargo bays'},
   {id:'launch', type:'launch bay', at:'hangar'}
 ];
+// a line under a component when it is selected (tap its name). the sword's own fit: the facts of each component's entry in the rogue
+// trader core rulebook ch. viii (launch bay: battlefleet koronus), reworded as a spec line; read back to 30k (tier 2). then any part
+// from the trade catalogue (SHIP_PARTS) by name
+const COMP_DESC = {
+  'jovian 2 plasma drive':'jovian pattern class 2. stc standard drive, escort-grade warships. feeds power to every system. without it the hull is a drifting tomb.',
+  'strelov 1 warp engine':'strelov 1. warp engine for transports, raiders, frigates. takes the vessel into the immaterium and holds it there.',
+  'geller field':'standard geller field. projects a bubble of reality around the hull in the warp. warp entities stay outside. pre-strife technology.',
+  'single void shield':'single void shield array. one double-layered void shield. deflects debris, absorbs incoming fire.',
+  'combat bridge':'combat bridge. navy holdover, laid out for engagement. command pulpit; targeting, augur and helm cogitators. damage control station.',
+  'm-1.r life sustainer':'mark 1.r life sustainer. built for reliability. purifies atmosphere, recycles waste to water. oil and warp-discharge stench remains.',
+  'voidsmen quarters':'voidsmen quarters. standard berthing for the crew of a long-range trader.',
+  'm-100 auger array':'mark-100 auger array. imperial navy standard sensor array. external mount. damaged by critical hits only.',
+  'sunsear laser battery':'sunsear laser battery. common on navy frigates. power draw balanced against damage dealt.',
+  'launch bay':'launch bay. open hangar ringed by machine shops, weapon stores, maintenance. power field across the mouth; armoured shutters in battle.'
+};
+// the gm's own text, kept per component name at /compdesc/<key> (shared), wins over the built-in line. same name, same text,
+// so a part keeps its text wherever it is mounted. cargo bays share the key 'cargo bay'
+let descData = {}, descEdit = false, descDraft = null, descMsg = '';
+function descKey(c){ return (c.bay !== undefined ? 'cargo bay' : compType(c)).toLowerCase().replace(/[^a-z0-9-]+/g, '_').slice(0, 60); }
+function compDesc(c){
+  const own = descData[descKey(c)];
+  if(typeof own === 'string' && own.trim()) return own.trim();
+  if(c.bay !== undefined) return 'cargo hold. bulk stowage for cargo and stores.';
+  const t = compType(c);
+  return COMP_DESC[t] || (window.SHIP_PARTS && shipPart(t) ? shipPart(t).d : '');
+}
+let compSel = null;   // the selected component's id, on this device only
+function descBox(c){   // the line under the selected component; for the gm, an edit control (empty save = back to the built-in line)
+  const gm = !!(currentUser && currentUser.type === 'gm'), t = compDesc(c), box = document.createElement('div');
+  box.className = 'comp-desc';
+  if(gm && descEdit){
+    const ta = document.createElement('textarea'); ta.className = 'comp-dta'; ta.maxLength = 500; ta.rows = 3; ta.spellcheck = false;
+    ta.value = descDraft !== null ? descDraft : t; ta.setAttribute('aria-label', compType(c) + ' description');
+    ta.oninput = ()=>{ descDraft = ta.value; };   // kept if the list redraws while typing
+    const acts = document.createElement('div'); acts.className = 'comp-dacts';
+    const sv = document.createElement('button'), cn = document.createElement('button');
+    sv.type = cn.type = 'button'; sv.className = cn.className = 'gc-btn'; sv.textContent = 'save'; cn.textContent = 'cancel';
+    sv.onclick = ()=>{ const v = ta.value.trim().slice(0, 500), k = descKey(c), was = descData[k]; descEdit = false; descDraft = null; descMsg = ''; descData[k] = v || undefined; renderComponents();
+      Promise.resolve(db.ref('compdesc/' + k).set(v || null)).catch(()=>{ descData[k] = was; descMsg = 'not saved // database rules'; renderComponents(); }); };
+    cn.onclick = ()=>{ descEdit = false; descDraft = null; renderComponents(); };
+    acts.appendChild(sv); acts.appendChild(cn); box.appendChild(ta); box.appendChild(acts);
+    setTimeout(()=> ta.focus(), 0);
+    return box;
+  }
+  if(!t && !gm) return null;
+  const p = document.createElement('span'); p.textContent = '// ' + (t || 'no description') + (gm && descMsg ? ' // ' + descMsg : ''); box.appendChild(p);
+  if(gm){ const e = document.createElement('button'); e.type = 'button'; e.className = 'gc-btn comp-ded'; e.textContent = 'edit'; e.onclick = ()=>{ descEdit = true; descDraft = null; descMsg = ''; renderComponents(); }; box.appendChild(e); }
+  return box;
+}
+window.addEventListener('vt-role', ()=>{ descEdit = false; renderComponents(); });
 // stored at /components/{id}: for a built-in row only {quality}; a component added on the page is {type, at, t} (and maybe quality).
 // the old /defense list is no longer shown; its laser and void shield entries only supply the dice until one is set here
 let compData = {}, defenseData = {};
@@ -2256,7 +2314,8 @@ row.classList.toggle('alert', dmgState.list.some(d=> d.section === c.at && (c.ba
 const name = document.createElement('button'), loc = document.createElement('small'), hold = compHold(c);
 name.type = 'button'; name.className = 'comp-n'; name.textContent = compType(c);
 loc.textContent = (hold && hold.sub) || c.loc || compLoc(c.at); name.appendChild(loc);
-name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); });
+name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); compSel = compSel === c.id ? null : c.id; descEdit = false; descDraft = null; descMsg = ''; renderComponents(); });
+row.classList.toggle('comp-sel', compSel === c.id); name.setAttribute('aria-expanded', compSel === c.id ? 'true' : 'false');
 row.appendChild(name);
 if(hold && hold.val){ const v = document.createElement('span'); v.className = 'ro-v'; v.textContent = hold.val; row.appendChild(v); }
 row.appendChild(compTag(c));
@@ -2291,6 +2350,11 @@ addedComponents().forEach(c=>{
   del.onclick = ()=>{ roOpen.delete('c:' + c.id); c.upg ? dbRemove('upgrades/' + c.upg) : dbRemove('components/' + c.id); };   // a feature not yet moved lives in /upgrades
   d.appendChild(where); d.appendChild(del); box.appendChild(d);
 });
+// the selected component's description, straight under its row (above any drawer)
+panel.querySelectorAll('.comp-desc').forEach(e=> e.remove());
+const sc = compSel && allComponents().find(c=> c.id === compSel), srow = sc && panel.querySelector('.comp-sel');
+if(!sc) compSel = null;
+else if(srow){ const ds = descBox(sc); if(ds) srow.after(ds); }
 roSync();
 // a part on dorsal mount 2 shows as the wireframe's aft battery; trade redraws its mount buttons
 const b2 = !!(compData.dorsal2 && compData.dorsal2.type);

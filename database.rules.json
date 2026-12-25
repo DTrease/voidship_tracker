@@ -130,6 +130,13 @@
       }
     },
 
+    "compdesc": {
+      "$k": {
+        ".write": true,
+        ".validate": "$k.length <= 60 && newData.isString() && newData.val().length <= 500"
+      }
+    },
+
     "upgrades": {
       "$id": {
         ".write": true,
