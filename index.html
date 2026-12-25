@@ -378,7 +378,7 @@ button.comp-t{cursor:pointer}
 #sv-foot{margin-left:auto;padding-left:8px;white-space:nowrap;font-size:11px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);pointer-events:none}
 @media (max-width:520px){#sv-foot .sv-long{display:none}}
 #sv-off{display:none;position:absolute;inset:0;place-items:center;color:var(--dim)}
-#sv-box.sv-nogl #sv-off{display:grid}
+#sv-box.sv-nogl #sv-off,#sv-box.sv-wait #sv-off{display:grid}
 
 .dice-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:4px}
 .die-btn{background:none;border:1px solid var(--green-dim);color:var(--green);cursor:pointer;
@@ -3305,140 +3305,10 @@ el.appendChild(d);
     }
     if (!dim) { this.fan(ra); this.fan(rb); }
   };
-  function oct(top, bot, wt, wm, wb) {   // eight-sided hull section: narrow deck, wide waist, narrow keel
-    var u = top + (bot - top) * 0.25, l = bot - (bot - top) * 0.3;
-    return [[top, -wt], [top, wt], [u, wm], [l, wm], [bot, wb], [bot, -wb], [l, -wm], [u, -wm]];
-  }
-  function rect(top, bot, w) { return [[top, -w], [top, w], [bot, w], [bot, -w]]; }
-
-  // ---------------- geometry builders: one per module. each gets (g, module, modules) and only draws ----------------
-  function bHull(g) {
-    var S = [[110, 140, 306, 38, 64, 30, 1], [204, 155, 312, 38, 64, 30, 0], [324, 154, 303, 38, 64, 30, 1], [413, 160, 297, 38, 64, 30, 1], [422, 160, 281, 38, 64, 34, 0], [503, 160, 270, 38, 64, 34, 1],
-      [560, 160, 290, 38, 64, 32, 0], [640, 205, 293, 36, 62, 30, 1]];
-    g.loft(S.map(function (s) { return { x: s[0], p: oct(s[1], s[2], s[3], s[4], s[5]), ring: !!s[6] }; }), true, 18);
-    // gun-deck window rows along the waist
-    [[122, 320, 196], [122, 320, 210], [426, 630, 250]].forEach(function (r) { for (var x = r[0]; x <= r[1]; x += 9) [-64.5, 64.5].forEach(function (z) { g.T([x, r[2], z], [x, r[2] + 4, z]); }); });
-    // the arterial causeway collar where the aft and fore hulls join
-    g.loft([{ x: 402, p: oct(156, 300, 42, 68, 33), ring: true }, { x: 413, p: oct(156, 300, 42, 68, 33), ring: true }]);
-  }
-  function bProw(g) {   // armoured prow, after the reference model: flat underside, a low vertical strake, sloped cheeks rising to a crest
-    var S = [[640, 200, 20, 63, 1], [652, 212, 20, 62, 0], [700, 238, 8, 59, 1], [750, 255, 3, 52, 0], [800, 268, 2, 40, 1], [845, 273, 1.5, 28, 0], [866, 276, 1, 17, 0], [878, 279, 0.5, 2, 1]], LOW = 292, i, x, k;
-    function sec(s) { var yb = Math.max(s[1] + 2, LOW - 19); return [[s[1], -s[2]], [s[1], s[2]], [yb, s[3]], [LOW, s[3]], [LOW, -s[3]], [yb, -s[3]]]; }
-    function at(x) { for (var j = 0; j + 1 < S.length; j++) if (x <= S[j + 1][0]) { var f = (x - S[j][0]) / (S[j + 1][0] - S[j][0]); return [x, S[j][1] + (S[j + 1][1] - S[j][1]) * f, S[j][2] + (S[j + 1][2] - S[j][2]) * f, S[j][3] + (S[j + 1][3] - S[j][3]) * f]; } return S[S.length - 1]; }
-    g.loft(S.map(function (s) { return { x: s[0], p: sec(s), ring: !!s[4] }; }), true, 14);
-    [-1, 1].forEach(function (sg) {
-      var a = at(646), b = at(700);
-      g.T([646, a[1], sg * (a[2] + 0.5)], [700, LOW - 19, sg * (b[3] + 0.5)]);                             // raked plate seam
-      [728, 800].forEach(function (px) { var q = sec(at(px)); g.T([px, q[1][0], sg * (q[1][1] + 0.5)], [px, q[2][0], sg * (q[2][1] + 0.5)]); });   // plate joints
-      [670, 692, 714, 736, 790, 812, 834].forEach(function (px) {                                         // launch slots in the flat underside
-        var z0 = sg * 12, z1 = sg * Math.max(16, Math.min(44, at(px)[3] - 8)), y = LOW + 0.5;
-        g.T([px - 4, y, z0], [px - 4, y, z1]); g.T([px + 4, y, z0], [px + 4, y, z1]); g.T([px - 4, y, z1], [px + 4, y, z1]);
-      });
-    });
-    g.extr([[645, LOW], [655, 310], [838, 310], [848, LOW]], -7, 7);                                       // keel strake, with its gun ports
-    for (i = 0; i < 8; i++) { x = 668 + i * 22; if (Math.abs(x - 757) > 26) g.box(x - 5, x + 5, 297, 306, -11, 11, true); }
-    g.dome([757, 298, 0], 23, [0, 1, 0]);                                                                 // ventral turret and its spike
-    [[3, 0], [0, 3], [-3, 0], [0, -3]].forEach(function (q) { g.E([757 + q[0], 320, q[1]], [757, 360, 0]); });
-    for (k = 0; k < 8; k++) g.T([757 + 5 * Math.cos(k / 8 * TAU), 331, 5 * Math.sin(k / 8 * TAU)], [757 + 5 * Math.cos((k + 1) / 8 * TAU), 331, 5 * Math.sin((k + 1) / 8 * TAU)]);
-    g.D([757, 360, 0]); g.D([878, 286, 0]);
-  }
-  function bStern(g) {
-    g.box(20, 110, 140, 284, -44, 44);
-    g.extr([[62, 284], [110, 284], [110, 306], [94, 304]], -30, 30);
-    [48, 78].forEach(function (x) { g.E([x, 140, -44], [x, 140, 44]); g.E([x, 140, 44], [x, 284, 44]); g.E([x, 284, 44], [x, 284, -44]); g.E([x, 284, -44], [x, 140, -44]); });   // drive coil ribs
-    g.sphere([84, 214, 0], 23);                                                                                  // plasma reactor
-    [-1, 1].forEach(function (s) {
-      g.cylx(24, 60, 186, s * 22, 13, 13, 8, true); g.cylx(24, 60, 246, s * 22, 11, 11, 8, true);               // feed trunks to the drives
-      for (var x = 30; x <= 96; x += 22) g.box(x, x + 14, 162, 200, s * 44, s * 50, true);                      // shield generator banks
-    });
-  }
-  function bEngines(g) {
-    [-1, 1].forEach(function (s) {
-      [[186, 21], [246, 18]].forEach(function (q) { g.cylx(2, 22, q[0], s * 22, q[1], q[1] - 4, 12); g.cylx(5, 9, q[0], s * 22, q[1] * 0.55, q[1] * 0.55, 8, true); g.D([2, q[0], s * 22]); });
-      g.cylx(134, 152, 284, s * 86, 15, 11, 8); g.cylx(137, 140, 284, s * 86, 8, 8, 8, true); g.D([134, 284, s * 86]);
-    });
-    g.cylx(6, 22, 216, 0, 9, 7, 8);
-  }
-  function bKeel(g) {
-    g.extr([[108, 316], [204, 314], [211, 416], [183, 427], [160, 418], [147, 391], [121, 333]], -9, 9);
-    [[340, 126, 204], [370, 139, 203], [400, 151, 207]].forEach(function (r) { [-9.5, 9.5].forEach(function (z) { g.T([r[1], r[0], z], [r[2], r[0], z]); }); });
-  }
-  function bTower(g) {
-    var x;
-    g.box(125, 273, 100, 155, -34, 34);                                     // tower base
-    g.box(136, 166, 84, 100, -20, 20);
-    g.box(166, 189, 47, 100, -12, 12); g.pyr(166, 189, 47, -12, 12, [178, 36, 0]);   // aft belfry
-    g.box(189, 227, 82, 100, -26, 26);                                      // nave, with a gabled roof
-    g.E([189, 70, 0], [227, 70, 0]); [189, 227].forEach(function (q) { g.E([q, 82, -26], [q, 70, 0]); g.E([q, 82, 26], [q, 70, 0]); });
-    g.box(227, 272, 66, 100, -28, 28);                                      // twin spires over the bridge
-    [-1, 1].forEach(function (s) { g.pyr(236, 260, 66, s * 8, s * 26, [248, 40, s * 17]); });
-    g.E([248, 66, 0], [248, 50, 0]); g.D([248, 50, 0]);
-    g.box(225, 274, 62, 66, -30, 30, true);                                 // observation gallery
-    g.box(272, 288, 80, 112, -18, 18);                                      // command deck, forward of the tower
-    [90, 101].forEach(function (y) { g.E([288, y, -18], [288, y, 18]); });
-    g.box(273, 340, 140, 157, -34, 34);
-    g.box(340, 366, 116, 157, -12, 12); g.E([353, 116, 0], [353, 102, 0]); g.D([353, 102, 0]);   // sensor mast
-    [-1, 1].forEach(function (s) {
-      [131, 267].forEach(function (q) { g.pyr(q - 5, q + 5, 100, s * 24, s * 34, [q, 86, s * 29]); });     // corner pinnacles
-      for (x = 140; x <= 262; x += 17) g.T([x, 155, s * 34], [x, 100, s * 34]);                            // buttress piers
-      for (x = 133; x <= 266; x += 7) { g.T([x, 112, s * 34.5], [x, 120, s * 34.5]); g.T([x, 132, s * 34.5], [x, 140, s * 34.5]); }   // lancet windows
-      for (x = 193; x <= 223; x += 6) g.T([x, 87, s * 26.5], [x, 95, s * 26.5]);
-      for (x = 231; x <= 268; x += 6) g.T([x, 72, s * 28.5], [x, 84, s * 28.5]);
-    });
-  }
-  function bSpine(g) {
-    g.box(365, 503, 150, 160, -18, 18);
-    for (var x = 372; x < 500; x += 14) { g.E([x, 150, -18], [x, 150, 18]); g.E([x, 150, -18], [x, 160, -18]); g.E([x, 150, 18], [x, 160, 18]); }
-  }
-  function bTurrets(g, m, mods) {   // the count is this module's plus any fitted upgrade that adds to it
-    var n = m.count, i, x;
-    mods.forEach(function (o) { if (o.adds === m.id && fitted(o)) n += o.count; });
-    for (i = 0; i < n; i++) { x = n === 1 ? 438 : 376 + 124 * i / (n - 1); g.box(x - 5, x + 5, 143, 150, -5, 5, true); g.E([x + 5, 146, 0], [x + 13, 144, 0]); g.D([x, 143, 0]); }
-  }
-  function bFore(g) {
-    var S = [[503, 150, 1], [527, 138, 0], [536, 128, 1], [551, 132, 0], [582, 140, 1], [603, 160, 0], [612, 176, 1]];
-    g.loft(S.map(function (s) { return { x: s[0], p: rect(s[1], 186, 30), ring: !!s[2] }; }), false, 16);
-    [[518, 144], [544, 130], [594, 150]].forEach(function (q) { g.E([q[0], q[1], 0], [q[0], q[1] - 8, 0]); g.D([q[0], q[1] - 8, 0]); });   // sensor spires and shield emitters
-    g.box(560, 574, 129, 136, -7, 7, true); [-3, 3].forEach(function (z) { g.E([574, 132, z], [591, 131, z]); });                       // dorsal macrocannon
-  }
-  function bSponson(g) {
-    g.extr([[324, 301], [347, 324], [352, 330], [357, 319], [372, 311], [408, 298]], -40, 40);
-    [-1, 1].forEach(function (s) {
-      g.E([352, 327, s * 28], [366, 332, s * 28]);
-      var z = s * 64.5; g.E([332, 258, z], [392, 258, z]); g.E([392, 258, z], [392, 288, z]); g.E([392, 288, z], [332, 288, z]); g.E([332, 288, z], [332, 258, z]); g.E([332, 273, z], [392, 273, z]);   // hangar mouth
-    });
-  }
-  function bWings(g) {   // weapon wings low on each flank: a boxy mount ending in a heavy ribbed lance barrel
-    [-1, 1].forEach(function (s) {
-      var S = [[150, 266, 304, 100], [170, 262, 306, 108], [356, 262, 306, 108], [372, 268, 300, 100]], x;
-      g.loft(S.map(function (q) { return { x: q[0], p: [[q[1], s * 64], [q[1], s * q[3]], [q[2], s * q[3]], [q[2], s * 64]], ring: true }; }), false, 22);
-      for (x = 185; x <= 345; x += 20) g.T([x, 272, s * 108.5], [x, 296, s * 108.5]);
-      g.cylx(372, 425, 284, s * 86, 12, 12, 10);                                              // lance barrel
-      for (x = 380; x <= 420; x += 8) g.cylx(x, x + 2, 284, s * 86, 14.5, 14.5, 10, true);    // cooling ribs
-      g.cylx(425, 427, 284, s * 86, 7, 7, 8, true); g.D([426, 284, s * 86]);                  // bore
-    });
-  }
-  function bBroadside(g, m) {   // domed gun turrets along each flank, twin guns run out. m.bays = [first x, last x, how many]
-    [-1, 1].forEach(function (s) {
-      var n = m.bays[2], w = (m.bays[1] - m.bays[0]) / n, i, x;
-      for (i = 0; i < n; i++) {
-        x = m.bays[0] + w * (i + 0.5);
-        g.dome([x, 222, s * 64], 17, [0, 0, s]);
-        [-4, 4].forEach(function (dx) { g.E([x + dx, 222, s * 78], [x + dx, 222, s * 95]); });
-        g.D([x, 222, s * 95]);
-        if (i) g.T([x - w / 2, 186, s * 64.5], [x - w / 2, 252, s * 64.5]);   // pylon between turrets
-      }
-    });
-  }
-  function bLance(g) {   // upgrade: the prow lance
-    g.cylx(868, 900, 286, 0, 10, 8, 8); g.cylx(900, 1010, 286, 0, 5, 0.6, 6);
-    [930, 962].forEach(function (x) { g.cylx(x, x + 3, 286, 0, 8, 8, 8); });
-    g.D([1010, 286, 0]);
-  }
-
   // ---------------- baked model (ship.mesh.bin) ----------------
   // the reference STL's surface, decimated to 60k triangles by tools/bake_mesh.py ('VM01'). drawn as a shaded holo surface (same look as the
-  // crew figures), each vertex lit with the zone it lies in. if the file does not load, the procedural line ship stays.
+  // crew figures), each vertex lit with the zone it lies in. nothing is drawn until it loads ("// acquiring schematic"); if it cannot
+  // load, the box reads "// wireframe offline". (the old procedural line ship that stood in meanwhile is retired.)
   // STL axes: x length, y beam, z up. S() / SB() take STL units and give schematic units, so zones can be written against the model.
   var STL = null, K = 215.5;
   function S(x, z, y) { return [449.2 + K * x, 230 - K * z, K * y]; }
@@ -3456,12 +3326,17 @@ el.appendChild(d);
     }
     return { v: v, idx: new Uint16Array(buf, 36 + nv * 6, nt * 3) };
   }
-  function loadSTL() {
-    if (!window.fetch) return;
+  function loadSTL() {   // the box reads "// acquiring schematic" until the model is in, "// wireframe offline" if it cannot load
+    var off = document.getElementById('sv-off');
+    function fail() { box.classList.remove('sv-wait'); if (off) off.textContent = '// wireframe offline'; box.classList.add('sv-nogl'); }
+    if (!window.fetch) { fail(); return; }
+    box.classList.add('sv-wait'); if (off) off.textContent = '// acquiring schematic';
     fetch('ship.mesh.bin?v=1').then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
       var m = b ? parseMesh(b) : null;
-      if (m) { STL = m; if (rdr) { drop(); build(); } }
-    }).catch(function () { /* no file: the procedural ship stays */ });
+      if (!m) { fail(); return; }
+      STL = m; box.classList.remove('sv-wait'); if (off) off.textContent = '// wireframe offline';
+      if (rdr) { drop(); build(); }
+    }).catch(fail);
   }
   function bLanceStl(g) {   // the prow lance, on the baked model's nose
     g.cylx(878, 905, 301, 0, 10, 8, 8); g.cylx(905, 1010, 301, 0, 5, 0.6, 6);
@@ -3527,43 +3402,29 @@ el.appendChild(d);
   //   kind    'hull' (always drawn), 'zone' (a marked section) or 'upgrade' (drawn only when fitted)
   //   at      callout anchor [x, y, z] on the hull, schematic units; side 't' / 'b' = label above or below in the side view
   //   boxes   [[x0, x1, y0, y1, z0, z1], ...] dashed zone outlines, lit when the section is picked
-  //   build   geometry builder (see above); count / adds: see bTurrets
-  //   added   true = a section that was not on the old 2D schematic
+  //   build   extra geometry drawn on the baked model (the prow lance)
   //   part    for hull parts: the section id whose callout lights this geometry
-  //   stl     overrides (build, at, boxes) used instead once ship.mesh.bin has loaded; write them with S() / SB(), in the model's own units
-  // TO ADD AN UPGRADE: write a builder, add one row here with kind 'upgrade', and add its id to INSTALLED. nothing else changes.
+  //   at and boxes are written with S() / SB(), in the baked model's own units
+  // TO ADD AN UPGRADE: add one row here with kind 'upgrade' (and a builder if it needs geometry), and add its id to INSTALLED.
   var INSTALLED = { lance: false, turrets2: false, battery2: false };   // upgrades fitted. the one place to wire to shared state later: call ShipView.install(id, true)
   var MODULES = [
-    { id: 'hull', label: '', kind: 'hull', build: bHull, stl: { build: null } },
-    { id: 'stern', label: '', kind: 'hull', build: bStern, part: 'plasma', stl: { build: null } },
-    { id: 'keel', label: '', kind: 'hull', build: bKeel, stl: { build: null } },
-    { id: 'tower', label: '', kind: 'hull', build: bTower, part: 'bridge', stl: { build: null } },
-    { id: 'spine', label: '', kind: 'hull', build: bSpine, part: 'defense', stl: { build: null } },
-    { id: 'fore', label: '', kind: 'hull', build: bFore, stl: { build: null } },
-    { id: 'sponson', label: '', kind: 'hull', build: bSponson, part: 'hangar', stl: { build: null } },
-    { id: 'turrets', label: '', kind: 'hull', build: bTurrets, count: 7, part: 'defense', stl: { build: null } },
-    { id: 'plasma', label: 'plasma drive', kind: 'zone', at: [60, 161, 0], side: 't', boxes: [[27, 110, 161, 274, -40, 40]], stl: { at: S(-1.5, 0.44, 0), boxes: [SB(-1.74, -1.25, -0.12, 0.44, -0.22, 0.22)] } },
-    { id: 'bridge', label: 'bridge', kind: 'zone', at: [202, 105, 0], side: 't', boxes: [[141, 264, 105, 161, -30, 30]], stl: { at: S(-0.62, 0.74, 0), boxes: [SB(-0.86, -0.28, 0.2, 0.74, -0.16, 0.16)] } },
-    { id: 'crew', label: 'crew quarters', kind: 'zone', at: [290, 168, 0], side: 't', boxes: [[114, 323, 168, 218, -45, 45]], stl: { at: S(-1.0, 0.32, 0), boxes: [SB(-1.25, -0.3, -0.12, 0.32, -0.26, 0.26)] } },
-    { id: 'defense', label: 'defense array', kind: 'zone', at: [427, 138, 0], side: 't', boxes: [[328, 526, 138, 200, -26, 26]], stl: { at: S(0.2, 0.22, 0), boxes: [SB(-0.1, 0.5, 0.0, 0.22, -0.14, 0.14)] } },
-    { id: 'broadside', label: 'broadside battery', kind: 'zone', at: [512, 205, 66], side: 't', boxes: [[424, 600, 202, 243, 60, 84], [424, 600, 202, 243, -84, -60]], build: bBroadside, bays: [424, 600, 4], added: true, stl: { build: null, at: S(0.2, 0.18, 0.3), boxes: [SB(-0.15, 0.5, -0.25, 0.18, 0.14, 0.34), SB(-0.15, 0.5, -0.25, 0.18, -0.34, -0.14)] } },
-    { id: 'prow', label: 'prow', kind: 'zone', at: [740, 251, 0], side: 't', boxes: [[640, 882, 198, 318, -44, 44]], build: bProw, added: true, stl: { build: null, at: S(1.2, -0.05, 0), boxes: [SB(0.5, 1.99, -0.36, 0.2, -0.3, 0.3)] } },
-    { id: 'engines', label: 'engines', kind: 'zone', at: [14, 266, 0], side: 'b', boxes: [[1, 26, 162, 266, -46, 46]], build: bEngines, added: true, stl: { build: null, at: S(-1.9, -0.16, 0), boxes: [SB(-2.0, -1.74, -0.16, 0.38, -0.16, 0.16)] } },
-    { id: 'cargo', label: 'cargo bays a-d', kind: 'zone', at: [218, 290, 0], side: 'b', boxes: [[114, 166, 230, 290, -50, 50], [166, 218, 230, 290, -50, 50], [218, 270, 230, 290, -50, 50], [270, 323, 230, 290, -50, 50]], stl: { at: S(-1.0, -0.4, 0), boxes: [SB(-1.25, -0.75, -0.4, -0.1, -0.22, 0.22)] } },
-    { id: 'wings', label: 'wing lances', kind: 'zone', at: [300, 308, 110], side: 'b', boxes: [[150, 428, 260, 308, 64, 110], [150, 428, 260, 308, -110, -64]], build: bWings, added: true, stl: { build: null, at: S(-0.7, -0.42, 0.5), boxes: [SB(-1.3, -0.1, -0.42, -0.16, 0.28, 0.51), SB(-1.3, -0.1, -0.42, -0.16, -0.51, -0.28)] } },
-    { id: 'hangar', label: 'hangar deck', kind: 'zone', at: [362, 292, 0], side: 'b', boxes: [[325, 399, 251, 292, -64, 64]], stl: { at: S(-0.5, -0.45, 0), boxes: [SB(-0.75, -0.25, -0.45, -0.1, -0.22, 0.22)] } },
-    { id: 'lance', label: 'prow lance', kind: 'upgrade', at: [950, 276, 0], side: 't', boxes: [[866, 1012, 274, 298, -12, 12]], build: bLance, stl: { build: bLanceStl, at: S(2.3, -0.33, 0), boxes: [SB(1.97, 2.6, -0.37, -0.29, -0.06, 0.06)] } },
-    { id: 'turrets2', label: '', kind: 'upgrade', adds: 'turrets', count: 3 },
-    { id: 'battery2', label: 'aft battery', kind: 'upgrade', at: [220, 243, 66], side: 'b', boxes: [[124, 316, 202, 243, 60, 84], [124, 316, 202, 243, -84, -60]], build: bBroadside, bays: [128, 312, 4], stl: { build: null, at: null, boxes: null } }
+    { id: 'hull', label: '', kind: 'hull' },
+    { id: 'plasma', label: 'plasma drive', kind: 'zone', side: 't', at: S(-1.5, 0.44, 0), boxes: [SB(-1.74, -1.25, -0.12, 0.44, -0.22, 0.22)] },
+    { id: 'bridge', label: 'bridge', kind: 'zone', side: 't', at: S(-0.62, 0.74, 0), boxes: [SB(-0.86, -0.28, 0.2, 0.74, -0.16, 0.16)] },
+    { id: 'crew', label: 'crew quarters', kind: 'zone', side: 't', at: S(-1.0, 0.32, 0), boxes: [SB(-1.25, -0.3, -0.12, 0.32, -0.26, 0.26)] },
+    { id: 'defense', label: 'defense array', kind: 'zone', side: 't', at: S(0.2, 0.22, 0), boxes: [SB(-0.1, 0.5, 0.0, 0.22, -0.14, 0.14)] },
+    { id: 'broadside', label: 'broadside battery', kind: 'zone', side: 't', at: S(0.2, 0.18, 0.3), boxes: [SB(-0.15, 0.5, -0.25, 0.18, 0.14, 0.34), SB(-0.15, 0.5, -0.25, 0.18, -0.34, -0.14)] },
+    { id: 'prow', label: 'prow', kind: 'zone', side: 't', at: S(1.2, -0.05, 0), boxes: [SB(0.5, 1.99, -0.36, 0.2, -0.3, 0.3)] },
+    { id: 'engines', label: 'engines', kind: 'zone', side: 'b', at: S(-1.9, -0.16, 0), boxes: [SB(-2.0, -1.74, -0.16, 0.38, -0.16, 0.16)] },
+    { id: 'cargo', label: 'cargo bays a-d', kind: 'zone', side: 'b', at: S(-1.0, -0.4, 0), boxes: [SB(-1.25, -0.75, -0.4, -0.1, -0.22, 0.22)] },
+    { id: 'wings', label: 'wing lances', kind: 'zone', side: 'b', at: S(-0.7, -0.42, 0.5), boxes: [SB(-1.3, -0.1, -0.42, -0.16, 0.28, 0.51), SB(-1.3, -0.1, -0.42, -0.16, -0.51, -0.28)] },
+    { id: 'hangar', label: 'hangar deck', kind: 'zone', side: 'b', at: S(-0.5, -0.45, 0), boxes: [SB(-0.75, -0.25, -0.45, -0.1, -0.22, 0.22)] },
+    { id: 'lance', label: 'prow lance', kind: 'upgrade', side: 't', build: bLanceStl, at: S(2.3, -0.33, 0), boxes: [SB(1.97, 2.6, -0.37, -0.29, -0.06, 0.06)] },
+    { id: 'turrets2', label: '', kind: 'upgrade' },   // no geometry of its own on the baked model
+    { id: 'battery2', label: 'aft battery', kind: 'upgrade', side: 'b' }   // no zone or callout on the baked model yet (as before)
   ];
   function fitted(m) { return m.kind !== 'upgrade' || !!INSTALLED[m.id]; }
-  function asView(m) {   // with the baked model loaded, a row's `stl` entry overrides its geometry, anchor and zones
-    if (!STL || !m.stl) return m;
-    var c = {}, k;
-    for (k in m) if (k !== 'stl') c[k] = m[k];
-    for (k in m.stl) c[k] = m.stl[k];
-    return c;
-  }
+  function asView(m) { return m; }   // (once picked between the procedural and baked geometry; the baked model is the only one now)
 
   // ---------------- drawing ----------------
   // vF: depth from the ship's centre (far parts a little dimmer). aD: distance along a dashed line. aR: a random number per edge, used to drop or flare edges under hull damage.
@@ -3729,6 +3590,7 @@ el.appendChild(d);
   function el(tag, cls) { var e = document.createElementNS(NS, tag); if (cls) e.setAttribute('class', cls); svg.appendChild(e); return e; }
 
   function build() {
+    if (!STL) return;   // nothing until the baked model is in (sc stays null: frame() draws nothing)
     var hull = new G(), list = MODULES.filter(fitted).map(asView), fill = keep(new THREE.MeshBasicMaterial({ color: C_G, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false })), idx = {}, n = 0, i, x0 = 1e9, x1 = -1e9, o;
     sc = new THREE.Scene(); turn = new THREE.Group(); ship = new THREE.Group(); sc.add(turn); turn.add(ship);
     callouts = []; zones = {}; svg.textContent = ''; Array.prototype.slice.call(over.querySelectorAll('span')).forEach(function (s) { over.removeChild(s); });
@@ -3753,7 +3615,7 @@ el.appendChild(d);
         callouts.push({ m: m, n: idx[m.id], el: s, ln: el('line'), ar: el('polygon'), p: new THREE.Vector3().fromArray(P(m.at[0], m.at[1], m.at[2])), w: 0 });
       }
     });
-    if (STL) addSTL(hull, list, idx);
+    addSTL(hull, list, idx);
     // the hull's faces, drawn into the depth buffer only, pushed back a touch so the edges lying on them still show
     if (hull.f.length) { o = keep(new THREE.BufferGeometry()); o.setAttribute('position', new THREE.Float32BufferAttribute(hull.f, 3)); add(new THREE.Mesh(o, keep(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }))), 0); }
     both(hull.m, hull.mo, 0.16, 0.12, 0.6);
@@ -3958,7 +3820,7 @@ el.appendChild(d);
   window.ShipView = {
     install: function (id, on) { if (!(id in INSTALLED)) return false; INSTALLED[id] = !!on; if (rdr) { drop(); build(); } return true; },
     installed: function () { return JSON.parse(JSON.stringify(INSTALLED)); },
-    project: function (x, y, z) { return rdr ? scr(v3.fromArray(P(x, y, z)).applyMatrix4(ship.matrixWorld)) : null; },   // schematic units to canvas pixels
+    project: function (x, y, z) { return rdr && sc ? scr(v3.fromArray(P(x, y, z)).applyMatrix4(ship.matrixWorld)) : null; },   // schematic units to canvas pixels
     sections: function () { return MODULES.filter(fitted).map(asView).filter(function (m) { return m.label && m.at; }).map(function (m) { return { id: m.id, label: m.label }; }); },   // where damage can land
     pick: function (id) { picked = picked === id ? null : id; if (rdr) light(); return picked; },   // light a section (again = clear), as a tap on its label does
     picked: function () { return picked; },
