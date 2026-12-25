@@ -2314,7 +2314,13 @@ row.classList.toggle('alert', dmgState.list.some(d=> d.section === c.at && (c.ba
 const name = document.createElement('button'), loc = document.createElement('small'), hold = compHold(c);
 name.type = 'button'; name.className = 'comp-n'; name.textContent = compType(c);
 loc.textContent = (hold && hold.sub) || c.loc || compLoc(c.at); name.appendChild(loc);
-name.addEventListener('click', ()=>{ if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick) ShipView.pick(c.at); compSel = compSel === c.id ? null : c.id; descEdit = false; descDraft = null; descMsg = ''; renderComponents(); });
+name.addEventListener('click', ()=>{
+  const on = compSel !== c.id;   // selecting this one (else clearing it)
+  if(DMG_SECTIONS[c.at] && window.ShipView && ShipView.pick){   // its section lit while it is selected: another component in the same section keeps it lit
+    const cur = ShipView.picked ? ShipView.picked() : null;
+    if(on ? cur !== c.at : cur === c.at) ShipView.pick(c.at);
+  }
+  compSel = on ? c.id : null; descEdit = false; descDraft = null; descMsg = ''; renderComponents(); });
 row.classList.toggle('comp-sel', compSel === c.id); name.setAttribute('aria-expanded', compSel === c.id ? 'true' : 'false');
 row.appendChild(name);
 if(hold && hold.val){ const v = document.createElement('span'); v.className = 'ro-v'; v.textContent = hold.val; row.appendChild(v); }
@@ -3955,6 +3961,7 @@ el.appendChild(d);
     project: function (x, y, z) { return rdr ? scr(v3.fromArray(P(x, y, z)).applyMatrix4(ship.matrixWorld)) : null; },   // schematic units to canvas pixels
     sections: function () { return MODULES.filter(fitted).map(asView).filter(function (m) { return m.label && m.at; }).map(function (m) { return { id: m.id, label: m.label }; }); },   // where damage can land
     pick: function (id) { picked = picked === id ? null : id; if (rdr) light(); return picked; },   // light a section (again = clear), as a tap on its label does
+    picked: function () { return picked; },
     // damage hooks, all local to this device: nothing here touches the page's data or the database.
     // inject(list): draw these damages ([{id, section, type, sev}]) instead of the shared list; inject(null) returns to the shared list.
     // hit(section, type, sev): add one test damage to what is drawn, with a shake. debugHull(percent): the mood as if hull were at that percent; debugHull(null) = real value.
