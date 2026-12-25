@@ -4854,9 +4854,12 @@ el.appendChild(d);
   // else. a generated star can only be picked once its local group is built (buildLocal calls this again). the camera does not move
   var autoSel = '';
   function curSel() { return selStar ? 'star:' + selStar.key : (selected || ''); }
+  // true when ctx (a system view) is the ship's system and the ship orbits one of its bodies
+  function shipBodyIn(ctx) { var ss = ctx && ship.body ? shipSystem() : null; return !!ss && ss.key === ctx.key && ctx.def.bodies.some(function (b) { return b.name === ship.body; }); }
   function autoSelShip() {
     var now = curSel();
     if (now && now !== autoSel) return;   // a choice of the user's: leave it
+    if (tier === 2 && shipBodyIn(sysCtx)) { selectBody(ship.body); autoSel = curSel(); return; }   // viewing the ship's system: the world it orbits
     if (ship.at && byId[ship.at]) { selBody = null; setSelStar(null); select(ship.at); }
     else if (ship.star && LSmap[ship.star]) { selBody = null; setSelStar(LSmap[ship.star]); }
     else { if (now) { setSelStar(null); select(null); } autoSel = ''; refreshTarget(); return; }
@@ -6274,6 +6277,7 @@ el.appendChild(d);
     sysCtx = { key: s.key, star: s, def: def }; buildSystem(sysCtx);
     tier = 2; selBody = null; selSysStar = false; setSelStar(null); select(s.place || null);
     goal.target.set(0, 0, 0); goal.radius = sysMax * 0.6; tierChanged(from);
+    if (shipBodyIn(sysCtx)) { selectBody(ship.body); autoSel = curSel(); }   // the ship's own system: its world is selected to begin with
     return true;
   }
   function tierLimits() {
