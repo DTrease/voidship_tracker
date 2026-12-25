@@ -992,8 +992,14 @@ label,.gc-fld,.clock-count,.comp-t,#shieldsTog,.roll-hist-verdict,#dock .verdict
 @media (pointer:coarse){
   input,textarea,select,#gc-root input,#gc-root textarea,#gc-root select,.die-select,.seg-select{font-size:var(--fs-m)}
 }
+/* desktop: the page is held back until the sections layout is in place (the layout script drops vt-boot), so the phone column never flashes */
+html.vt-boot #app{visibility:hidden}
 
 </style>
+<script>
+try { if (window.matchMedia && window.matchMedia('(min-width: 1100px)').matches) document.documentElement.classList.add('vt-boot'); } catch (e) { /* show at once */ }
+setTimeout(function () { document.documentElement.classList.remove('vt-boot'); }, 5000);   // failsafe: never stay hidden if a script fails
+</script>
 </head>
 <body>
 
@@ -8010,6 +8016,7 @@ el.appendChild(d);
     setLead(wide ? ['pageTitle', 'connLine'] : []);
     placeBar(wide);
     if (wide) secOn();
+    html.classList.remove('vt-boot');   // laid out: show the page (set in <head>)
   }
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply); }
   apply();
@@ -8064,7 +8071,8 @@ el.appendChild(d);
     var place = T.key + '|' + T.at, first = T.ports.filter(function (p) { return p.body === T.at && !p.closed; })[0];
     var dkPort = dockRec && dockRec.at === place ? dockRec.port : (first ? first.name : '');
     var docked = here && !!it.p && !it.p.closed && it.p.name === dkPort, dk = $('trDk');
-    dk.hidden = !(here && it.p && !it.p.closed);
+    var dkWait = here && !!it.p && !dockLoaded;   // the shared dock record isn't in yet: draw no ship rather than one that vanishes
+    dk.hidden = dkWait || !(here && it.p && !it.p.closed);
     if (!dk.hidden) dk.innerHTML = docked ? '<b>docked</b><span>// berthed at ' + esc(it.p.name) + '</span><button type="button" class="gc-btn tr-und" data-dock="">undock</button>'
       : '<b>in orbit</b><span>// ' + (dkPort ? 'docked at ' + esc(dkPort) : 'not docked') + '</span><button type="button" class="gc-btn" data-dock="' + esc(it.p.name) + '">dock</button>';
     dk.dataset.place = place;
@@ -8090,8 +8098,8 @@ el.appendChild(d);
     if (it.p) {
       var p = it.p, m = p.model.pre ? { pre: p.model.pre, name: p.name } : { op: p.model.op, seed: p.model.seed, view: docked ? 'berth' : 'station' };   // a pregen is labelled with the port's name, not its model's (a webway gate stays a secret)
       if (!docked) m.away = 1;   // elsewhere, or in orbit but not docked: the station alone, seen by auspex
-      $('trDockT').textContent = docked ? 'docked view' : (here ? 'orbit view' : 'auspex view');
-      empty.hidden = true; frameTo(m);
+      $('trDockT').textContent = dkWait ? 'auspex view' : (docked ? 'docked view' : (here ? 'orbit view' : 'auspex view'));
+      empty.hidden = true; frameTo(dkWait ? null : m);
       name.textContent = p.name; sub.textContent = '// ' + p.type + ' // ' + p.body + (here ? ' // in orbit' : '');
       var dh = p.desc ? '<div class="tr-note">// ' + esc(p.desc) + '</div>' : '';   // its name and character are known from afar; its stock is not
       if (p.closed) { of.innerHTML = dh + '<div class="tr-gt">for barter</div><div class="tr-note">// station closed // ' + esc(p.closed) + '</div>'; wa.textContent = '--'; return; }   // seen from anywhere: it does not answer
@@ -8112,7 +8120,8 @@ el.appendChild(d);
   }
   // ---- ship parts on offer: tap the line for the details, then mount it (or fit it, for a part with no mount). a mount in use asks
   // before the part there is replaced. the barter is settled at the table; mounting records the result (window.ShipMounts) ----
-  var openPart = null, pickMount = null, partMsg = '', taken = {}, partList = [], dockRec = null;
+  var openPart = null, pickMount = null, partMsg = '', taken = {}, partList = [], dockRec = null, dockLoaded = false;
+  setTimeout(function () { if (!dockLoaded) { dockLoaded = true; soon(); } }, 4000);   // no answer (offline): go with the default
   function hkey(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
   function partRow(o, port, T, can, here) {
     var SM = window.ShipMounts, p = SM && SM.part(o.g), id = port.name + '|' + o.g, tk = hkey(T.key + '|' + id), done = !!taken[tk], on = openPart === id;
@@ -8158,7 +8167,7 @@ el.appendChild(d);
   try { db.ref('trade/taken').on('value', function (s) { taken = s.val() || {}; soon(); }); } catch (e) { /* not connected */ }
   // dock / undock: one shared record {at: system key|body, port: name, or '' for none}. moving the ship makes it stale, so a new
   // place starts docked again with no write
-  try { db.ref('trade/dock').on('value', function (s) { var v = s.val(); dockRec = v && typeof v.at === 'string' ? { at: v.at, port: String(v.port || '') } : null; soon(); }); } catch (e) { /* not connected */ }
+  try { db.ref('trade/dock').on('value', function (s) { var v = s.val(); dockLoaded = true; dockRec = v && typeof v.at === 'string' ? { at: v.at, port: String(v.port || '') } : null; soon(); }); } catch (e) { /* not connected */ }
   $('trDk').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.dataset.dock === undefined) return;
     var v = { at: this.dataset.place, port: b.dataset.dock };
