@@ -4463,13 +4463,13 @@ el.appendChild(d);
     [[-23.4, 9.8], [-22.0, 11.2], [-21.1, 13.2], [-20.2, 15.1], [-19.5, 17.1], [-19.2, 19.0], [-20.1, 20.4], [-22.2, 19.9], [-25.1, 19.5], [-29.0, 19.4], [-32.9, 19.6], [-35.5, 19.4], [-37.0, 18.7], [-38.9, 17.7], [-40.9, 16.7], [-42.5, 14.1], [-44.1, 12.5], [-45.6, 10.5], [-46.9, 8.8], [-47.6, 6.4], [-47.8, 3.0], [-47.7, -0.9], [-47.4, -4.8], [-46.7, -8.6], [-45.9, -11.5], [-44.9, -13.4], [-43.4, -16.3], [-41.4, -18.7], [-39.4, -20.6], [-36.9, -22.8], [-34.9, -24.7], [-34.4, -26.4], [-31.0, -28.2], [-27.1, -28.4], [-23.2, -28.3], [-19.9, -28.0], [-16.5, -27.2], [-15.9, -29.4], [-15.4, -30.1], [-11.6, -28.8], [-8.7, -27.5], [-5.8, -25.8], [-3.7, -23.8]]
   ];
   var SEG_LABELS = [[-13.8, 28.1, 'segmentum obscurus'], [-3.6, 21.3, 'ultima segmentum'], [-34.2, -1.6, 'segmentum solar'], [-47.5, 0.6, 'segmentum pacificus'], [-8.9, -18.1, 'segmentum tempestus']];
-  var REG_LABELS = [[0, 5, 'squat homeworlds'], [-30.8, 21.5, 'halo stars'], [33.6, 28.4, 'ghoul stars'], [35.2, -16.8, 'eastern fringe'], [-21.2, -32.9, 'veiled region'], [-52.8, -2.9, 'the inter-galactic void'],
+  var REG_LABELS = [[0, 8.3, 'squat homeworlds'], [-30.8, 21.5, 'halo stars'], [33.6, 28.4, 'ghoul stars'], [35.2, -16.8, 'eastern fringe'], [-21.2, -32.9, 'veiled region'], [-52.8, -2.9, 'the inter-galactic void'],
     [15.8, 9.5, 'the dominion of storms'], [11.0, -8.8, 'the thirteen realms'], [40.3, -2.2, 'the death of reason'], [4.7, -19.8, 'charadon sector'], [-28.3, -16.3, 'uhulis sector'],
     [-39.8, -22.1, 'mandragoran sector'], [-3.8, 7.2, 'golgothan wastes'], [-4.4, 26.6, 'prohibited zone // area forbidden']];   // the plague cordon is a dominion (CORDON)
   // the borders are drawn on the overlay canvas each frame (drawBorders), not in webgl: crisp at any zoom, with a dark edge that keeps them clear of the star field
   var segOn = true, SEG_W = SEG_LINES.map(function (L) { return L.map(function (q) { return V(q[0], q[1], 0); }); });
   (function () { var ring = [], j, t; for (j = 0; j <= 120; j++) { t = j / 120 * Math.PI * 2; ring.push(new THREE.Vector3(SOL.x + 10.4 * Math.cos(t), 0, SOL.z + 10.4 * Math.sin(t))); } SEG_W.push(ring); })();   // the solar ring
-  (function () { var ring = [], j, t; for (j = 0; j <= 72; j++) { t = j / 72 * Math.PI * 2; ring.push(V(3.4 * Math.cos(t), 3.4 * Math.sin(t), 0)); } ring.back = true; SEG_W.push(ring); })();   // the squat homeworlds: a ring round the galactic core, taking in the five charted holds. not on the official map; edge estimated (tier 4)
+  (function () { var ring = [], j, t; for (j = 0; j <= 72; j++) { t = j / 72 * Math.PI * 2; ring.push(V(6.5 * Math.cos(t), 6.5 * Math.sin(t), 0)); } SEG_W.push(ring); })();   // the squat homeworlds: a ring round the galactic core, out to where the holds thin away (squatRate) and clear of the core's glow, so it needs no styling of its own. not on the official map; edge estimated (tier 4)
 
   // dominions at 008.M31 (about a year after isstvan v): five plain kinds, one green, told apart by hatch.
   // 0 traitor held (diagonal), 1 imperial (flat), 2 contested (dots), 3 xenos (grid); the ruinstorm is a dashed outline (RUIN, drawDom).
@@ -4814,7 +4814,7 @@ el.appendChild(d);
     selBody = null; setSelStar(null); select(id); refreshTarget();
     if (fly) { flyPlace(pl); toChart(); }
   }
-  // "add to overlay": opens a dropdown of the systems overlays. one already added reads "remove: ...". a lore place's own overlay is fixed and not offered.
+  // "add to overlay": opens a dropdown of the systems overlays. one already added reads "remove: ...". a charted place's own overlay is fixed: listed as already on, not selectable.
   var PIN_NAME = { a: 'campaign', o: 'other locations', hw: 'astartes homeworlds', fw: 'forge worlds' }, pinTarget = null;
   function pinControls(s, pl) {
     var key = s ? s.key : (pl ? 'p:' + pl.id : null);
@@ -4827,8 +4827,8 @@ el.appendChild(d);
     var sel = $('gc-pinSel'); sel.textContent = '';
     var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'choose overlay'; o0.disabled = true; o0.selected = true; sel.appendChild(o0);
     Object.keys(PIN_NAME).forEach(function (g) {
-      if (g === own) return;
-      var o = document.createElement('option'); o.value = g; o.textContent = (pins[g][key] ? 'remove: ' : '') + PIN_NAME[g]; sel.appendChild(o);
+      var o = document.createElement('option'); o.value = g; o.disabled = g === own;
+      o.textContent = g === own ? PIN_NAME[g] + ' // already on' : (pins[g][key] ? 'remove: ' : '') + PIN_NAME[g]; sel.appendChild(o);
     });
     var ox = document.createElement('option'); ox.value = 'x'; ox.textContent = 'cancel'; sel.appendChild(ox);
   }
@@ -5082,7 +5082,7 @@ el.appendChild(d);
   // segmentum borders (galaxy view only): the guides' look, thin bright green dashes, with a slow drift
   function drawBorders(now) {
     if (!segOn || tier !== 0) return;
-    var paths = [], backs = [];
+    var paths = [];
     SEG_W.forEach(function (L) {
       var path = [], k;
       for (k = 0; k < L.length; k++) {
@@ -5090,11 +5090,8 @@ el.appendChild(d);
         if (v3.z > -0.05) { if (path.length > 1) paths.push(path); path = []; continue; }   // behind the camera: break the line
         v3.applyMatrix4(camera.projectionMatrix); path.push([(v3.x * 0.5 + 0.5) * W, (-v3.y * 0.5 + 0.5) * H]);
       }
-      if (path.length > 1) { paths.push(path); if (L.back) backs.push(path); }
+      if (path.length > 1) paths.push(path);
     });
-    ictx.strokeStyle = 'rgba(2,10,4,.75)'; ictx.lineWidth = 5; ictx.beginPath();   // a dark band under the ring at the core, or its dashes vanish in the glow
-    backs.forEach(function (p) { ictx.moveTo(p[0][0], p[0][1]); for (var k = 1; k < p.length; k++) ictx.lineTo(p[k][0], p[k][1]); });
-    ictx.stroke();
     ictx.setLineDash([5, 4]); ictx.lineDashOffset = calm ? 0 : -(now / 400) % 9;
     [['rgba(57,255,107,.9)', 1]].forEach(function (st) {
       ictx.strokeStyle = st[0]; ictx.lineWidth = st[1]; ictx.beginPath();
