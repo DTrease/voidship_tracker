@@ -6367,16 +6367,14 @@ el.appendChild(d);
     if (d < 730) return Math.round(d / 30) + ' months';
     return Math.round(d / 365) + ' years';
   }
-  // fuel for one warp jump (docs/CAMPAIGN.md "Voyages"): 15 to open and close the warp, 0.85 per hour in it, 0.55 per day of sub-light.
-  // the voyage roller uses the same formula, so what the planner says is what a jump can cost
-  api.jumpFuel = function (warpH, days) { return 15 + 0.85 * warpH + 0.55 * days; };
-  function burn(ly) { return { lo: api.jumpFuel(ly * 0.024, 4), avg: api.jumpFuel(ly * 0.06, 16), hi: api.jumpFuel(ly * 0.096, 28) }; }   // 4-28 days of sub-light, both ends together
-  function fuelRange(f) { return Math.floor((f - burn(0).avg) / (0.85 * 0.06)); }   // ly an average jump covers on that much fuel
+  // fuel for one warp jump (docs/CAMPAIGN.md "Voyages", set by the user): 1 per 10 ly, rounded up, sub-light at both ends included.
+  // the voyage box uses the same formula, so what the planner says is what the jump costs
+  var LY_PER_FUEL = 10;
+  api.jumpFuel = function (ly) { return Math.max(1, Math.ceil(Math.round(ly) / LY_PER_FUEL)); };
   function fuelAboard() { var el = document.getElementById('fuel'); return el && el.value !== '' ? +el.value || 0 : null; }
   function burnTxt(ly) {
-    var b = burn(ly), have = fuelAboard();
-    return Math.round(b.avg) + ' avg (' + Math.round(b.lo) + ' - ' + Math.round(b.hi) + ')' +
-      (have === null ? '' : ' of ' + have + ' aboard' + (b.avg > have ? ' // not enough' : (b.hi > have ? ' // may run dry' : '')));
+    var b = api.jumpFuel(ly), have = fuelAboard();
+    return b.toLocaleString('en-US') + (have === null ? '' : ' of ' + have + ' aboard' + (b > have ? ' // not enough' : ''));
   }
   function jumpInfo() {
     var ly = jumpR;
@@ -6396,13 +6394,13 @@ el.appendChild(d);
   function goJump() {
     var v = Math.round(+$('gc-jumpLy').value), f = byFuel();
     if (!(v > 0)) { status(f ? '// enter fuel to burn' : '// enter a range in ly'); return; }
-    if (f) { v = fuelRange(v); if (v < 1) { clearJump(); status('// too little fuel // a jump needs ' + Math.ceil(burn(1).avg) + ' or more'); return; } }
+    if (f) v *= LY_PER_FUEL;
     showJump(Math.min(75000, v));
   }
   $('gc-jumpBy').addEventListener('change', function () {   // the field changes unit; a range already shown stays, put in the new unit
     var f = byFuel(), el = $('gc-jumpLy');
     el.placeholder = f ? 'fuel' : 'ly'; el.setAttribute('aria-label', f ? 'fuel to burn on the jump' : 'jump range in light years');
-    el.value = jumpR > 0 ? (f ? Math.round(burn(jumpR).avg) : jumpR) : ''; el.focus();
+    el.value = jumpR > 0 ? (f ? api.jumpFuel(jumpR) : jumpR) : ''; el.focus();
   });
   $('gc-jumpGo').addEventListener('click', goJump);
   $('gc-jumpLy').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); goJump(); } });
@@ -7691,17 +7689,17 @@ el.appendChild(d);
 
     // ---- voyages: every move made on this device goes in the chronicle, and waits at chart/voyage = {id, v (json)} for the gm to apply its time
     // and fuel. moves pile up until the gm applies or skips them. time: the warp table in docs/CAMPAIGN.md (tier 2), plus 2-14 days of sub-light
-    // each end (user). fuel (user, tier 4): 15 to open and close the warp, 0.85 per hour in the warp, 0.55 per day under way (a tank is 6 months
-    // of sub-light), so a 500 ly jump burns about half a tank ----
+    // each end (user). fuel (user, tier 4): 1 per 10 ly of warp, rounded up; 1 for any in-system move. not rolled ----
     var voyRef = db.ref('chart/voyage'), voyNow = null;
+    function legFuel(l) { return l.k === 'warp' ? G.jumpFuel(l.ly) : 1; }
     function rollLeg(l) {
       var R = Math.random;
       if (l.k === 'warp') {
         var wh = l.ly * (0.024 + R() * 0.072), rh = l.ly * (0.72 + R() * 3.6), legs = 4 + R() * 12 + R() * 12;
-        return { s: wh + legs * 24, r: rh + legs * 24, f: G.jumpFuel(wh, legs) };
+        return { s: wh + legs * 24, r: rh + legs * 24, f: legFuel(l) };
       }
       var h = l.steps ? l.steps * 3 * (0.7 + R() * 0.6) * 24 : 1 + R() * 2;   // a planet to its star is about two weeks, a moon an hour or two (campaign)
-      return { s: h, r: h, f: h < 6 ? 0 : 0.55 * h / 24 };
+      return { s: h, r: h, f: legFuel(l) };
     }
     function rollAll(v) { var s = 0, r = 0, f = 0; v.legs.forEach(function (l) { var x = rollLeg(l); s += x.s; r += x.r; f += x.f; }); v.shipH = s; v.realH = r; v.fuel = Math.round(f); return v; }
     function durTxt(h) {
@@ -7747,7 +7745,9 @@ el.appendChild(d);
         row('date', d1 ? '<span class="gc-voyDate">' + esc2(d0) + ' > ' + esc2(d1) + '</span>' : '// date unreadable, not changed') + row('fuel', '-' + o.fuel + ' // ' + Math.max(0, left) + ' left' + (left < 0 ? ' // tanks run dry' : ''), left < 0);
     }
     function esc2(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    voyRef.on('value', function (snap) { var c = snap.val(); try { voyNow = c && c.v ? JSON.parse(c.v) : null; } catch (e) { voyNow = null; } showVoy(); }, warn);
+    voyRef.on('value', function (snap) { var c = snap.val(); try { voyNow = c && c.v ? JSON.parse(c.v) : null; } catch (e) { voyNow = null; }
+      if (voyNow && voyNow.legs) voyNow.fuel = voyNow.legs.reduce(function (a, l) { return a + legFuel(l); }, 0);   // a voyage left waiting from the old fuel rule costs the new price
+      showVoy(); }, warn);
     window.addEventListener('vt-role', showVoy);
     db.ref('status/fuel').on('value', function () { showVoy(); setTimeout(G.refreshJump, 0); }, warn); db.ref('location/date').on('value', function () { setTimeout(showVoy, 0); }, warn);
     $('gc-voyApply').addEventListener('click', function () {
