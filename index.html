@@ -1122,7 +1122,7 @@ setTimeout(function () { document.documentElement.classList.remove('vt-boot'); }
           <option>agri-world</option><option>mining world</option><option>pleasure world</option><option>penal world</option><option>cemetery world</option><option>void station</option>
         </optgroup>
         <optgroup label="other">
-          <option>xenos world</option><option>maiden world</option><option>quarantined world</option>
+          <option>squat hold</option><option>xenos world</option><option>maiden world</option><option>quarantined world</option>
           <option>ocean world</option><option>death world</option><option>brown dwarf</option>
         </optgroup>
       </select>
@@ -4316,7 +4316,15 @@ el.appendChild(d);
     ['angehs', 'angehs', 'charted system', 'ultima segmentum', 15.5, 22.1, -0.1, 'r', 'system of the world angehs, named on the imperial chart. no further record.', 'o'],
     ['quaijinn', 'quai jinn', 'charted system', 'ultima segmentum', 17.6, 30.9, 0.1, 'r', 'system of the world quai jinn, named on the imperial chart. no further record.', 'o'],
     ['maelstrom', 'the maelstrom', 'warp storm', 'ultima segmentum', -4, -1.5, 0.2, 'l', 'warp storm beside the galactic core, between davin and sarum on the imperial chart.', 'o'],
-    ['gyre', 'wrath of the hungering gyre', 'warp storm', 'segmentum tempestus // ultima border', -3.7, -24.1, 0.2, 'l', 'warp storm on the imperial chart, where segmentum tempestus meets the ultima segmentum.', 'o']
+    ['gyre', 'wrath of the hungering gyre', 'warp storm', 'segmentum tempestus // ultima border', -3.7, -24.1, 0.2, 'l', 'warp storm on the imperial chart, where segmentum tempestus meets the ultima segmentum.', 'o'],
+    // squats: the great crusade met their homeworlds round the core (older 40k lore read back: tier 2). names, worlds and positions are invented (tier 4)
+    ['khordrim', 'khordrim', 'squat homeworld', 'galactic core', 0.6, 0.9, 0.1, 'r', 'system of the squat hold khordrim, near the galactic core.', 'o'],
+    ['thurnvault', 'thurn vault', 'squat homeworld', 'galactic core', 1.9, -1, -0.1, 'r', 'system of the squat hold thurn vault, near the galactic core.', 'o'],
+    ['grundal', 'grundal', 'squat homeworld', 'galactic core', -0.9, -2, 0.1, 'l', 'system of the squat hold grundal, near the galactic core. its warriors march with horus.', 'o'],
+    ['baldrek', 'baldrek', 'squat homeworld', 'galactic core', 2.7, 1.7, 0, 'r', 'system of the squat hold baldrek, near the galactic core.', 'o'],
+    ['skarnhearth', 'skarn hearth', 'squat homeworld', 'galactic core', -1.7, 1.2, 0.1, 'l', 'system of the squat hold skarn hearth, near the galactic core.', 'o'],
+    // campaign place (user): 1,000 ly from eta crucis (20.147, -19.437, 0.21), at a right angle to the line from eta crucis to calth
+    ['brokkengate', 'brokkengate', 'squat prospector hold', 'ultramar // ultima segmentum', 19.435, -20.14, 0.21, 'l', 'system of brokkengate, a squat hold far from the core. its people came for the ore and stayed.', 'a']
   ];
   var PLACES = RAW.map(function (r) { return { id: r[0], name: r[1], sub: r[2], region: r[3], p: V(r[4], r[5], r[6]), side: r[7], text: r[8], group: r[9] }; });
   var byId = {}; PLACES.forEach(function (p) { byId[p.id] = p; });
@@ -4457,7 +4465,7 @@ el.appendChild(d);
   var SEG_LABELS = [[-13.8, 28.1, 'segmentum obscurus'], [-3.6, 21.3, 'ultima segmentum'], [-34.2, -1.6, 'segmentum solar'], [-47.5, 0.6, 'segmentum pacificus'], [-8.9, -18.1, 'segmentum tempestus']];
   var REG_LABELS = [[-30.8, 21.5, 'halo stars'], [33.6, 28.4, 'ghoul stars'], [35.2, -16.8, 'eastern fringe'], [-21.2, -32.9, 'veiled region'], [-52.8, -2.9, 'the inter-galactic void'],
     [15.8, 9.5, 'the dominion of storms'], [11.0, -8.8, 'the thirteen realms'], [40.3, -2.2, 'the death of reason'], [4.7, -19.8, 'charadon sector'], [-28.3, -16.3, 'uhulis sector'],
-    [-39.8, -22.1, 'mandragoran sector'], [-3.8, 7.2, 'golgothan wastes'], [-4.4, 26.6, 'prohibited zone // area forbidden']];   // the plague cordon is a dominion (CORDON)
+    [-39.8, -22.1, 'mandragoran sector'], [-3.8, 7.2, 'golgothan wastes'], [0.4, -0.4, 'squat homeworlds'], [-4.4, 26.6, 'prohibited zone // area forbidden']];   // the plague cordon is a dominion (CORDON)
   // the borders are drawn on the overlay canvas each frame (drawBorders), not in webgl: crisp at any zoom, with a dark edge that keeps them clear of the star field
   var segOn = true, SEG_W = SEG_LINES.map(function (L) { return L.map(function (q) { return V(q[0], q[1], 0); }); });
   (function () { var ring = [], j, t; for (j = 0; j <= 120; j++) { t = j / 120 * Math.PI * 2; ring.push(new THREE.Vector3(SOL.x + 10.4 * Math.cos(t), 0, SOL.z + 10.4 * Math.sin(t))); } SEG_W.push(ring); })();   // the solar ring
@@ -5241,11 +5249,14 @@ el.appendChild(d);
     desperation: ['', ['desperation']],
     honourum: ['', ['honourum']],
     angehs: ['', ['angehs']],
-    quaijinn: ['', ['quai jinn']]
+    quaijinn: ['', ['quai jinn']],
+    khordrim: ['', ['khordrim']], thurnvault: ['', ['thurn vault']], grundal: ['', ['grundal']], baldrek: ['', ['baldrek']], skarnhearth: ['', ['skarn hearth']],
+    brokkengate: ['hargrim', ['cinderfall', 'brokkengate', 'the anvil belt|b', 'old bellows|g']]
   };
   // generated bodies to add [inside, outside] the charted ones. seeded from the place id, so every device sees the same ones. their notes start 'auspex return //' (in-story flag for generated)
   var GEN = { davin: [0, 2], laeran: [1, 2], murder: [1, 1], sn6319: [2, 6], betagarmon: [1, 2], phall: [0, 2], sotha: [1, 2],
-    lucius: [1, 2], stygies: [1, 2], voss: [1, 2], sarum: [1, 2], ryza: [1, 2], anvillus: [1, 2], phaeton: [1, 2], graia: [1, 2], gryphonne: [1, 2], tigrus: [1, 2], accatran: [1, 2], neogeddon: [1, 2], kangda: [1, 2], abyss: [1, 2], opuscalus: [1, 2], morox: [1, 2], hellion: [1, 2], goth: [1, 2], cypramundi: [1, 2], lamrys: [1, 2], bodt: [1, 2], sarcosa: [1, 2], kayvas: [1, 2], khur: [1, 2], seraphina: [1, 2], lorinalpha: [1, 2], chondax: [1, 2], lastrati: [1, 2], olmec: [1, 2], sulis: [1, 2], vasalius: [1, 2], shedim: [1, 2], necromunda: [1, 2], gehenna: [1, 2], taras: [1, 2], tallarn: [1, 2], luthtyre: [1, 2], galaspar: [1, 2], lostson: [1, 3], vayber: [1, 2], neverlight: [1, 2], bale: [1, 2], incalpeta: [1, 2], saranluxor: [1, 2], impetus: [1, 2], orpheus: [1, 2], constantium: [1, 2], signus: [1, 2], konig: [1, 2], memlok: [1, 2], desperation: [1, 2], honourum: [1, 2], angehs: [1, 2], quaijinn: [1, 2] };
+    lucius: [1, 2], stygies: [1, 2], voss: [1, 2], sarum: [1, 2], ryza: [1, 2], anvillus: [1, 2], phaeton: [1, 2], graia: [1, 2], gryphonne: [1, 2], tigrus: [1, 2], accatran: [1, 2], neogeddon: [1, 2], kangda: [1, 2], abyss: [1, 2], opuscalus: [1, 2], morox: [1, 2], hellion: [1, 2], goth: [1, 2], cypramundi: [1, 2], lamrys: [1, 2], bodt: [1, 2], sarcosa: [1, 2], kayvas: [1, 2], khur: [1, 2], seraphina: [1, 2], lorinalpha: [1, 2], chondax: [1, 2], lastrati: [1, 2], olmec: [1, 2], sulis: [1, 2], vasalius: [1, 2], shedim: [1, 2], necromunda: [1, 2], gehenna: [1, 2], taras: [1, 2], tallarn: [1, 2], luthtyre: [1, 2], galaspar: [1, 2], lostson: [1, 3], vayber: [1, 2], neverlight: [1, 2], bale: [1, 2], incalpeta: [1, 2], saranluxor: [1, 2], impetus: [1, 2], orpheus: [1, 2], constantium: [1, 2], signus: [1, 2], konig: [1, 2], memlok: [1, 2], desperation: [1, 2], honourum: [1, 2], angehs: [1, 2], quaijinn: [1, 2],
+    khordrim: [1, 2], thurnvault: [1, 2], grundal: [1, 2], baldrek: [1, 2], skarnhearth: [1, 2] };
   function fillDef(id, def) {
     var g = GEN[id], used = {}, pool = [], h, k;
     if (!g) return def;
@@ -5264,7 +5275,8 @@ el.appendChild(d);
     colchis: 'feudal world', nocturne: 'death world', kiavahr: 'forge world',
     davin: 'feral world', laeran: 'ocean world', murder: 'death world', 'sixty-three nineteen': 'civilised world', 'beta-garmon ii': 'fortress world', 'beta-garmon iii': 'hive world', 'phall i': 'agri-world', 'phall ii': 'agri-world', sotha: 'agri-world',
     // official map: forge worlds by their cog; the rest are only named, so 'charted world'
-    'lucius': 'forge world', 'stygies viii': 'forge world', 'voss prime': 'forge world', 'sarum': 'forge world', 'ryza': 'forge world', 'anvillus': 'forge world', 'phaeton': 'forge world', 'graia': 'forge world', 'gryphonne iv': 'forge world', 'tigrus': 'forge world', 'accatran': 'forge world', 'neo-geddon': 'charted world', 'kangda': 'charted world', 'abyss': 'charted world', 'opuscalus noctis': 'charted world', 'morox': 'charted world', 'hellion': 'charted world', 'goth': 'charted world', 'cypra mundi': 'charted world', 'lamrys': 'charted world', 'bodt': 'charted world', 'sarcosa': 'charted world', 'khur': 'charted world', 'seraphina': 'charted world', 'lorin alpha': 'charted world', 'chondax': 'charted world', 'lastrati': 'charted world', 'olmec': 'charted world', 'sulis': 'charted world', 'vasalius': 'charted world', 'shedim': 'charted world', 'necromunda': 'hive world', 'gehenna': 'charted world', 'taras': 'charted world', 'tallarn': 'dead world', 'luth tyre': 'charted world', 'galaspar': 'charted world', 'vayber': 'charted world', 'neverlight': 'charted world', 'bale': 'charted world', 'incalpeta terminus': 'charted world', 'saran luxor': 'charted world', 'impetus': 'charted world', 'orpheus prime': 'charted world', 'constantium': 'charted world', 'signus prime': 'charted world', 'konig secundus': 'charted world', 'memlok': 'charted world', 'desperation': 'charted world', 'honourum': 'charted world', 'angehs': 'charted world', 'quai jinn': 'charted world' };
+    'lucius': 'forge world', 'stygies viii': 'forge world', 'voss prime': 'forge world', 'sarum': 'forge world', 'ryza': 'forge world', 'anvillus': 'forge world', 'phaeton': 'forge world', 'graia': 'forge world', 'gryphonne iv': 'forge world', 'tigrus': 'forge world', 'accatran': 'forge world', 'neo-geddon': 'charted world', 'kangda': 'charted world', 'abyss': 'charted world', 'opuscalus noctis': 'charted world', 'morox': 'charted world', 'hellion': 'charted world', 'goth': 'charted world', 'cypra mundi': 'charted world', 'lamrys': 'charted world', 'bodt': 'charted world', 'sarcosa': 'charted world', 'khur': 'charted world', 'seraphina': 'charted world', 'lorin alpha': 'charted world', 'chondax': 'charted world', 'lastrati': 'charted world', 'olmec': 'charted world', 'sulis': 'charted world', 'vasalius': 'charted world', 'shedim': 'charted world', 'necromunda': 'hive world', 'gehenna': 'charted world', 'taras': 'charted world', 'tallarn': 'dead world', 'luth tyre': 'charted world', 'galaspar': 'charted world', 'vayber': 'charted world', 'neverlight': 'charted world', 'bale': 'charted world', 'incalpeta terminus': 'charted world', 'saran luxor': 'charted world', 'impetus': 'charted world', 'orpheus prime': 'charted world', 'constantium': 'charted world', 'signus prime': 'charted world', 'konig secundus': 'charted world', 'memlok': 'charted world', 'desperation': 'charted world', 'honourum': 'charted world', 'angehs': 'charted world', 'quai jinn': 'charted world',
+    khordrim: 'squat hold', 'thurn vault': 'squat hold', grundal: 'squat hold', baldrek: 'squat hold', 'skarn hearth': 'squat hold', 'brokkengate': 'squat hold', cinderfall: 'lava world' };
   // basic canon details for planets, paraphrased, keyed by body name; shown when the planet is selected in its system
   var NOTE = {
     terra: "throneworld of the imperium and seat of the emperor. the imperial palace sprawls across the himalazian mountains, the largest and best-defended fortress in the galaxy.",
@@ -5316,7 +5328,15 @@ el.appendChild(d);
     'chondax': "world of the chondax system, where the white scars hunted orks as the heresy began.",
     'necromunda': "hive world of towering hive cities.",
     'tallarn': "world virus-bombed by the iron warriors. loyalist and traitor armour fought across its poisoned wastes.",
-    'signus prime': "capital world of the signus cluster. daemons overran it when the word bearers sprang their trap on the blood angels."
+    'signus prime': "capital world of the signus cluster. daemons overran it when the word bearers sprang their trap on the blood angels.",
+    khordrim: "pop 90 million // airless // yields adamantium ore, iron, crux-gems // oldest of the core holds. every clan claims a hearth here.",
+    'thurn vault': "pop 40 million // heavy toxic air // yields gold, uranium // vault-hold. debts are carved in the gate, and none has been struck out.",
+    grundal: "pop 55 million // thin tainted air // yields tungsten, thorium // sworn to horus. its brotherhoods march with the traitor host.",
+    baldrek: "pop 30 million // airless // yields titanium, ceramite earths // engine-guild hold. land trains cross the dead plains without stopping.",
+    'skarn hearth': "pop 25 million // heavy corrosive air // yields promethium, iron // watch-hold on the edge of the maelstrom.",
+    'brokkengate': "pop 1.2 million // airless // yields iron, tungsten, adamantium ore // prospector hold, named for the great gate that seals it. fair dealers, long memories.",
+    'the anvil belt': "yields iron, nickel // squat belt miners",
+    'old bellows': "fuel skimming rights held by brokkengate"
   };
   var CLS = { sn6319: 'yellow star', sol: 'yellow dwarf', calth: 'blue star', baal: 'red star', nostramo: 'dying star', inwit: 'dying star', medusa: 'red giant' };
   // real neighbours of sol: name, galactic longitude, latitude, distance in ly
@@ -5357,8 +5377,8 @@ el.appendChild(d);
     'asteroid belt', 2, 'debris field', 1, 'space hulk', 0.3, 'void station', 1, 'gas giant', 1.5];
   var OUTER = ['gas giant', 8, 'ice giant', 5, 'ringed giant', 3, 'ice world', 5, 'dead world', 3, 'rock world', 2, 'asteroid belt', 2, 'ice belt', 3, 'debris field', 1, 'mining world', 1.5, 'penal world', 0.7, 'void station', 1, 'brown dwarf', 0.5, 'space hulk', 0.5,
     'tomb world', 0.5, 'quarantined world', 0.5];
-  var TYPES = LST('rock world|dead world|desert world|ice world|ocean world|lava world|jungle world|death world|agri-world|hive world|forge world|feral world|feudal world|civilised world|mining world|shrine world|fortress world|penal world|knight world|cemetery world|pleasure world|war world|quarantined world|xenos world|maiden world|daemon world|shattered world|void station|space hulk|gas giant|ice giant|ringed giant|brown dwarf|asteroid belt|debris field|ice belt');
-  var POP = { 'hive world': [1, 90, 'billion'], 'civilised world': [0.2, 9, 'billion'], 'agri-world': [5, 900, 'million'], 'feral world': [1, 400, 'million'], 'feudal world': [5, 600, 'million'], 'forge world': [1, 40, 'billion'], 'mining world': [0.1, 80, 'million'],
+  var TYPES = LST('rock world|dead world|desert world|ice world|ocean world|lava world|jungle world|death world|agri-world|hive world|forge world|feral world|feudal world|civilised world|mining world|shrine world|fortress world|penal world|knight world|cemetery world|pleasure world|war world|quarantined world|xenos world|maiden world|daemon world|shattered world|void station|space hulk|gas giant|ice giant|ringed giant|brown dwarf|asteroid belt|debris field|ice belt|squat hold');
+  var POP = { 'squat hold': [0.5, 60, 'million'], 'hive world': [1, 90, 'billion'], 'civilised world': [0.2, 9, 'billion'], 'agri-world': [5, 900, 'million'], 'feral world': [1, 400, 'million'], 'feudal world': [5, 600, 'million'], 'forge world': [1, 40, 'billion'], 'mining world': [0.1, 80, 'million'],
     'shrine world': [10, 900, 'million'], 'fortress world': [20, 800, 'million'], 'penal world': [1, 60, 'million'], 'knight world': [5, 200, 'million'], 'pleasure world': [1, 90, 'million'], 'cemetery world': [1, 50, 'million'], 'void station': [2, 400, 'thousand'],
     'death world': [0.01, 20, 'million'], 'ocean world': [1, 300, 'million'], 'jungle world': [0.1, 90, 'million'], 'desert world': [0.1, 60, 'million'] };
   var HOOK = LST("compliance|not yet brought to compliance|iterators dispatched|remembrancer colony|legion recruiting ground|imperial army muster world|rogue trader charter disputed|astropathic relay|choir silent since isstvan|tithe ships overdue|last census lost|astropathic silence|vox silent|ghost signals on all bands|old night ruins|dark age vault, sealed|iron men graveyard|abominable intelligence purged|xenos ruins under interdict|aeldari webway gate, dormant|ork spoor detected|ork rok swarm in orbit|hrud migration path|khrave nest burned out|void whales winter here|promethium seas|adamantium lodes|plasma storms|no dawn for 600 years|tidally locked|retrograde orbit|rings of ice|orbital docks derelict|titan legion forge-fane|navigator house enclave|black ship anchorage|mechanicum explorators missing|skitarii garrison|sealed by custodian edict|plague quarantine|famine tithe waived|rebellion suppressed|governor in exile|pirate haven|cold trade port|wreck of a crusade fleet|mass graves|lectitio divinitatus spreading|warp echoes at the mandeville point|geller field anomalies|time runs slow here|something answers hails in dead tongues|two moons where charts show one|atmosphere burned off in living memory|census refused|last contact 40 years ago|standard template fragment rumoured|uncharted until this survey");
@@ -5449,8 +5469,35 @@ el.appendChild(d);
     if (!PINNED[star]) rarify(bodies, sd);   // its own stream: names, moons and the system note roll exactly as before
     var out = { star: star, cls: cls, note: R() < 0.4 ? pick(R, SYSNOTE) : '', bodies: bodies }, S = PINNED[star] ? null : surveyNotes(out, sd);
     xenoRoll(bodies, sd, ctx);
-    if (S) surveyExtras(out, S);
+    if (S) { surveyExtras(out, S); squatRoll(bodies, sd, ctx); }
     return out;
+  }
+  // ---- squats: abhuman miners, long cut off, whose homeworlds lie round the galactic core. the great crusade met them there, and some holds later
+  // backed horus (older 40k lore read back: tier 2). rates, wording and the holds' names are tier 4. its own stream, last of all: a system either
+  // gets holds or stays exactly as it was. ctx.sq is the chance per system (squatRate): most systems at the core, very few elsewhere
+  var SQHOOK = LST('clan hold, gates shut to strangers|ancestor vaults, no outsider admitted|engine-guild workshops|land trains on the surface, holds beneath|grudge unsettled since old night|brotherhood musters each year|brew-halls open to honest traders|the deep shafts never stop|trade by weight, never by promise|crusade envoys turned back at the gate|oaths carved in the gate|old night machines, still tended|sealed since the age of strife, open again');
+  var SQAIR = /\bair\b|airless|^yields |canyon|cave|crater|peak \d|mountain range|volcano|glacier/;
+  function squatRoll(bodies, sd, ctx) {
+    var sq = ctx ? ctx.sq || 0 : 0, R = mkRnd(sd ^ 0x71c3a94b), core = sq > 0.05, c, first;
+    if (!(R() < sq)) return;
+    c = bodies.filter(function (b) {
+      if (/quarantined|xenos|maiden|daemon|hulk|station|forge/.test(b.type) || kindOf(b.type) !== 'r' || /overrun|infestation|warp storm/.test(b.note)) return false;
+      return core || (/dead|rock|ice|desert|lava/.test(b.type) && !/^pop /.test(b.note));   // away from the core: only worlds nobody lives on
+    });
+    if (!c.length) return;
+    first = Math.floor(R() * c.length);
+    c.forEach(function (b, i) {
+      if (i !== first && !(core && R() < 0.55)) return;
+      var p = POP['squat hold'], v = p[0] * Math.pow(p[1] / p[0], R()), keep = b.note.split(' // ').filter(function (x) { return SQAIR.test(x); });
+      if (!keep.some(function (x) { return /^yields /.test(x); })) keep.push('yields ' + goods(R, MIN));
+      b.type = 'squat hold'; b.note = ['pop ' + (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ' + p[2]].concat(keep, pick(R, SQHOOK)).join(' // ');
+    });
+    if (core) bodies.forEach(function (b) { if (/belt/.test(b.type) && R() < 0.5) b.note += (b.note ? ' // ' : '') + 'squat belt miners'; });
+  }
+  function squatRate(p) {   // p: where the local group is. 3,000 ly round the core: 0.8, thinning out to 6,500 ly. none added within 3,000 ly of calth, where the campaign has been
+    var d = Math.hypot(p.x, p.z), c = byId.calth.p;
+    if (d < 6.5) return d < 3 ? 0.8 : 0.06 + 0.74 * (6.5 - d) / 3.5;
+    return Math.hypot(p.x - c.x, p.z - c.z) < 3 ? 0 : 0.004;
   }
   // ---- survey detail: system features, hazards, environment, yields, landmarks, derelicts, graveyards ----
   // from stars of inequity (40k rogue trader, read back to 30k: tier 2); named goods, pirates and ruin species are tier 4.
@@ -5576,11 +5623,12 @@ el.appendChild(d);
     station: [['goods', 'off-world goods|second-hand ship parts|contraband'], ['fuel', 'refined promethium'], ['crew', 'hands for hire|a navigator, unhoused'], ['tech', 'navigator charts|astropathic relay, one message']],
     pirate: [['goods', 'stolen cargo|contraband|ship parts, stripped'], ['tech', 'weapons, no questions'], ['crew', 'pressed crew']],
     ork: [['goods', 'scrap|captured lasguns|ork-built shells|squig hides'], ['tech', 'a big gun, mostly working']],
-    eldar: [['goods', 'wraithbone trinkets|star charts, cryptic']]
+    eldar: [['goods', 'wraithbone trinkets|star charts, cryptic']],
+    squat: [['goods', 'refined ore|cut gems|hold-brewed ale|forged tools|drill heads|blasting charges'], ['tech', 'machine parts|void armour plate|bolt rounds|plasma coils|engine parts, guild-made'], ['fuel', 'refined promethium'], ['crew', 'squat engineers|hardened miners']]
   };
   var TWANT = { throne: 'tribute|news from the crusade|nothing you have', forge: 'raw metals|radioactives|archeotech|servitor stock', hive: 'food|water|raw materials', civ: 'food|luxuries|raw materials', fortress: 'food|munitions|hands', agri: 'machine parts|tools|munitions',
     mining: 'food|water|tools|medicae stocks', feudal: 'tools|weapons|medicae stocks', ocean: 'machine parts|metals', shrine: 'relics|passage for pilgrims', knight: 'machine parts|raw metals', pleasure: 'luxuries|xenos curios',
-    penal: 'food|guards', gas: 'machine parts|food', belt: 'food|air|machine parts', station: 'fuel|news|anything off-world', pirate: 'anything|your ship (watch them)', ork: 'guns|a fight', eldar: 'for you to leave' };
+    penal: 'food|guards', gas: 'machine parts|food', belt: 'food|air|machine parts', station: 'fuel|news|anything off-world', pirate: 'anything|your ship (watch them)', ork: 'guns|a fight', eldar: 'for you to leave', squat: 'grain|timber|fresh meat|amasec|old night machines|news of the core' };
   var TWONDER = LST('grav-plates, self-levelling|las-lance, still charged|suspensor field|archeotech auspex|stc fragment, partial|void-shield projector, unknown pattern|medicae regenerator|power cells that never drain|plasma core, pre-strife|null-field generator|cogitator, too clever (forbidden)|hololith of a lost world');
   var TXREL = LST('xenos relics, purpose unknown|crystal shards that hum|bone-smooth artefacts|living metal shard (forbidden)');
   var TWRECK = LST('macrocannon, salvageable|plasma drive parts|void armour plate|torpedoes, unspent|cogitator with its logs|machine spirit, sullen|geller field coils');
@@ -5589,11 +5637,11 @@ el.appendChild(d);
     fortress: [{ pre: 'star fortress' }, { pre: 'imperator station' }], agri: [{ op: 0 }, { pre: 'ring dock' }], mining: [{ pre: 'mining outpost' }, { pre: 'asteroid outpost' }], feudal: [{ op: 0 }, { pre: 'ring dock' }],
     ocean: [{ op: 0 }, { pre: 'ring dock' }], shrine: [{ op: 0 }, { pre: 'imperator station' }], knight: [{ op: 0 }, { pre: 'imperator station' }], pleasure: [{ op: 1 }, { pre: 'ring dock' }], penal: [{ pre: 'armed asteroid station' }],
     gas: [{ pre: 'ring dock' }, { pre: 'listening post' }], belt: [{ pre: 'asteroid outpost' }, { pre: 'mining outpost' }], station: [{ pre: 'listening post' }, { op: 0 }, { pre: 'repair yard' }, { pre: 'armed asteroid station' }],
-    pirate: [{ pre: 'armed asteroid station' }, { pre: 'corrupted hub' }], ork: [{ pre: 'ork rok' }, { pre: 'ork scrap fort' }, { pre: 'ork great rok' }], eldar: [{ pre: 'craftworld spire' }, { pre: 'spindle city' }] };
+    pirate: [{ pre: 'armed asteroid station' }, { pre: 'corrupted hub' }], ork: [{ pre: 'ork rok' }, { pre: 'ork scrap fort' }, { pre: 'ork great rok' }], eldar: [{ pre: 'craftworld spire' }, { pre: 'spindle city' }], squat: [{ pre: 'mining outpost' }, { pre: 'armed asteroid station' }, { op: 1 }] };
   var TKIND = { throneworld: 'throne', 'forge world': 'forge', 'hive world': 'hive', 'civilised world': 'civ', 'fortress world': 'fortress', 'war world': 'fortress', 'agri-world': 'agri', 'mining world': 'mining', 'desert world': 'mining',
     'feudal world': 'feudal', 'ocean world': 'ocean', 'shrine world': 'shrine', 'cemetery world': 'shrine', 'knight world': 'knight', 'pleasure world': 'pleasure', 'penal world': 'penal', 'gas giant': 'gas', 'ringed giant': 'gas',
-    'ice giant': 'gas', 'asteroid belt': 'belt', 'ice belt': 'belt', 'void station': 'station', 'xenos world': 'ork', 'maiden world': 'eldar' };
-  var TRANK = ['throne', 'forge', 'hive', 'fortress', 'civ', 'station', 'pirate', 'ork', 'eldar', 'pleasure', 'agri', 'mining', 'knight', 'shrine', 'penal', 'gas', 'belt', 'ocean', 'feudal'];
+    'ice giant': 'gas', 'asteroid belt': 'belt', 'ice belt': 'belt', 'void station': 'station', 'xenos world': 'ork', 'maiden world': 'eldar', 'squat hold': 'squat' };
+  var TRANK = ['throne', 'forge', 'hive', 'fortress', 'civ', 'station', 'pirate', 'ork', 'eldar', 'pleasure', 'agri', 'mining', 'knight', 'shrine', 'penal', 'gas', 'belt', 'ocean', 'feudal', 'squat'];
   var TQTY = ['a little', 6, 'some', 3, 'plenty', 1];
   function tradeKind(b) {
     var n = b.note || '';
@@ -5616,7 +5664,7 @@ el.appendChild(d);
     knight: [['void dock', 'station', { op: 0 }]], agri: [['grain dock', 'agri', { pre: 'ring dock' }]]
   };
   var PBIG = { throneworld: 1, 'forge world': 1, 'hive world': 1, 'civilised world': 1, 'agri-world': 1, 'fortress world': 1, 'knight world': 1, 'war world': 1 },
-      PSMALL = { 'mining world': 1, 'shrine world': 1, 'pleasure world': 1, 'cemetery world': 1, 'penal world': 1 }, PTITHE = { 'feudal world': 0.35, 'feral world': 0.25 };
+      PSMALL = { 'squat hold': 1, 'mining world': 1, 'shrine world': 1, 'pleasure world': 1, 'cemetery world': 1, 'penal world': 1 }, PTITHE = { 'feudal world': 0.35, 'feral world': 0.25 };
   function closedWhy(n) { return /quarantine|sealed by custodian/.test(n) ? 'under quarantine' : (/overrun|purged/.test(n) ? 'overrun' : (/warp storm/.test(n) ? 'lost in a warp storm' : (/vox silent/.test(n) ? 'vox silent' : 'closed to outsiders'))); }
   function tradeOf(key, d) {
     var R = mkRnd(hashStr('trade:' + key)), ports = [], salv = [];
@@ -5660,7 +5708,7 @@ el.appendChild(d);
       var mdl = TMODEL[p.k] || [{ op: 0 }], model = mdl[/hive|forge|fortress|throne/.test(p.k) ? 0 : Math.floor(R() * mdl.length)], seed = Math.floor(R() * 0xffffff);
       if (p.model) model = p.model;
       if (p.size === 2 && model.op === 0) model = { op: 1 };   // a great world has at least a full port, not a waystation
-      var suf = p.k === 'hive' || p.k === 'forge' || p.k === 'throne' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : (p.k === 'gas' ? 'rig|skimmer rig' : (p.k === 'belt' ? 'camp|rig' :
+      var suf = p.k === 'hive' || p.k === 'forge' || p.k === 'throne' ? 'highport|orbital' : (p.k === 'ork' ? 'rok' : (p.k === 'eldar' ? 'spire' : p.k === 'squat' ? 'gate|void dock|high dock' : (p.k === 'gas' ? 'rig|skimmer rig' : (p.k === 'belt' ? 'camp|rig' :
         (p.k === 'feudal' ? 'tithe station' : (p.k === 'penal' ? 'gaol station|watch station' : (p.size === 2 ? 'highport|orbital|station' : 'station|orbital|dock')))))));   // all in orbit: the station the ship docks at
       var name = p.full ? p.full : (p.label ? b.name.replace(/^the /, '') + ' ' + p.label : (p.k === 'station' || p.k === 'pirate' ? b.name : b.name.replace(/^the /, '') + ' ' + pick(R, LST(suf))));
       if (!p.extra) (b.moons || []).forEach(function (mo) { if (/station|dock|platform|port\b|orbital/.test(mo) && p.k !== 'station' && p.k !== 'pirate') name = mo; });   // a station already on record is the port
@@ -5694,12 +5742,12 @@ el.appendChild(d);
   // ship parts a port will spare (window.SHIP_PARTS), on their own random stream per port, so every other line stays as it was rolled.
   // sparse: a forge or naval port 0-2, a dock or market sometimes one. each comes with a quality die. odds are tier 4
   var PART_N = { forge: [0, 35, 1, 40, 2, 25], fortress: [0, 40, 1, 40, 2, 20], throne: [0, 60, 1, 40], hive: [0, 70, 1, 30], civ: [0, 70, 1, 30], station: [0, 70, 1, 30], pirate: [0, 60, 1, 40],
-    agri: [0, 85, 1, 15], pleasure: [0, 85, 1, 15], penal: [0, 85, 1, 15], belt: [0, 85, 1, 15] };
+    agri: [0, 85, 1, 15], pleasure: [0, 85, 1, 15], penal: [0, 85, 1, 15], belt: [0, 85, 1, 15], squat: [0, 50, 1, 35, 2, 15] };
   var PART_DIE = ['d4', 10, 'd6', 50, 'd8', 30, 'd10', 10];
   function addParts(o, key) {
     var P = window.SHIP_PARTS, tb = PART_N[o.kind]; if (!P || !tb) return;
     var R = mkRnd(hashStr('parts:' + key + '|' + o.name)), n = wpick(R, tb), pool = [];
-    P.forEach(function (p) { if (p.sell.indexOf(o.kind) >= 0) pool.push(p, p.r === 1 ? 6 : (p.r === 2 ? 3 : 1)); });
+    P.forEach(function (p) { if (p.sell.indexOf(o.kind === 'squat' ? 'forge' : o.kind) >= 0) pool.push(p, p.r === 1 ? 6 : (p.r === 2 ? 3 : 1)); });
     while (n-- > 0 && pool.length) {
       var p = wpick(R, pool), die = wpick(R, PART_DIE);
       if (!o.offers.some(function (x) { return x.g === p.g; })) o.offers.push({ t: 'part', g: p.g, q: 'one', die: die });
@@ -5721,7 +5769,11 @@ el.appendChild(d);
     deliverance: [{ body: 'kiavahr', name: 'deliverance', kind: 'fortress', model: { pre: 'star fortress' }, closed: 'closed to outsiders',
       desc: "the raven guard's fortress-moon, once the prison-mine of kiavahr's tech-guilds." }],
     nocturne: [{ body: 'nocturne', name: 'prometheus', kind: 'fortress', model: { pre: 'star fortress' }, closed: 'closed to outsiders',
-      desc: "the salamanders' fortress-moon. its wild orbit brings fire to nocturne." }]
+      desc: "the salamanders' fortress-moon. its wild orbit brings fire to nocturne." }],
+    // campaign (tier 4), not canon
+    brokkengate: [{ body: 'brokkengate', name: 'brokkengate high dock', replace: 'main', kind: 'squat', model: { pre: 'mining outpost' },
+      desc: 'squat prospectors\' dock, bolted to a captured rock. they weigh everything twice.',
+      offers: [['goods', 'refined ore', 'plenty'], ['tech', 'engine parts, guild-made', 'some'], ['goods', 'hold-brewed ale', 'some']], wants: ['grain', 'news of the core'] }]
   };
   // port types for rolled ports, after rogue trader's frontier ports (tier 2: footfall's lawless freeport, port wander's navy watch station and last port
   // before the dark, grace's starving colony beacon) and stars of inequity's family claims. wording is my own. its own random stream: no stock rerolls
@@ -5764,7 +5816,7 @@ el.appendChild(d);
   // ---- xenos infestation: a small seeded chance per generated planet, its own random stream so nothing else about the star changes ----
   // base chance by planet type, times a regional multiplier (xenoCtx); species weighted by best guess of how common each is in 008.M31.
   // heresy canon: orks, hrud, aeldari, khrave, dark eldar, rangdan. read back from 40k (tier 2): slaugth, tarellians. no necrontyr: they sleep in 30k (their old share reads unknown xenos). none of the 41st-millennium races
-  var XHAB = /civilised|hive|agri|feral|feudal|death|jungle|ocean|desert|shrine|knight|fortress|pleasure|cemetery|penal|war world|forge|quarantined/,
+  var XHAB = /squat|civilised|hive|agri|feral|feudal|death|jungle|ocean|desert|shrine|knight|fortress|pleasure|cemetery|penal|war world|forge|quarantined/,
       XLOW = /giant|dwarf|belt|debris|station|hulk|shattered/, XNONE = /xenos world|tomb world|maiden world|daemon world/;
   var XSP = ['ork', 38, 'unknown xenos', 14, 'hrud', 12, 'aeldari', 10, 'khrave', 6, 'dark eldar', 5, 'unknown xenos', 5, 'rangdan', 4, 'slaugth', 3, 'tarellian', 3];
   var XSP_HALO = ['ork', 15].concat(XSP.slice(2));   // the halo stars: a broader mix
@@ -5792,7 +5844,7 @@ el.appendChild(d);
     if (zone) mult = 4;
     else if (Math.hypot(p.x - SOL.x, p.z - SOL.z) < 10.4) mult = 0.3;
     else if (pl && RIMS[pl.region]) mult = 2;
-    return { mult: mult, zone: zone };
+    return { mult: mult, zone: zone, sq: key.indexOf('#') > 0 ? squatRate(p) : 0 };   // squats: generated stars only, never charted systems or sol's neighbours
   }
 
   // ---- allegiance at 008.M31: imperial, traitor, neutral or unknown, for every inhabited world ----
@@ -5806,7 +5858,8 @@ el.appendChild(d);
     isstvan: 'traitor', betagarmon: 'traitor', chemos: 'traitor', olympia: 'traitor', signus: 'traitor',   // signus: overrun by daemons
     davin: 'traitor', colchis: 'traitor', barbarus: 'traitor',   // j: their lodges and legions went with horus
     ullanor: 'unknown', laeran: 'unknown', murder: 'unknown', sn6319: 'unknown', nuceria: 'unknown', cthonia: 'unknown',
-    eye: null, maelstrom: null, gyre: null, nostramo: null, prospero: null   // warp storms; nostramo destroyed, prospero burned
+    eye: null, maelstrom: null, gyre: null, khordrim: 'neutral', thurnvault: 'neutral', baldrek: 'neutral', skarnhearth: 'neutral', brokkengate: 'neutral', grundal: 'traitor',   // squats: they answer to neither side, but some holds backed horus
+    nostramo: null, prospero: null   // warp storms; nostramo destroyed, prospero burned
   };
   var ALLEG_BODY = { terra: 'imperial', mars: 'traitor' };   // mars: the schism; the fabricator-general and most of mars went to horus
   // everything else rolls from where it is: [imperial, traitor, neutral, unknown] weights by dominion zone (tier 4)
@@ -5826,10 +5879,13 @@ el.appendChild(d);
     }
     return wpick(R, [ALLEG_NAMES[0], w[0], ALLEG_NAMES[1], w[1], ALLEG_NAMES[2], w[2], ALLEG_NAMES[3], w[3]]);
   }
+  function squatAlleg(key) { return wpick(mkRnd(hashStr('sq:' + key)), ['neutral', 76, 'traitor', 9, 'unknown', 8, 'imperial', 7]); }   // a hold's own choice, whatever the zone (tier 4)
   function sysAlleg(key) {
     var id = key.slice(0, 2) === 'p:' ? key.slice(2) : null;
     if (id && Object.prototype.hasOwnProperty.call(ALLEG, id)) return ALLEG[id];
     if (id && byId[id] && STORM[id]) return null;
+    var d = key.indexOf('#') > 0 ? sysDef(key) : null, hold = d && d.bodies.some(function (b) { return b.type === 'squat hold'; });
+    if (hold && !d.bodies.some(function (b) { return b.type !== 'squat hold' && XHAB.test(b.type); })) return squatAlleg(key);   // only squats live here
     return zoneAlleg(key, mkRnd(hashStr('al:' + key)));
   }
   // a world: lore override, else uninhabited types get none, else its system's allegiance (one in eight differs, rolled from its zone)
@@ -5838,6 +5894,7 @@ el.appendChild(d);
     var t = b.type || '', sys = sysAlleg(key), id = key.slice(0, 2) === 'p:' ? key.slice(2) : null;
     if (id && byId[id] && b.name === byId[id].name) return sys;   // the named world of a lore system
     if (!XHAB.test(t)) return null;
+    if (t === 'squat hold') return id && Object.prototype.hasOwnProperty.call(ALLEG, id) ? sys : squatAlleg(key);
     if (sys === null && id && Object.prototype.hasOwnProperty.call(ALLEG, id)) return null;
     var R = mkRnd(hashStr('al:' + key + '/' + b.name));
     return R() < 0.125 ? zoneAlleg(key, R) : sys;
@@ -6940,12 +6997,12 @@ el.appendChild(d);
     macragge: ['fortress of hera', 'fort', 40], caliban: ['aldurukh', 'fort', 30], nikaea: ['council volcano', 'volcano', -10], 'isstvan iii': ['choral city', 'ruin', 15], 'isstvan v': ['urgall depression', 'basin', 25], olympia: ['lochos', 'city', 35],
     chemos: ['callax', 'city', 5], nuceria: ['desh\'ea', 'city', -15], medusa: ['karaashi ice pinnacle', 'spire', 60], colchis: ['vharadesh', 'city', 20], nocturne: ['mount deathfire', 'volcano', 5],
     calth: ['numinus city', 'city', 30], davin: ['serpent lodge', 'dome', 15], laeran: ['temple of the laer', 'spire', -10], 'sixty-three nineteen': ['whisperhead mountains', 'mount', 40], 'beta-garmon ii': ['nyrcon city', 'hive', 20],
-    sotha: ['the pharos', 'mount', 25], murder: null, 'beta-garmon iii': null, 'phall i': null, 'phall ii': null, 'ullanor prime': ['triumph ground', 'basin', 10], mercury: null, venus: null, saturn: null, uranus: null, neptune: null, pluto: null };
+    sotha: ['the pharos', 'mount', 25], 'brokkengate': ['the great gate', 'fort', 12], murder: null, 'beta-garmon iii': null, 'phall i': null, 'phall ii': null, 'ullanor prime': ['triumph ground', 'basin', 10], mercury: null, venus: null, saturn: null, uranus: null, neptune: null, pluto: null };
   // generated features by world type: 'name:kind'. rolled for about 1 body in 7.
   var VGEN = { giant: ['great storm:storm'], rock: ['old night ruin:ruin', 'impact basin:basin', 'heresy scar:scar'],
     'hive world': ['hive spire:hive'], 'forge world': ['forge-fane:forge'], 'fortress world': ['void shield dome:dome'], 'shrine world': ['pilgrim spire:spire'], 'civilised world': ['hive spire:hive', 'void shield dome:dome'],
     'war world': ['heresy scar:scar', 'ruined city:ruin'], 'dead world': ['ruined city:ruin', 'heresy scar:scar', 'impact basin:basin'], 'quarantined world': ['exterminatus scar:scar'], 'tomb world': ['xenos ruin:ruin'], 'xenos world': ['xenos ruin:ruin'],
-    'cemetery world': ['mausoleum field:ruin'], 'lava world': ['great caldera:volcano'], 'mining world': ['open-cast pit:basin'], 'knight world': ['knight holdfast:fort'], 'penal world': ['penal bastion:fort'], 'daemon world': ['warp scar:scar'] };
+    'cemetery world': ['mausoleum field:ruin'], 'lava world': ['great caldera:volcano'], 'mining world': ['open-cast pit:basin'], 'knight world': ['knight holdfast:fort'], 'penal world': ['penal bastion:fort'], 'squat hold': ['hold gate:fort', 'great delving:basin'], 'daemon world': ['warp scar:scar'] };
 
   var viz = (function () {
     var wrap = $('gc-viz'), box = $('gc-vbox'), meta = $('gc-vmeta'), lab = $('gc-vlab'), flab = [], occR = 1;
@@ -7541,6 +7598,10 @@ el.appendChild(d);
   api.allegOf = function (key) { var d = sysDef(key); return { system: sysAlleg(key), bodies: d ? d.bodies.map(function (b) { return b.name + ' (' + b.type + '): ' + bodyAlleg(key, b); }) : [] }; };
   api.cordonEdge = function () { var low = null; CORDON.forEach(function (q) { if (!low || q[1] < low[1]) low = q; }); return { south: low, calth: [byId.calth.p.x, -byId.calth.p.z] }; };   // testing
   api.allegMix = function (place, n) { var c = {}, i; for (i = 0; i < (n || 2000); i++) { var a = sysAlleg(place + '#' + i); c[a] = (c[a] || 0) + 1; } return c; };
+  api.squatTest = function (key, n) {   // testing: share of n generated systems of a local group with a squat hold, and holds per such system
+    var hit = 0, holds = 0, i, k; for (i = 0; i < (n || 1000); i++) { k = key + '#g' + i; var h = genSystem(starLabel(k), genClass(hashStr(k)), hashStr('sys:' + k), xenoCtx(k)).bodies.filter(function (b) { return b.type === 'squat hold'; }).length; if (h) { hit++; holds += h; } }
+    return { share: +(hit / (n || 1000)).toFixed(4), each: +(holds / (hit || 1)).toFixed(2) };
+  };
   // testing: share of n generated systems round a place (or 'n:' / 'v:' key) with at least one xenos note, and the species seen
   api.xenoTest = function (key, n) {
     var ctx = xenoCtx(key), hit = 0, seen = {}, i;
