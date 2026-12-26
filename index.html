@@ -1260,8 +1260,8 @@ setTimeout(function () { document.documentElement.classList.remove('vt-boot'); }
     <div id="gc-jump" hidden>
       <div class="gc-ctl">
         <span class="gc-dim gc-sm">range by //</span>
-        <select id="gc-jumpBy" class="gc-small" aria-label="plan the jump by"><option value="ly">light years</option><option value="fuel">fuel</option></select>
-        <input type="number" id="gc-jumpLy" min="1" max="75000" step="1" inputmode="numeric" placeholder="ly" aria-label="jump range in light years">
+        <select id="gc-jumpBy" class="gc-small" aria-label="plan the jump by"><option value="fuel" selected>fuel</option><option value="ly">light years</option></select>
+        <input type="number" id="gc-jumpLy" min="1" max="75000" step="1" inputmode="numeric" placeholder="fuel" aria-label="fuel to burn on the jump">
         <button class="gc-btn" id="gc-jumpGo" type="button">show</button>
         <button class="gc-btn" id="gc-jumpOff" type="button">clear</button>
       </div>
@@ -6367,10 +6367,10 @@ el.appendChild(d);
     if (d < 730) return Math.round(d / 30) + ' months';
     return Math.round(d / 365) + ' years';
   }
-  // fuel for one warp jump (docs/CAMPAIGN.md "Voyages", set by the user): 1 per 10 ly, rounded up, sub-light at both ends included.
+  // fuel for one warp jump (docs/CAMPAIGN.md "Voyages", set by the user): 1 per 10.3 ly, rounded up, sub-light at both ends included.
   // the voyage box uses the same formula, so what the planner says is what the jump costs
-  var LY_PER_FUEL = 10;
-  api.jumpFuel = function (ly) { return Math.max(1, Math.ceil(Math.round(ly) / LY_PER_FUEL)); };
+  var LY_PER_FUEL = 10.3;
+  api.jumpFuel = function (ly) { return Math.max(1, Math.ceil(Math.round(ly) / LY_PER_FUEL - 1e-9)); };   // 1e-9: 515 / 10.3 must be 50, not a hair over
   function fuelAboard() { var el = document.getElementById('fuel'); return el && el.value !== '' ? +el.value || 0 : null; }
   function burnTxt(ly) {
     var b = api.jumpFuel(ly), have = fuelAboard();
@@ -6394,7 +6394,7 @@ el.appendChild(d);
   function goJump() {
     var v = Math.round(+$('gc-jumpLy').value), f = byFuel();
     if (!(v > 0)) { status(f ? '// enter fuel to burn' : '// enter a range in ly'); return; }
-    if (f) v *= LY_PER_FUEL;
+    if (f) v = Math.floor(v * LY_PER_FUEL + 1e-9);   // whole ly, so everything in range costs no more than this
     showJump(Math.min(75000, v));
   }
   $('gc-jumpBy').addEventListener('change', function () {   // the field changes unit; a range already shown stays, put in the new unit
@@ -7689,7 +7689,7 @@ el.appendChild(d);
 
     // ---- voyages: every move made on this device goes in the chronicle, and waits at chart/voyage = {id, v (json)} for the gm to apply its time
     // and fuel. moves pile up until the gm applies or skips them. time: the warp table in docs/CAMPAIGN.md (tier 2), plus 2-14 days of sub-light
-    // each end (user). fuel (user, tier 4): 1 per 10 ly of warp, rounded up; 1 for any in-system move. not rolled ----
+    // each end (user). fuel (user, tier 4): 1 per 10.3 ly of warp, rounded up; 1 for any in-system move. not rolled ----
     var voyRef = db.ref('chart/voyage'), voyNow = null;
     function legFuel(l) { return l.k === 'warp' ? G.jumpFuel(l.ly) : 1; }
     function rollLeg(l) {
